@@ -79,6 +79,9 @@ def command_ok(arguments, code):
     except ProcessOutputLimit:
         raise DeploymentError(code + "_OUTPUT") from None
     require(result.returncode == 0, code)
+    if code == "MAINTENANCE_LOGROTATE_FAILED":
+        require(not any(line.lstrip().startswith(b"error: ") for line in result.stderr.splitlines()),
+                "MAINTENANCE_LOGROTATE_DIAGNOSTIC")
 
 
 def check_log_configuration(store):

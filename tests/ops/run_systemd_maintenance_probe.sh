@@ -26,7 +26,7 @@ chmod 755 "$fixture"
 tar --exclude=__pycache__ --exclude='*.pyc' -C "$source_root" -cf - \
     ops tests/ops/maintenance_systemd_probe.py | tar -C "$fixture" -xf -
 mkdir -p "$fixture/var/log" "$fixture/var/lib/axialmuse/log-retention" "$fixture/var/lib/axialmuse/deployment" \
-    "$fixture/var/lib/logrotate" "$fixture/var/blocked" "$fixture/lib"
+    "$fixture/var/lib/logrotate" "$fixture/var/blocked" "$fixture/lib" "$fixture/etc"
 chmod 700 "$fixture/var/lib/axialmuse" "$fixture/var/lib/axialmuse/log-retention" \
     "$fixture/var/lib/axialmuse/deployment"
 touch "$fixture/lib/.axialmuse-artifact-verifier-bootstrap.lock" \
@@ -42,6 +42,8 @@ chmod 644 "$fixture/lib/axialmuse-runtime-bootstrap.py"
     "$fixture"
 printf 'isolated fixture\n' > "$fixture/var/axialmuse-isolated-probe-marker"
 printf 'protected fixture\n' > "$fixture/var/blocked/existing"
+printf '/var/log/probe.log {\n daily\n rotate -1\n ifempty\n nocompress\n create 0640 root root\n}\n' > "$fixture/etc/nginx"
+printf '/var/log/probe-second.log {\n daily\n rotate -1\n ifempty\n nocompress\n create 0640 root root\n}\n' > "$fixture/etc/rsyslog"
 sed "s/^profile axialmuse-local-maintenance /profile $profile_name /" \
     "$fixture/ops/maintenance/templates/axialmuse-local-maintenance.apparmor" > "$fixture/probe.apparmor"
 apparmor_parser -r -K "$fixture/probe.apparmor"
@@ -51,6 +53,8 @@ systemd-run --quiet --wait --pipe --collect --property=Type=exec \
     --property=ProtectHome=yes --property=NoNewPrivileges=yes --property=ProtectKernelTunables=yes \
     --property=ProtectControlGroups=yes --property=RestrictSUIDSGID=yes --property=LockPersonality=yes \
     --property="BindPaths=$fixture/var:/var" --property="BindReadOnlyPaths=$fixture/lib:/usr/local/lib" \
+    --property="BindReadOnlyPaths=$fixture/etc/nginx:/etc/logrotate.d/nginx" \
+    --property="BindReadOnlyPaths=$fixture/etc/rsyslog:/etc/logrotate.d/rsyslog" \
     --property="ReadWritePaths=/var /run/log" --property="ReadOnlyPaths=/var/lib/axialmuse/deployment" \
     --property="AppArmorProfile=$profile_name" --setenv=AXIALMUSE_SYSTEMD_PROBE=isolated-var-only \
     /usr/bin/python3 -I -B -c \

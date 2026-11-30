@@ -12,6 +12,7 @@ from unittest.mock import patch
 from ops import runtime_bootstrap
 from ops.deploy.deployment_state import DeploymentError, write_new
 from ops.deploy.deployment_state import DeploymentState
+from ops.maintenance import installed
 from ops.maintenance.installed import require_apparmor
 from ops.maintenance.log_retention import LogArchiveRetention
 
@@ -107,15 +108,29 @@ raise SystemExit(bootstrap.launch('axialmuse-local-maintenance', []))
     assert engine.execute(engine.plan())["deletedArchives"] == 1
     assert not engine.pending()
 
-    config = Path(f"/run/axialmuse-probe-logrotate-{os.getpid()}.conf")
-    config.write_text("/var/log/probe.log {\n daily\n rotate -1\n ifempty\n nocompress\n create 0640 root root\n}\n")
-    try:
-        result = subprocess.run(["/usr/sbin/logrotate", "--force", "--state", str(state), str(config)],
-                                capture_output=True, timeout=15)
-        assert result.returncode == 0, result.stderr.decode()
-        assert log.exists() and Path("/var/log/probe.log.1").exists()
-    finally:
-        config.unlink()
+    second_log = Path("/var/log/probe-second.log")
+    write_new(second_log, b"", 0o640)
+    observed = []
+    run = installed.run_process
+    def capture(*arguments, **kwargs):
+        result = run(*arguments, **kwargs)
+        observed.append(result)
+        return result
+    with patch.object(installed, "run_process", side_effect=capture):
+        installed.command_ok(["/usr/sbin/logrotate", "--force", "--state", str(state),
+                              "/etc/logrotate.d/nginx", "/etc/logrotate.d/rsyslog"], "MAINTENANCE_LOGROTATE_FAILED")
+    assert len(observed) == 1 and not any(line.lstrip().startswith(b"error: ")
+                                         for line in observed[0].stderr.splitlines())
+    assert log.exists() and Path("/var/log/probe.log.1").exists()
+    assert second_log.exists() and Path("/var/log/probe-second.log.1").exists()
+    for path in (Path("/etc/logrotate.d/nginx"), Path("/etc/logrotate.d/rsyslog")):
+        try:
+            descriptor = os.open(path, os.O_WRONLY)
+        except OSError as error:
+            assert error.errno in (errno.EROFS, errno.EACCES), error
+        else:
+            os.close(descriptor)
+            raise AssertionError("只读轮转配置意外可写")
 
     before = blocked.stat()
     denied(lambda: Path("/var/blocked/new").write_text("new"))

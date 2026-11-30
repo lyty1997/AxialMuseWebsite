@@ -159,6 +159,8 @@ class MaintenanceTemplateTests(unittest.TestCase):
         self.assertIn("/var/lib/axialmuse/log-retention/** rwkl,", profile)
         self.assertIn("/usr/local/lib/ wk,", profile)
         self.assertIn("/var/lib/axialmuse/deployment/lock wk,", profile)
+        self.assertIn("/etc/logrotate.d/nginx k,", profile)
+        self.assertIn("/etc/logrotate.d/rsyslog k,", profile)
         self.assertNotIn("/var/** rw", profile)
         self.assertNotIn("  ptrace,", profile)
 
