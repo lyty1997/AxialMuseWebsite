@@ -144,6 +144,28 @@ class LocalMaintenanceIntegrationTests(unittest.TestCase):
 
 
 class MaintenanceTemplateTests(unittest.TestCase):
+    def test_daily_service_requires_apparmor_and_one_var_mount(self):
+        templates = Path(__file__).resolve().parents[2] / "ops/maintenance/templates"
+        service = (templates / "axialmuse-local-maintenance.service").read_text()
+        profile = (templates / "axialmuse-local-maintenance.apparmor").read_text()
+        self.assertIn("ProtectSystem=strict\n", service)
+        self.assertIn("ReadWritePaths=/var /run/log\n", service)
+        self.assertIn("AppArmorProfile=axialmuse-local-maintenance\n", service)
+        self.assertIn("Environment=AXIALMUSE_MAINTENANCE_APPARMOR=required\n", service)
+        self.assertNotIn("AppArmorProfile=-", service)
+        self.assertIn("profile axialmuse-local-maintenance ", profile)
+        self.assertIn("/var/log/** rwkl,", profile)
+        self.assertIn("/var/lib/axialmuse/log-retention/** rwkl,", profile)
+        self.assertNotIn("/var/** rw", profile)
+        self.assertNotIn("  ptrace,", profile)
+
+    @unittest.skipUnless(shutil.which("apparmor_parser"), "需要 apparmor_parser")
+    def test_apparmor_profile_compiles_without_loading(self):
+        profile = Path(__file__).resolve().parents[2] / "ops/maintenance/templates/axialmuse-local-maintenance.apparmor"
+        result = subprocess.run([shutil.which("apparmor_parser"), "--skip-kernel-load", "--skip-cache", str(profile)],
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+
     @unittest.skipUnless(shutil.which("systemd-analyze"), "需要 systemd-analyze")
     def test_real_systemd_verifies_service_timer_in_isolated_root(self):
         templates = Path(__file__).resolve().parents[2] / "ops/maintenance/templates"

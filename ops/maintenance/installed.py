@@ -28,6 +28,24 @@ ENV = {"PATH": "/usr/sbin:/usr/bin:/bin", "LANG": "C"}
 LOGROTATE_STATE = Path("/var/lib/logrotate/status")
 
 
+def require_apparmor(profile="axialmuse-local-maintenance"):
+    try:
+        current = Path("/proc/self/attr/current").read_text().strip()
+    except (OSError, UnicodeError) as error:
+        raise DeploymentError("MAINTENANCE_SECURITY_PROFILE") from error
+    require(current == f"{profile} (enforce)", "MAINTENANCE_SECURITY_PROFILE")
+
+
+@contextlib.contextmanager
+def maintenance_guard():
+    with verifier_lock():
+        mode = os.environ.get("AXIALMUSE_MAINTENANCE_APPARMOR")
+        if mode is not None:
+            require(mode == "required", "MAINTENANCE_SECURITY_PROFILE")
+            require_apparmor()
+        yield
+
+
 def run_job(name, *, command=run_process):
     require(name in (*JOBS, "weekly-backup"), "MAINTENANCE_JOBS")
     program = (f"import sys; sys.path.insert(0, {str(LIB)!r}); "
@@ -173,7 +191,7 @@ def main():
         require(os.geteuid() == 0 and not sys.argv[1:], "MAINTENANCE_CONTEXT")
         # 子进程继承同一内核锁，不重入 flock；父进程死亡不解除后代的保护。
         state = LocalMaintenanceState(STATE / "maintenance")
-        result = state.execute({name: lambda name=name: run_job(name) for name in JOBS}, guard=verifier_lock)
+        result = state.execute({name: lambda name=name: run_job(name) for name in JOBS}, guard=maintenance_guard)
         print(canonical(result).decode(), end="")
         return 0 if result["status"] == "ok" else 1
     except Exception as error:

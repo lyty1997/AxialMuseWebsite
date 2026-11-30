@@ -6,6 +6,7 @@ After=local-fs.target nginx.service systemd-journald.service
 Type=oneshot
 User=root
 Group=root
+Environment=AXIALMUSE_MAINTENANCE_APPARMOR=required
 ExecStart=/usr/local/sbin/axialmuse-local-maintenance
 TimeoutStartSec=420
 TimeoutStopSec=10
@@ -17,7 +18,8 @@ PrivateTmp=yes
 PrivateDevices=yes
 ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/axialmuse/maintenance /var/lib/axialmuse/log-retention /var/lib/logrotate /var/log /run/log
+ReadWritePaths=/var /run/log
+AppArmorProfile=axialmuse-local-maintenance
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes

@@ -1,5 +1,6 @@
 """例行失败不可被后续成功覆盖；启用、时效、锁与中断的持久证据。"""
 
+import contextlib
 import os
 import tempfile
 import time
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 from ops.deploy.deployment_state import DeploymentError, canonical, write_new
 from ops.maintenance.local_state import JOBS, LocalMaintenanceState
+from ops.maintenance import installed
 from ops import runtime_bootstrap
 
 
@@ -85,6 +87,31 @@ class LocalMaintenanceTests(unittest.TestCase):
         self.assertEqual(result["checks"][1]["code"], "MAINTENANCE_INTERNAL")
         self.assertEqual(result["checks"][2]["code"], "MAINTENANCE_JOB_RESULT")
         self.assertNotIn("private diagnostic", str(self.state.records()))
+
+    def test_systemd_profile_must_be_enforced_before_any_job(self):
+        paths = {"axialmuse-local-maintenance (enforce)": True,
+                 "axialmuse-local-maintenance (complain)": False,
+                 "unconfined": False}
+        for current, permitted in paths.items():
+            with self.subTest(current=current), patch.object(Path, "read_text", return_value=current):
+                if permitted:
+                    installed.require_apparmor()
+                else:
+                    with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_SECURITY_PROFILE"):
+                        installed.require_apparmor()
+        with patch.object(Path, "read_text", side_effect=OSError("private")):
+            with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_SECURITY_PROFILE"):
+                installed.require_apparmor()
+
+        ran = []
+        jobs = {name: lambda: ran.append("job") or {"status": "ok", "code": "OK"} for name in JOBS}
+        with patch.dict(os.environ, {"AXIALMUSE_MAINTENANCE_APPARMOR": "required"}), \
+                patch.object(installed, "verifier_lock", contextlib.nullcontext), \
+                patch.object(Path, "read_text", return_value="axialmuse-local-maintenance (complain)"):
+            result = self.state.execute(jobs, guard=installed.maintenance_guard)
+        self.assertEqual(ran, [])
+        self.assertEqual(result["checks"][0]["code"], "MAINTENANCE_SECURITY_PROFILE")
+        self.assertEqual([item["status"] for item in result["checks"]], ["failed", "blocked", "blocked"])
 
     def test_old_installation_and_not_yet_enabled_layout_do_not_write(self):
         missing = LocalMaintenanceState(self.root / "absent", os.getuid())
