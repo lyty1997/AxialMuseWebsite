@@ -25,10 +25,21 @@ trap cleanup EXIT
 chmod 755 "$fixture"
 tar --exclude=__pycache__ --exclude='*.pyc' -C "$source_root" -cf - \
     ops tests/ops/maintenance_systemd_probe.py | tar -C "$fixture" -xf -
-mkdir -p "$fixture/var/log" "$fixture/var/lib/axialmuse/maintenance" \
-    "$fixture/var/lib/axialmuse/log-retention" "$fixture/var/lib/logrotate" "$fixture/var/blocked"
-chmod 700 "$fixture/var/lib/axialmuse" "$fixture/var/lib/axialmuse/maintenance" \
-    "$fixture/var/lib/axialmuse/log-retention"
+mkdir -p "$fixture/var/log" "$fixture/var/lib/axialmuse/log-retention" "$fixture/var/lib/axialmuse/deployment" \
+    "$fixture/var/lib/logrotate" "$fixture/var/blocked" "$fixture/lib"
+chmod 700 "$fixture/var/lib/axialmuse" "$fixture/var/lib/axialmuse/log-retention" \
+    "$fixture/var/lib/axialmuse/deployment"
+touch "$fixture/lib/.axialmuse-artifact-verifier-bootstrap.lock" \
+    "$fixture/var/lib/axialmuse/deployment/lock" "$fixture/var/lib/axialmuse/deployment/initialized"
+chmod 600 "$fixture/lib/.axialmuse-artifact-verifier-bootstrap.lock" \
+    "$fixture/var/lib/axialmuse/deployment/lock" "$fixture/var/lib/axialmuse/deployment/initialized"
+runtime=$(/usr/bin/python3 -B "$fixture/ops/runtime_bundle.py" --output "$fixture/lib/axialmuse-runtimes")
+ln -s "/usr/local/lib/axialmuse-runtimes/${runtime##*/}" "$fixture/lib/axialmuse-release"
+cp "$fixture/ops/runtime_bootstrap.py" "$fixture/lib/axialmuse-runtime-bootstrap.py"
+chmod 644 "$fixture/lib/axialmuse-runtime-bootstrap.py"
+/usr/bin/python3 -B -c \
+    'import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]); from ops.maintenance.local_state import LocalMaintenanceState; LocalMaintenanceState(Path(sys.argv[1])/"var/lib/axialmuse/maintenance").initialize()' \
+    "$fixture"
 printf 'isolated fixture\n' > "$fixture/var/axialmuse-isolated-probe-marker"
 printf 'protected fixture\n' > "$fixture/var/blocked/existing"
 sed "s/^profile axialmuse-local-maintenance /profile $profile_name /" \
@@ -39,7 +50,8 @@ systemd-run --quiet --wait --pipe --collect --property=Type=exec \
     --property=ProtectSystem=strict --property=PrivateTmp=yes --property=PrivateDevices=yes \
     --property=ProtectHome=yes --property=NoNewPrivileges=yes --property=ProtectKernelTunables=yes \
     --property=ProtectControlGroups=yes --property=RestrictSUIDSGID=yes --property=LockPersonality=yes \
-    --property="BindPaths=$fixture/var:/var" --property="ReadWritePaths=/var /run/log" \
+    --property="BindPaths=$fixture/var:/var" --property="BindReadOnlyPaths=$fixture/lib:/usr/local/lib" \
+    --property="ReadWritePaths=/var /run/log" --property="ReadOnlyPaths=/var/lib/axialmuse/deployment" \
     --property="AppArmorProfile=$profile_name" --setenv=AXIALMUSE_SYSTEMD_PROBE=isolated-var-only \
     /usr/bin/python3 -I -B -c \
     'import runpy,sys; sys.path.insert(0,sys.argv[1]); runpy.run_path(sys.argv[1]+"/tests/ops/maintenance_systemd_probe.py",run_name="__main__")' \

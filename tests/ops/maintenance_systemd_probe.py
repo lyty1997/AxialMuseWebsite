@@ -1,6 +1,7 @@
 """在显式隔离的 systemd/AppArmor 夹具内核验日志隔离及写权限。"""
 
 import errno
+import json
 import os
 import stat
 import subprocess
@@ -8,7 +9,9 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
+from ops import runtime_bootstrap
 from ops.deploy.deployment_state import DeploymentError, write_new
+from ops.deploy.deployment_state import DeploymentState
 from ops.maintenance.installed import require_apparmor
 from ops.maintenance.log_retention import LogArchiveRetention
 
@@ -45,6 +48,43 @@ def main():
     state = Path("/var/lib/logrotate/status")
     blocked = Path("/var/blocked/existing")
     assert mount_id(log.parent) == mount_id(quarantine)
+    with runtime_bootstrap.lifecycle():
+        assert runtime_bootstrap.runtime().parent == Path("/usr/local/lib/axialmuse-runtimes")
+        with DeploymentState(Path("/var/lib/axialmuse")).locked(retirement_aware=True):
+            pass
+    for path in (Path("/usr/local/lib/.axialmuse-artifact-verifier-bootstrap.lock"),
+                 Path("/var/lib/axialmuse/deployment/lock")):
+        try:
+            descriptor = os.open(path, os.O_WRONLY)
+        except OSError as error:
+            assert error.errno in (errno.EROFS, errno.EACCES), error
+        else:
+            os.close(descriptor)
+            raise AssertionError("只读锁文件意外可写")
+    launcher = r'''
+import importlib.util, os
+from pathlib import Path
+profile = Path('/proc/self/attr/current').read_text().strip().removesuffix(' (enforce)')
+os.environ['AXIALMUSE_MAINTENANCE_APPARMOR'] = 'required'
+spec = importlib.util.spec_from_file_location('fixture_bootstrap', '/usr/local/lib/axialmuse-runtime-bootstrap.py')
+bootstrap = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bootstrap)
+original_import = bootstrap.importlib.import_module
+def fixture_import(name):
+    module = original_import(name)
+    if name == 'ops.maintenance.installed':
+        require = module.require_apparmor
+        module.require_apparmor = lambda: require(profile)
+        module.run_job = lambda name: {'status': 'ok', 'code': 'OK'}
+    return module
+bootstrap.importlib.import_module = fixture_import
+raise SystemExit(bootstrap.launch('axialmuse-local-maintenance', []))
+'''
+    entry = subprocess.run(["/usr/bin/python3", "-I", "-B", "-c", launcher],
+                           capture_output=True, timeout=30)
+    assert entry.returncode == 0, entry.stderr.decode()
+    receipt = json.loads(entry.stdout)
+    assert receipt["status"] == "ok" and all(check["status"] == "ok" for check in receipt["checks"])
     write_new(log, b"", 0o640)
     write_new(archive, b"synthetic only", 0o640)
     now = int(time.time()) + 1
@@ -98,7 +138,7 @@ def main():
     assert (stat.S_IMODE(before.st_mode), before.st_uid, before.st_gid, before.st_size) == (
         stat.S_IMODE(after.st_mode), after.st_uid, after.st_gid, after.st_size)
     assert blocked.read_text() == "protected fixture\n"
-    print("pending_recovery=ok atomic_isolation=ok logrotate=ok outside_writes=denied")
+    print("entry_receipt=ok bootstrap_and_locks=ok read_only=ok pending_recovery=ok atomic_isolation=ok logrotate=ok outside_writes=denied")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ PrivateDevices=yes
 ProtectHome=yes
 ProtectSystem=strict
 ReadWritePaths=/var /run/log
+ReadOnlyPaths=/var/lib/axialmuse/deployment
 AppArmorProfile=axialmuse-local-maintenance
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
