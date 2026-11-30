@@ -117,6 +117,7 @@ def build_release(
     manifest_transform=None,
     release_json_override=None,
     extra_payload=None,
+    payload_overrides=None,
 ):
     rules = default_rules() if rules is None else rules
     payload = {
@@ -125,6 +126,7 @@ def build_release(
         "payload/index.html": payload_index,
         "payload/projects/index.html": b"<!doctype html><title>projects</title>\n",
         "payload/sitemap.xml": b'<?xml version="1.0"?><urlset></urlset>\n',
+        **(payload_overrides or {}),
     }
     runtime = canonical_json(
         {
