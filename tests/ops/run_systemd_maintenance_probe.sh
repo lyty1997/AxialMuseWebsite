@@ -15,7 +15,7 @@ cleanup() {
     result=$?
     trap - EXIT
     if [ "$loaded" = 1 ]; then
-        apparmor_parser -R "$fixture/probe.apparmor" || result=1
+        apparmor_parser -R -K "$fixture/probe.apparmor" || result=1
     fi
     rm -rf -- "$fixture" || result=1
     exit "$result"
@@ -33,7 +33,7 @@ printf 'isolated fixture\n' > "$fixture/var/axialmuse-isolated-probe-marker"
 printf 'protected fixture\n' > "$fixture/var/blocked/existing"
 sed "s/^profile axialmuse-local-maintenance /profile $profile_name /" \
     "$fixture/ops/maintenance/templates/axialmuse-local-maintenance.apparmor" > "$fixture/probe.apparmor"
-apparmor_parser -r -W "$fixture/probe.apparmor"
+apparmor_parser -r -K "$fixture/probe.apparmor"
 loaded=1
 systemd-run --quiet --wait --pipe --collect --property=Type=exec \
     --property=ProtectSystem=strict --property=PrivateTmp=yes --property=PrivateDevices=yes \
