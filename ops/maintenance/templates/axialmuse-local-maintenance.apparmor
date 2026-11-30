@@ -1,0 +1,28 @@
+#include <tunables/global>
+
+# 文件系统写入范围与原每日服务一致；/var 使用同一挂载以支持原子隔离。
+profile axialmuse-local-maintenance flags=(attach_disconnected,mediate_deleted) {
+  /** mrix,
+
+  capability,
+  network,
+  unix,
+  dbus,
+  signal,
+
+  /dev/null rw,
+  /var/log/ rw,
+  /var/log/** rwkl,
+  /var/lib/axialmuse/maintenance/ rw,
+  /var/lib/axialmuse/maintenance/** rwkl,
+  /var/lib/axialmuse/log-retention/ rw,
+  /var/lib/axialmuse/log-retention/** rwkl,
+  /var/lib/logrotate/ rw,
+  /var/lib/logrotate/** rwkl,
+  /tmp/ rw,
+  /tmp/** rwkl,
+  /var/tmp/ rw,
+  /var/tmp/** rwkl,
+  /run/ rw,
+  /run/** rwkl,
+}

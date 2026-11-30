@@ -12,7 +12,7 @@ from ops.deploy.deployment_state import (
     DeploymentError, canonical, check_directory, decode, digest, read_file,
     initialize_layout, publish_new, require, sync_directory, write_new,
 )
-from ops.deploy.release_install import rename_new
+from ops.deploy.release_install import RenameError, rename_new
 from ops.monitor.bounded_process import retain_locks
 
 
@@ -22,6 +22,8 @@ JOBS = ("resources", "backup", "logs")
 
 
 def safe_code(error):
+    if isinstance(error, RenameError) and type(error.error_number) is int and 0 < error.error_number <= 4095:
+        return f"DEPLOY_RENAME_ERRNO_{error.error_number}"
     code = str(error) if isinstance(error, DeploymentError) else getattr(error, "code", "MAINTENANCE_INTERNAL")
     return code if isinstance(code, str) and re.fullmatch(r"(?:MAINTENANCE|DEPLOY)_[A-Z0-9_]{1,90}", code) else "MAINTENANCE_INTERNAL"
 

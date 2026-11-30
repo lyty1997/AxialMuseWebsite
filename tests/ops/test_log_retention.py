@@ -1,6 +1,9 @@
 """时间推进、空活动日志和真实 logrotate；不读取任何生产日志。"""
 
 import fcntl
+import ctypes
+import errno
+import io
 import os
 import shutil
 import subprocess
@@ -8,10 +11,13 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from ops.deploy.deployment_state import DeploymentError, write_new
+from ops.deploy.deployment_state import DeploymentError, decode, write_new
+from ops.deploy.release_install import rename_new
 from ops.maintenance import installed
+from ops.maintenance.local_state import LocalMaintenanceState, safe_code
 from ops.maintenance.log_retention import LogArchiveRetention
 
 
@@ -126,6 +132,60 @@ class LogRetentionTests(unittest.TestCase):
         write_new(self.engine.quarantine / "unknown", b"unknown")
         with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_LOG_QUARANTINE"):
             self.engine.plan()
+
+    def test_rename_errno_reaches_worker_and_persistent_failure_without_paths(self):
+        state = LocalMaintenanceState(self.root / "maintenance", os.getuid(), clock=lambda: self.now)
+        state.initialize()
+        def ok():
+            return {"status": "ok", "code": "OK"}
+        state.execute({"resources": ok, "backup": ok, "logs": ok})
+        state.enable()
+
+        def fail_rename(*_args):
+            ctypes.set_errno(errno.EXDEV)
+            return -1
+
+        def cross_mount(source, target):
+            with patch("ops.deploy.release_install.ctypes.CDLL", return_value=SimpleNamespace(renameat2=fail_rename)):
+                rename_new(source, target)
+
+        def logs_via_worker():
+            output = io.BytesIO()
+            with patch.object(installed.os, "geteuid", return_value=0), \
+                    patch.object(installed, "DeploymentState"), \
+                    patch.object(installed, "ReleaseStore"), \
+                    patch.object(installed, "load_verifier"), \
+                    patch.object(installed, "logs_job", side_effect=lambda _store: self.engine.execute(self.engine.plan())), \
+                    patch.object(installed.sys, "stdout", SimpleNamespace(buffer=output)), \
+                    patch("ops.maintenance.log_retention.rename_new", side_effect=cross_mount):
+                self.assertEqual(installed.worker("logs"), 1)
+            value = decode(output.getvalue())
+            self.assertNotIn(str(self.root), str(value))
+            return {key: value[key] for key in ("status", "code")}
+
+        result = state.execute({"resources": ok, "backup": ok, "logs": logs_via_worker})
+        self.assertEqual(result["checks"][2], {"id": "logs", "status": "failed", "code": "DEPLOY_RENAME_ERRNO_18"})
+        record = next(item for item in state.records() if item["id"] == result["id"])
+        self.assertEqual(record["result"]["checks"][2], result["checks"][2])
+        self.assertTrue(self.archive.exists())
+        self.assertEqual(len(self.engine.pending()), 1)
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_LOCAL_FAILED"):
+            state.assert_healthy()
+
+    def test_rename_errno_preserves_existing_exception_contract(self):
+        for number, expected in ((errno.EXDEV, "DEPLOY_RENAME"), (errno.EACCES, "DEPLOY_RENAME"),
+                                 (errno.EEXIST, "DEPLOY_RELEASE_EXISTS")):
+            def fail_rename(*_args):
+                ctypes.set_errno(number)
+                return -1
+            with self.subTest(number=number), \
+                    patch("ops.deploy.release_install.ctypes.CDLL", return_value=SimpleNamespace(renameat2=fail_rename)):
+                with self.assertRaises(DeploymentError) as caught:
+                    rename_new("/private/source", "/private/target")
+            self.assertEqual(str(caught.exception), expected)
+            diagnostic = expected if number == errno.EEXIST else f"DEPLOY_RENAME_ERRNO_{number}"
+            self.assertEqual(safe_code(caught.exception), diagnostic)
+            self.assertNotIn("/private", diagnostic)
 
     @unittest.skipUnless(shutil.which("logrotate"), "需要实际 logrotate")
     def rerun_after_interrupted_request(self, *, fresh=False, interrupt="move", rotated_while_down=False):

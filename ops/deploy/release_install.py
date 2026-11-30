@@ -19,6 +19,12 @@ def sha_valid(value):
     require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value), "DEPLOY_SHA")
 
 
+class RenameError(DeploymentError):
+    def __init__(self, error_number):
+        super().__init__("DEPLOY_RENAME")
+        self.error_number = error_number
+
+
 def site_config(root, sha):
     sha_valid(sha)
     require(re.fullmatch(r"/[A-Za-z0-9_./-]+", str(root)), "DEPLOY_PATH")
@@ -32,7 +38,9 @@ def rename_new(source, target):
     result = library.renameat2(-100, os.fsencode(source), -100, os.fsencode(target), 1)
     if result != 0:
         error = ctypes.get_errno()
-        raise DeploymentError("DEPLOY_RELEASE_EXISTS" if error == errno.EEXIST else "DEPLOY_RENAME")
+        if error == errno.EEXIST:
+            raise DeploymentError("DEPLOY_RELEASE_EXISTS")
+        raise RenameError(error)
     sync_directory(Path(target).parent)
 
 
