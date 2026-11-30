@@ -187,6 +187,35 @@ class LogRetentionTests(unittest.TestCase):
             self.assertEqual(safe_code(caught.exception), diagnostic)
             self.assertNotIn("/private", diagnostic)
 
+    def test_zero_exit_logrotate_error_is_persisted_without_private_text(self):
+        state = LocalMaintenanceState(self.root / "maintenance", os.getuid(), clock=lambda: self.now)
+        state.initialize()
+
+        def ok():
+            return {"status": "ok", "code": "OK"}
+
+        state.execute({"resources": ok, "backup": ok, "logs": ok})
+        state.enable()
+
+        def logs():
+            installed.command_ok(["/usr/sbin/logrotate"], "MAINTENANCE_LOGROTATE_FAILED")
+            return {"status": "ok", "code": "OK"}
+
+        error = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"error: Could not lock file /private/config\n")
+        with patch.object(installed, "run_process", return_value=error):
+            result = state.execute({"resources": ok, "backup": ok, "logs": logs})
+        self.assertEqual(result["checks"][2], {"id": "logs", "status": "failed",
+                                               "code": "MAINTENANCE_LOGROTATE_DIAGNOSTIC"})
+        record = next(item for item in state.records() if item["id"] == result["id"])
+        self.assertEqual(record["result"]["checks"][2], result["checks"][2])
+        self.assertNotIn("/private/config", str(record))
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_LOCAL_FAILED"):
+            state.assert_healthy()
+
+        warning = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"warning: harmless\n")
+        with patch.object(installed, "run_process", return_value=warning):
+            installed.command_ok(["/usr/sbin/logrotate"], "MAINTENANCE_LOGROTATE_FAILED")
+
     @unittest.skipUnless(shutil.which("logrotate"), "需要实际 logrotate")
     def rerun_after_interrupted_request(self, *, fresh=False, interrupt="move", rotated_while_down=False):
         self.archive = self.archive.rename(self.root / "error.log.1")

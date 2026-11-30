@@ -14,6 +14,8 @@ profile axialmuse-local-maintenance flags=(attach_disconnected,mediate_deleted) 
   /usr/local/lib/ wk,
   /usr/local/lib/.axialmuse-artifact-verifier-bootstrap.lock wk,
   /var/lib/axialmuse/deployment/lock wk,
+  /etc/logrotate.d/nginx k,
+  /etc/logrotate.d/rsyslog k,
   /var/log/ rw,
   /var/log/** rwkl,
   /var/lib/axialmuse/maintenance/ rw,
