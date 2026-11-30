@@ -36,6 +36,30 @@ class LocalMaintenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_STALE"):
             self.state.assert_healthy()
 
+    def test_stale_success_is_not_latched_but_a_failed_run_still_is(self):
+        old = self.state.execute(self.jobs)
+        self.state.enable()
+        self.now += 25 * 3600 + 1
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_STALE"):
+            self.state.assert_healthy()
+        fresh = self.state.execute(self.jobs)
+        self.state.assert_healthy()
+        self.assertNotEqual(fresh["id"], old["id"])
+        self.assertFalse(any(record["acknowledged"] for record in self.state.records()))
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_ACK"):
+            self.state.acknowledge(old["id"])
+
+        failed = self.state.execute({**self.jobs, "logs": lambda: {
+            "status": "failed", "code": "MAINTENANCE_LOG_FAILED"}})
+        self.now += 25 * 3600 + 1
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_STALE"):
+            self.state.assert_healthy()
+        self.state.execute(self.jobs)
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_LOCAL_FAILED"):
+            self.state.assert_healthy()
+        self.state.acknowledge(failed["id"])
+        self.state.assert_healthy()
+
     def test_resource_failure_blocks_writes_and_later_success_does_not_clear_failure(self):
         self.state.execute(self.jobs)
         self.state.enable()
