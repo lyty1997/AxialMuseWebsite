@@ -33,6 +33,12 @@ const LIGHTHOUSE_INSTANCE_ID = /^lhins-[a-z0-9]{8,64}$/u;
 const INVOCATION_ID = /^inv-[a-z0-9]{8,64}$/u;
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const API_ERROR_CODE = /^[A-Za-z][A-Za-z0-9.]{0,127}$/u;
+const API_ERROR_CATEGORIES = Object.freeze([
+  "AuthFailure", "DryRunOperation", "FailedOperation", "InternalError", "InvalidParameter",
+  "InvalidParameterValue", "LimitExceeded", "MissingParameter", "OperationDenied", "RequestLimitExceeded",
+  "ResourceInUse", "ResourceInsufficient", "ResourceNotFound", "ResourceUnavailable",
+  "UnauthorizedOperation", "UnknownParameter", "UnsupportedOperation",
+]);
 
 export class TencentTatError extends Error {
   constructor(code, safeContext = undefined) {
@@ -66,6 +72,18 @@ function isPlainObject(value) {
 
 function hasExactKeys(value, expected) {
   return Object.keys(value).sort().join("\n") === [...expected].sort().join("\n");
+}
+
+export function publicTatErrorContext(value) {
+  if (!isPlainObject(value)) return Object.freeze({});
+  const context = {};
+  if (typeof value.apiCodeCategory === "string" && API_ERROR_CATEGORIES.includes(value.apiCodeCategory)) {
+    context.apiCodeCategory = value.apiCodeCategory;
+  }
+  for (const name of ["apiCodeSha256", "requestIdSha256"]) {
+    if (typeof value[name] === "string" && LOWER_SHA256.test(value[name])) context[name] = value[name];
+  }
+  return Object.freeze(context);
 }
 
 function isBoundedSecret(value) {
@@ -255,12 +273,12 @@ export function validateTatInvokeResponse(value) {
   if (isPlainObject(response.Error)) {
     const apiCode = response.Error.Code;
     const requestId = response.RequestId;
-    const safeContext = Object.freeze({
+    const safeContext = publicTatErrorContext({
       ...(typeof apiCode === "string" && API_ERROR_CODE.test(apiCode)
-        ? {apiCode}
+        ? {apiCodeCategory: apiCode.split(".")[0], apiCodeSha256: sha256Hex(apiCode)}
         : {}),
       ...(typeof requestId === "string" && REQUEST_ID.test(requestId)
-        ? {requestId}
+        ? {requestIdSha256: sha256Hex(requestId)}
         : {}),
     });
     fail("PRODUCTION_DEPLOY_TAT_API", safeContext);
@@ -275,7 +293,7 @@ export function validateTatInvokeResponse(value) {
     fail("PRODUCTION_DEPLOY_TAT_RESPONSE");
   }
   return Object.freeze({
-    invocationId: response.InvocationId,
-    requestId: response.RequestId,
+    invocationIdSha256: sha256Hex(response.InvocationId),
+    requestIdSha256: sha256Hex(response.RequestId),
   });
 }

@@ -146,6 +146,18 @@ class ResourceIncidentTests(unittest.TestCase):
         self.prepare_recovery()
         self.recover()
 
+    def test_terminal_failure_cannot_be_laundered_into_recovery_and_legacy_receipt_remains_valid(self):
+        self.acknowledge()
+        self.journal.transition("verifying", "a" * 64)
+        self.prepare_recovery()
+        legacy = copy.deepcopy(self.healthy)
+        del legacy["terminalTaskEvidence"]
+        validate_recovery(legacy, {**self.proof, "receiptSha256": digest(canonical(legacy))}, baseline=self.baseline)
+        changed = copy.deepcopy(self.healthy)
+        changed["terminalTaskEvidence"] = [{"phase": "before"}]
+        with self.assertRaisesRegex(HealthError, "INCIDENT_RECOVERY_RECEIPT"):
+            validate_recovery(changed, {**self.proof, "receiptSha256": digest(canonical(changed))}, baseline=self.baseline)
+
     def test_notification_missing_can_only_close_resource_with_separate_open_record(self):
         self.acknowledge()
         self.journal.transition("verifying", "a" * 64)

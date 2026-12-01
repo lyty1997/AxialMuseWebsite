@@ -11,10 +11,13 @@ from pathlib import Path
 
 from ops.monitor.bound_probe import evidence_time, validate_evidence
 from ops.monitor.periodic import run_period
-from ops.monitor.public_health import HealthError, require, utc, validate_baseline, write_receipt
+from ops.monitor.public_health import HealthError, canonical, digest, require, utc, validate_baseline, write_receipt
 from ops.monitor.tat_transport import COMMAND_SHA256, TatTransport, decode_json
+from ops.monitor.terminal_evidence import TatTerminalError
 from ops.maintenance.resources import RESOURCE_FAILURE_CODES
-from ops.monitor.resource_protocol import Observations, failed_check, drill_valid, sha256, timestamp, PHASES, SCENARIOS
+from ops.monitor.resource_protocol import (
+    Observations, failed_check, drill_valid, sha256, timestamp, terminal_task_valid, PHASES, SCENARIOS,
+)
 from ops.monitor.bounded_process import run_process
 
 
@@ -55,7 +58,12 @@ def run_maintenance(period, transport, policy, *, root, node=None, expiry=None, 
 
     def fetch(phase, baseline=None):
         started_at, started = now(), monotonic()
-        observation = transport.fetch_observation()
+        try:
+            observation = transport.fetch_observation()
+        except TatTerminalError as error:
+            checked = evidence_time(started_at, started, now(), monotonic())
+            error.diagnostic = observations.terminal_failure(phase, error.evidence, checked)
+            raise
         checked = evidence_time(started_at, started, now(), monotonic())
         require(isinstance(observation, dict) and set(observation) == {"payload", "evidence"}, "MONITOR_TAT_EVIDENCE")
         bundle = observation["payload"]
@@ -97,7 +105,7 @@ def public_receipt(receipt):
             "localQualityCommandsExecuted", "workflowSourceSha")
     result = {key: receipt[key] for key in keys if key in receipt}
     result["checks"] = [{key: check[key] for key in ("check", "status", "code", "exitCode",
-                        "resourceObservationSha256", "drillObservationSha256") if key in check}
+                        "resourceObservationSha256", "drillObservationSha256", "terminalTaskEvidenceSha256") if key in check}
                         for check in receipt["checks"]]
     for name in ("serverReadEvidence", "resourceObservations", "drillObservations"):
         require(name in receipt and isinstance(receipt[name], list), "MONITOR_RECEIPT_DIAGNOSTIC")
@@ -119,6 +127,24 @@ def public_receipt(receipt):
                 timestamp(value.get("observedAtUtc"))
             require(set(value) == fields, "MONITOR_RECEIPT_DIAGNOSTIC")
             result[name].append({key: value[key] for key in fields})
+    require(isinstance(receipt.get("terminalTaskEvidence"), list), "MONITOR_RECEIPT_DIAGNOSTIC")
+    result["terminalTaskEvidence"] = []
+    for value in receipt["terminalTaskEvidence"]:
+        terminal_task_valid(value)
+        result["terminalTaskEvidence"].append(dict(value))
+    evidence_hashes = [digest(canonical(value)) for value in result["terminalTaskEvidence"]]
+    references = [check for check in result["checks"] if "terminalTaskEvidenceSha256" in check]
+    require(len(evidence_hashes) == len(set(evidence_hashes)) == len(references)
+            and all(check.get("status") == "failed" and check.get("code") == "MONITOR_TAT_TERMINAL"
+                    and sha256(check["terminalTaskEvidenceSha256"])
+                    and check["terminalTaskEvidenceSha256"] in evidence_hashes for check in references)
+            and {check["terminalTaskEvidenceSha256"] for check in references} == set(evidence_hashes),
+            "MONITOR_RECEIPT_DIAGNOSTIC")
+    if evidence_hashes:
+        require(receipt.get("status") == "failed" and type(receipt.get("failedCount")) is int
+                and receipt["failedCount"] == sum(check.get("status") == "failed" for check in result["checks"])
+                and type(receipt.get("checkCount")) is int and receipt["checkCount"] == len(result["checks"]),
+                "MONITOR_RECEIPT_DIAGNOSTIC")
     return result
 
 

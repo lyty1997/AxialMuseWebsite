@@ -2,6 +2,7 @@
 
 import base64
 import copy
+import hashlib
 import json
 import subprocess
 import unittest
@@ -11,6 +12,7 @@ from unittest.mock import Mock, patch
 from ops.monitor.public_health import HealthError
 from ops.monitor.bounded_process import ProcessOutputLimit
 from ops.monitor.tat_transport import COMMAND, COMMAND_SHA256, TatTransport, authorization, decode_json
+from ops.monitor.terminal_evidence import TERMINAL_FAILURE_STATES, TatTerminalError
 from ops.monitor.maintenance_runner import check_resource_failure
 from ops.monitor.public_health import canonical, digest
 
@@ -113,6 +115,79 @@ class TatTransportTests(unittest.TestCase):
                         self.transport().fetch()
                 finally:
                     self.task[key] = old
+
+    def test_verified_terminal_failure_keeps_only_hashed_identity(self):
+        self.task["InvocationTaskId"] = "invt-abcdefgh"
+        self.task["TaskStatus"] = "FAILED"
+        self.task["TaskResult"] = {"ExitCode": 1, "Dropped": 0,
+                                   "Output": b64(b"private failure output")}
+        with self.assertRaisesRegex(TatTerminalError, "MONITOR_TAT_TERMINAL") as caught:
+            self.transport().fetch_observation()
+        evidence = caught.exception.evidence
+        self.assertEqual(evidence, {
+            "invocationIdSha256": hashlib.sha256(self.invocation_id.encode()).hexdigest(),
+            "taskIdSha256": hashlib.sha256(b"invt-abcdefgh").hexdigest(), "taskStatus": "FAILED",
+            "createdAtUtc": self.task["CreatedTime"], "exitCode": 1,
+        })
+        serialized = json.dumps(evidence)
+        for private in (self.invocation_id, self.task["InvocationTaskId"], self.command_id,
+                        self.instance_id, "private failure output", "fixture-key"):
+            self.assertNotIn(private, serialized)
+
+    def test_terminal_evidence_rejects_untrusted_identity_document_time_and_exit(self):
+        self.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="FAILED",
+                         TaskResult={"ExitCode": 1, "Dropped": 0, "Output": b64(b"private")})
+        mutations = (
+            ("task-id", lambda task: task.update(InvocationTaskId="invalid")),
+            ("invocation", lambda task: task.update(InvocationId="inv-wrongxxx")),
+            ("command", lambda task: task.update(CommandId="cmd-wrongxxx")),
+            ("instance", lambda task: task.update(InstanceId="lhins-wrongxxx")),
+            ("document-content", lambda task: task["CommandDocument"].update(Content=b64(b"modified"))),
+            ("document-user", lambda task: task["CommandDocument"].update(Username="root")),
+            ("old", lambda task: task.update(CreatedTime=(datetime.now(timezone.utc) - timedelta(seconds=60)).isoformat())),
+            ("future", lambda task: task.update(CreatedTime=(datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat())),
+            ("exit-zero", lambda task: task["TaskResult"].update(ExitCode=0)),
+            ("exit-bool", lambda task: task["TaskResult"].update(ExitCode=True)),
+            ("exit-underflow", lambda task: task["TaskResult"].update(ExitCode=-(2 ** 31) - 1)),
+            ("exit-overflow", lambda task: task["TaskResult"].update(ExitCode=2 ** 31)),
+            ("unknown-status", lambda task: task.update(TaskStatus=["FAILED"])),
+        )
+        original = copy.deepcopy(self.task)
+        for name, mutate in mutations:
+            with self.subTest(name=name):
+                self.task = copy.deepcopy(original)
+                mutate(self.task)
+                with self.assertRaises(HealthError) as caught:
+                    self.transport().fetch_observation()
+                self.assertNotIsInstance(caught.exception, TatTerminalError)
+                self.assertFalse(hasattr(caught.exception, "evidence"))
+        self.task = original
+
+    def test_known_terminal_states_can_record_missing_exit_without_output(self):
+        self.task["InvocationTaskId"] = "invt-abcdefgh"
+        for state in TERMINAL_FAILURE_STATES:
+            with self.subTest(state=state):
+                self.task["TaskStatus"] = state
+                self.task["TaskResult"] = None
+                with self.assertRaises(TatTerminalError) as caught:
+                    self.transport().fetch_observation()
+                self.assertEqual(caught.exception.evidence["taskStatus"], state)
+                self.assertIsNone(caught.exception.evidence["exitCode"])
+
+    def test_terminal_identity_does_not_treat_truncated_output_as_valid_snapshot(self):
+        self.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="FAILED",
+                         TaskResult={"ExitCode": 1, "Dropped": 4096, "Output": "not-valid-base64"})
+        with self.assertRaises(TatTerminalError) as caught:
+            self.transport().fetch_observation()
+        self.assertEqual(caught.exception.evidence["taskIdSha256"], hashlib.sha256(b"invt-abcdefgh").hexdigest())
+        self.assertNotIn("Output", caught.exception.evidence)
+
+    def test_terminal_failure_preserves_a_bounded_negative_cloud_exit(self):
+        self.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="TIMEOUT",
+                         TaskResult={"ExitCode": -1})
+        with self.assertRaises(TatTerminalError) as caught:
+            self.transport().fetch_observation()
+        self.assertEqual(caught.exception.evidence["exitCode"], -1)
 
     def test_duplicate_or_oversize_output_and_unknown_identity_are_rejected(self):
         for output in (b'{"schema":1,"schema":2}', b' ' * (16 * 1024 + 1)):

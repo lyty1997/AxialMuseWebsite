@@ -105,8 +105,10 @@ test("#34 fixture rejects broad permissions, wrong topology and dynamic target",
     ["    environment: production\n", "    environment: staging\n"],
     ["      group: production\n", "      group: production-${{ github.sha }}\n"],
     ["      cancel-in-progress: false\n", "      cancel-in-progress: true\n"],
-    ["          AXIAL_TAT_COMMAND_ID: ${{ vars.AXIAL_TAT_COMMAND_ID }}\n", "          AXIAL_TAT_COMMAND_ID: cmd-hardcoded\n"],
-    ["          AXIAL_TAT_INSTANCE_ID: ${{ vars.AXIAL_TAT_INSTANCE_ID }}\n", "          AXIAL_TAT_INSTANCE_ID: lhins-hardcoded\n"],
+    ["          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}\n", "          AXIAL_TAT_COMMAND_ID: cmd-hardcoded\n"],
+    ["          AXIAL_TAT_INSTANCE_ID: ${{ secrets.AXIAL_TAT_INSTANCE_ID }}\n", "          AXIAL_TAT_INSTANCE_ID: lhins-hardcoded\n"],
+    ["          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}\n", "          AXIAL_TAT_COMMAND_ID: ${{ vars.AXIAL_TAT_COMMAND_ID }}\n"],
+    ["          AXIAL_TAT_INSTANCE_ID: ${{ secrets.AXIAL_TAT_INSTANCE_ID }}\n", "          AXIAL_TAT_INSTANCE_ID: ${{ vars.AXIAL_TAT_INSTANCE_ID }}\n"],
     ["          AXIAL_ARTIFACT_ID: ${{ needs.production-artifact.outputs.artifact-id }}\n", "          AXIAL_ARTIFACT_ID: latest\n"],
   ]) {
     expectCode(

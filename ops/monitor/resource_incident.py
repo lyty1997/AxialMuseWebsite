@@ -30,7 +30,8 @@ def validate_recovery(receipt, proof, *, baseline=None):
     require(isinstance(receipt, dict) and type(receipt.get("schema")) is int and receipt["schema"] == 1
             and receipt.get("period") == "daily"
             and receipt.get("status") == "passed" and receipt.get("resourceObservations") == []
-            and receipt.get("drillObservations") == [] and receipt.get("serverLedgerInspected") is True
+            and receipt.get("drillObservations") == [] and receipt.get("terminalTaskEvidence", []) == []
+            and receipt.get("serverLedgerInspected") is True
             and matches(receipt.get("workflowSourceSha"), r"[0-9a-f]{40}")
             and sha256(receipt.get("baselineSha256")), "INCIDENT_RECOVERY_RECEIPT")
     identity_valid(receipt.get("identity"))

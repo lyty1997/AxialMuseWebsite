@@ -144,8 +144,8 @@ test("#34 accepts only canonical invocation response and keeps API diagnostics s
       },
     }),
     {
-      invocationId: "inv-8xgjrytm",
-      requestId: "41417f50-51b5-4c8d-85b7-f6c508cb228f",
+      invocationIdSha256: "7df05819f299586a74ee60fcd9c284ba305a8b5eb0c4837409bcf9e02f0c8c24",
+      requestIdSha256: "2eb7c376bd59db128fb849612823addd14ad8bdb9c3d383a3bdbdcc2b37ea493",
     },
   );
   for (const invalid of [
@@ -179,10 +179,27 @@ test("#34 accepts only canonical invocation response and keeps API diagnostics s
     (error) => {
       assert.equal(error.code, "PRODUCTION_DEPLOY_TAT_API");
       assert.deepEqual(error.safeContext, {
-        apiCode: "UnauthorizedOperation",
-        requestId: "41417f50-51b5-4c8d-85b7-f6c508cb228f",
+        apiCodeCategory: "UnauthorizedOperation",
+        apiCodeSha256: "c3f83c7c1eda60ecb986007f89f1a69c8cf0181510f5f68d490afc9093d80fc6",
+        requestIdSha256: "2eb7c376bd59db128fb849612823addd14ad8bdb9c3d383a3bdbdcc2b37ea493",
       });
       assert.equal(error.message.includes("must-not-be-rendered"), false);
+      return true;
+    },
+  );
+});
+
+test("未知 API 错误只保留摘要，不将远端字符串当作公开分类", () => {
+  assert.throws(
+    () => validateTatInvokeResponse({Response: {
+      Error: {Code: "SecretDataMayAppear", Message: "private-message"},
+      RequestId: "invalid-private-request",
+    }}),
+    (error) => {
+      assert.deepEqual(error.safeContext, {
+        apiCodeSha256: "657b68dd2e43181aeb25632d5e9de68d6375dd29cff3d7e0d05ef7b51f2cbfd3",
+      });
+      assert.equal(JSON.stringify(error.safeContext).includes("SecretDataMayAppear"), false);
       return true;
     },
   );

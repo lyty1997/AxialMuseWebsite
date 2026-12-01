@@ -114,6 +114,16 @@ class TatReadOnlyWorkflowTests(unittest.TestCase):
         result = self.execute([RuntimeError("private-output fixture-key")])
         self.assert_failed(result)
 
+    def test_missing_instance_with_other_credentials_does_not_query_cloud(self):
+        for value in (None, ""):
+            with self.subTest(value=value):
+                environment = {"TAT_SECRET_ID": "fixture-id", "TAT_SECRET_KEY": "fixture-key"}
+                if value is not None:
+                    environment["TAT_INSTANCE_ID"] = value
+                result = self.execute([], environment=environment)
+                self.assert_failed(result)
+                self.assertEqual(len(result[3]), 0)
+
     def test_documented_timeout_and_cancel_states_are_counted(self):
         states = ("PENDING", "DELIVERING", "DELIVER_DELAYED", "DELIVER_FAILED", "START_FAILED",
                   "RUNNING", "SUCCESS", "FAILED", "TIMEOUT", "TASK_TIMEOUT", "CANCELLING",

@@ -153,7 +153,11 @@ GitHub 计划任务可能延迟，不作为分钟级监控。M0 不注入浏览�
 
 腾讯云使用独立固定无参数 TAT 命令，命令内容精确为两行 `#!/bin/sh` 和 `exec /usr/bin/sudo -n /usr/local/sbin/axialmuse-monitor-snapshot`（均含 LF）；`Username=axial-monitor`、`WorkingDirectory=/`、`Timeout` 为 1 至 60 秒、`EnableParameter=false` 且不配置 COS 输出。专用 CAM 只允许对该精确命令和实例执行 `tat:InvokeCommand`，并授予 `tat:DescribeCommands` 与 `tat:DescribeInvocationTasks` 的必要只读范围；不得授予 `RunCommand`、创建/修改命令或部署权限。TAT 元数据预检与执行不是云端原子操作，云侧命令变更权限必须限制到可信管理员；执行后还复核实际命令内容，不能以检查前快照代替云侧权限管理。执行结果 base64 输出有云端长度上限，任何截断、超限、任务身份不符或未知终态均失败，不下载 COS fallback。[腾讯云任务结果格式](https://cloud.tencent.com/document/product/1340/52687) 与 [任务查询](https://cloud.tencent.com/document/product/1340/52680) 是该传输的外部接口依据。
 
-GitHub `maintenance` environment 只允许 main，独立设置变量 `MONITOR_TAT_COMMAND_ID`、`MONITOR_TAT_INSTANCE_ID`、`MONITOR_POLICY_JSON`，以及 Secret `MONITOR_TAT_SECRET_ID`、`MONITOR_TAT_SECRET_KEY` 和 `MONITOR_EXPIRY_JSON`；不得复用 production 部署凭证。`MONITOR_POLICY_JSON` 的精确字段为 `schema:1`、`csp`、`hsts`、`addressDigest`、`minimumCertificateDays:21`；地址摘要取经独立核验的既有生产基线。月度 Secret 的 schema 与上节私有到期记录一致，真实供应商数据及核验时间由所有者提供，不能用估计日期或计划续费替代；缺失返回失败。凭证通过 GitHub Secret 安全输入，不经聊天、仓库或日志。只读命令和 CAM 配置、Secret/变量写入、手动 dispatch、真实定时 run 与维护者实际接收通知需要分层验收；当前仓库实现或本机 fixture 不代表上述远端资源已启用。
+GitHub `maintenance` environment 只允许 main；`MONITOR_POLICY_JSON` 使用变量，`MONITOR_TAT_COMMAND_ID`、`MONITOR_TAT_INSTANCE_ID`、`MONITOR_TAT_SECRET_ID`、`MONITOR_TAT_SECRET_KEY` 和 `MONITOR_EXPIRY_JSON` 使用 Secret，不得复用 production 部署凭证。标识虽非认证凭证，仍不得写入公开日志；缺失 Secret 时失败，不能回退到旧普通变量。`MONITOR_POLICY_JSON` 的精确字段为 `schema:1`、`csp`、`hsts`、`addressDigest`、`minimumCertificateDays:21`；地址摘要取经独立核验的既有生产基线。月度 Secret 的 schema 与上节私有到期记录一致，真实供应商数据及核验时间由所有者提供，不能用估计日期或计划续费替代；缺失返回失败。凭证通过 GitHub Secret 安全输入，不经聊天、仓库或日志。只读命令和 CAM 配置、Secret/变量写入、手动 dispatch、真实定时 run 与维护者实际接收通知需要分层验收；当前仓库实现或本机 fixture 不代表上述远端资源已启用。
+
+2026-12-01 隐私根因与门禁：GitHub runner 在 shell 启动前输出步骤环境，普通变量引用的资源标识会进入日志；在该 shell 内注册遮盖已晚于环境输出。此前固定 workflow 字节摘要和部署 fixture 只能证明配置未漂移，无法判断被冻结的配置本身是否符合隐私要求。修复除将三个 workflow 的敏感标识接入 Secret 外，还须以独立安全契约约束 workflow 对变量上下文的使用及各标识的 Secret 接线，测试直接和间接回退反例，并保持原有完整字节与权限检查。Secret 遮盖不能保证识别变换后的值，程序自身仍不得输出原始或编码后的标识；真实 runner 上的遮盖效果须单独验证。[runner 输出顺序](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ScriptHandler.cs)与 [GitHub Secret 遮盖边界](https://docs.github.com/en/actions/concepts/security/secrets)为外部行为依据。历史受影响日志处置与具体授权见[决策记录](../architecture/open-decisions.md#2026-12-01--88-actions-标识保护与证据处置授权)，新设计不使旧日志自动消失。
+
+沿部署输出边界继续复核，成功 `InvokeCommand` 的调用 ID 和请求 ID 原样进入 CLI JSON，API 失败的请求 ID 也会经错误上下文输出；这些云端生成值不在 GitHub 已知 Secret 中，仅迁移配置标识无法遮盖。传输验证层在检查成功响应及 API 错误后，只向公开调度回执或错误上下文提供调用与请求 ID 的 SHA-256，禁止输出原始值及云端消息；API 错误只输出受限已知类别和错误码摘要，错误上下文由固定字段投影，异常对象中的其他字段不得透传。成功调度仍只表示云端接受，不等于任务执行成功。请求 ID 摘要可用于与另有的私有云侧记录比对，但本流程不保存原始请求 ID，不能用摘要直接向云服务商提供原始 ID；未知或无效响应继续失败关闭。
 
 通知沿用 GitHub Actions，预期接收者必须在账户设置中启用所需的 Actions 通知，并以一次可识别的受控失败及维护者实际接收记录核实；仅 job 失败不证明通知已送达。GitHub 官方说明[定时工作流通知归属会随 cron 修改或重新启用而变化](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)，公开仓库长期无活动时[计划工作流可能被自动停用](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)。因此该通道不提供分钟级可用性保证，须定期人工检查 workflow 活动状态；不以 GitHub 自身计划运行证明其在运行缺席时仍可告警。
 
@@ -328,6 +332,10 @@ schema 标记区分尚未启用与已启用；启用标记丢失、只完成一�
 状态以 root 保护的请求、结果和启动失败记录为准。请求在工作开始前持久发布，结果绑定请求摘要；健康检查要求最近一次成功不超过 25 小时，且不存在未确认的失败、未完成请求或已记录的启动失败。对于这些持久故障，修复后须先产生满足既有时序和代数要求的新成功，再由维护者显式确认对应历史记录；不得自动清除。
 
 成功记录过期只产生当前时效门禁 `MAINTENANCE_STALE`，不会另建或锁存可确认的故障记录；只要出现新的成功且没有其他未确认故障，下一次健康检查即恢复。手动成功因此可能使过期告警消失，即使 timer 尚未恢复；须独立核对 timer 实际状态与自然触发，不能仅凭新鲜成功回执认定调度已恢复。入口启动之前的 systemd 加载或执行失败可能没有业务回执，应通过 systemd 状态与成功记录过期共同发现，不能声称所有启动失败都能立即产生记录。周备份的八天时效同样是当前门禁，已记录的周任务失败仍按确认流程保留。
+
+2026-12-01 失败关联记录本地候选：现有 TAT 传输在云任务进入失败终态时直接抛出 `MONITOR_TAT_TERMINAL`，未把已校验的调用与任务身份交给回执；两次真实失败均因此只能按时间窗关联，不能追补不存在的历史身份。为后续可复核失败，在已匹配本轮调用、固定命令、实例、实际命令内容及新鲜创建时间，且任务 ID 格式有效时，失败回执新增 `terminalTaskEvidence`：每项只包含读取阶段、调用 ID 的 SHA-256、任务 ID 的 SHA-256、封闭终态、UTC 创建时间和可用时云侧返回的有界 32 位整数退出码（允许负数）。原始云资源身份、凭证、云响应和命令输出均不写入日志或共享回执；维护者可在受限环境将任务 ID 摘要与服务器日志或[腾讯云任务查询](https://cloud.tencent.com/document/api/1340/52680)结果核对。
+
+只有已认证且形状完整的终态才能形成上述证据；未知状态、缺失或不匹配身份、篡改命令、异常时间和非法退出码仍失败，不能生成伪造关联。调用前失败或云任务身份不可用时不填造任务证据。bootstrap、before、after 和 monthly-final 各阶段均保留实际失败，后续成功或上层异常不得覆盖；公开失败检查绑定对应证据摘要，恢复验收不得接受非空失败证据。旧回执缺少此字段按历史格式理解，不将新字段追写到旧事件。本节是本地候选，Git 交付、生产启用和新一轮实际通知仍须各自证据。
 
 周任务继续使用独立 timer、锁和回执；它按既有策略创建备份，本地每日任务只读核验。周任务计划日的两个计划时间相隔约 20 分钟，但重启后的持久补跑、延迟或长任务仍可能重叠，必须验证锁竞争和失败可见性，不能把日历间隔当作互斥证明。GitHub daily 的计划时间是 UTC 00:17，早晚顺序仅是计划安排，不能保证 Actions 准时运行或通知准时送达。
 

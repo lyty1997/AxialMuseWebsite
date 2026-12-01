@@ -14,6 +14,7 @@ import test from "node:test";
 import {
   checkCiWorkflow,
   checkCiWorkflowSource,
+  checkWorkflowContextPrivacy,
   CiWorkflowError,
 } from "../../scripts/quality/lib/ci-workflow.mjs";
 
@@ -115,6 +116,30 @@ test("CODE-020 canonical CI topology passes with deploy job and pinned Actions",
   });
 });
 
+test("敏感标识的上下文契约独立于 workflow 字节摘要", () => {
+  const sources = {ci: CANONICAL, maintenance: MAINTENANCE, inventory: TAT_READ_ONLY};
+  assert.deepEqual(checkWorkflowContextPrivacy(sources), {ok: true});
+  const mutations = [
+    ["ci", "${{ secrets.AXIAL_TAT_COMMAND_ID }}", "${{ vars.AXIAL_TAT_COMMAND_ID }}"],
+    ["ci", "${{ secrets.AXIAL_TAT_INSTANCE_ID }}", "${{ vars['AXIAL_TAT_INSTANCE_ID'] }}"],
+    ["maintenance", "${{ secrets.MONITOR_TAT_COMMAND_ID }}", "${{ vars.MONITOR_TAT_COMMAND_ID }}"],
+    ["maintenance", "${{ secrets.MONITOR_TAT_INSTANCE_ID }}", "${{ secrets.MONITOR_TAT_INSTANCE_ID || vars.MONITOR_TAT_INSTANCE_ID }}"],
+    ["inventory", "${{ secrets.MONITOR_TAT_INSTANCE_ID }}", "${{ vars.MONITOR_TAT_INSTANCE_ID }}"],
+    ["inventory", "              instance = os.environ[\"TAT_INSTANCE_ID\"]", "              print(os.environ[\"TAT_INSTANCE_ID\"])"],
+    ["ci", "          AXIAL_TAT_REGION: ${{ vars.AXIAL_TAT_REGION }}", "          AXIAL_TAT_REGION: ${{ toJSON(vars) }}"],
+    ["maintenance", "          MONITOR_POLICY_JSON: ${{ vars.MONITOR_POLICY_JSON }}", "          MONITOR_POLICY_JSON: ${{ toJSON(secrets) }}"],
+    ["maintenance", "          MONITOR_TAT_COMMAND_ID: ${{ secrets.MONITOR_TAT_COMMAND_ID }}\n", ""],
+    ["ci", "          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}\n", "          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}\n          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}\n"],
+  ];
+  for (const [name, search, replacement] of mutations) {
+    const changed = {...sources, [name]: replaceOnce(sources[name], search, replacement)};
+    assert.throws(
+      () => checkWorkflowContextPrivacy(changed),
+      (error) => error instanceof CiWorkflowError && error.code === "CI_WORKFLOW_PRIVACY",
+    );
+  }
+});
+
 test("CODE-020 repository workflow file set is closed and maintenance is immutable", () => {
   withTemporaryRoot((root) => {
     const directory = join(root, ".github", "workflows");
@@ -133,6 +158,7 @@ test("CODE-020 repository workflow file set is closed and maintenance is immutab
       "test_resource_drill",
       "test_resource_alerts",
       "test_resource_incident",
+      "test_tat_read_only_workflow",
       "test_release_commands",
       "test_fetch_artifact",
       "test_public_nginx_acceptance",
