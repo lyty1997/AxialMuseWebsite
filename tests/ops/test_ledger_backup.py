@@ -7,9 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ops.deploy.deployment_state import DeploymentError
+from ops.deploy import url_exposure_ledger as ledger
+from ops.deploy.deployment_state import DeploymentError, DeploymentState, canonical, decode, digest
 from ops.maintenance import ledger_backup
 from ops.maintenance.ledger_backup import LedgerBackups
+from test_artifact_verifier import VERIFIER, build_release, default_rules, write_archive
 from test_release_transaction import ReleaseFixture
 
 
@@ -37,6 +39,54 @@ class LedgerBackupTests(unittest.TestCase):
         self.assertEqual(self.backups.prune(snapshot)["verifiedBackups"], 1)
         with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_RESTORE_DESTINATION"):
             self.backups.restore_isolated(snapshot, self.fixture.home)
+
+    def test_restored_chain_checks_verified_artifact_compatibility(self):
+        snapshot = self.backups.create()
+        before = self.fixture.state.read_ledger()
+        destination = self.root / "restored"
+        self.assertEqual(self.backups.restore_isolated(snapshot, destination), before)
+        restored = DeploymentState(destination, os.getuid())
+        restored_ledger = ledger.parse_exposure_ledger(restored.read_ledger()[0])
+
+        def verified_candidate(sha, rules):
+            stage = self.fixture.site / "staging" / f"{sha}-1-2"
+            stage.mkdir(mode=0o700)
+            hashes = write_archive(stage, build_release(commit_sha=sha, rules=rules))
+            result = VERIFIER.verify_artifact(
+                staging_root=str(stage), expected_artifact_digest=hashes["artifactDigest"],
+                expected_release_content_sha256=hashes["releaseContentSha256"],
+                expected_commit_sha=sha,
+            )
+            self.assertEqual(result["commitSha"], sha)
+            self.assertEqual(result["artifactDigest"], hashes["artifactDigest"])
+            identity = {"workflow_run_id": "1", "artifact_id": "2", "commit_sha": sha,
+                        "artifact_digest": hashes["artifactDigest"],
+                        "release_content_sha256": hashes["releaseContentSha256"]}
+            return self.fixture.store.install(stage, identity)
+
+        compatible = verified_candidate("b" * 40, default_rules())
+        self.assertTrue(ledger.assert_release_compatible(restored_ledger, compatible))
+        missing_history = verified_candidate("c" * 40, default_rules()[2:])
+        with self.assertRaises(ledger.UrlExposureError) as failure:
+            ledger.assert_release_compatible(restored_ledger, missing_history)
+        self.assertEqual(failure.exception.code, "DEPLOY_RELEASE_INCOMPATIBLE_EDGE")
+        self.assertEqual(restored.read_ledger(), before)
+        self.assertEqual(self.fixture.state.read_ledger(), before)
+        self.assertEqual(self.fixture.store.current(), "a" * 40)
+
+    def test_restore_rejects_rehashed_broken_history_before_creating_destination(self):
+        snapshot = self.backups.create()
+        before = self.fixture.state.read_ledger()
+        value = decode((snapshot / "backup.json").read_bytes())
+        value["history"][1]["previous"] = "f" * 64
+        content = canonical(value)
+        (snapshot / "backup.json").write_bytes(content)
+        (snapshot / "sha256").write_bytes((digest(content) + "\n").encode())
+        destination = self.root / "broken-restore"
+        with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_BACKUP_CHAIN"):
+            self.backups.restore_isolated(snapshot, destination)
+        self.assertFalse(destination.exists())
+        self.assertEqual(self.fixture.state.read_ledger(), before)
 
     def test_independent_location_and_explicit_initialization(self):
         with self.assertRaisesRegex(DeploymentError, "MAINTENANCE_BACKUP_LOCATION"):
