@@ -4,6 +4,7 @@
 
 - 不提交、打印或写入 API Key、Secret、token、密码、私钥、cookie、session 或真实服务凭证。
 - 本地环境文件必须被 Git 忽略；示例配置只保留占位值。自动密钥扫描不能替代人工审查。
+- 查看 GitHub Actions 原始日志时，`gh run view` 的 `--log` / `--log-failed` 必须经 `python3 -B scripts/ops/gh_private_logs.py` 调用，避免在宽松 umask 下创建可被其他用户读取的 CLI 临时缓存。对日志正文只在受控进程内筛选并输出脱敏结果；该入口及其限制见[维护手册](../../docs/operations/maintenance.md)。
 
 ## 个人与用户数据
 
