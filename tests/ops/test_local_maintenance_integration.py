@@ -471,6 +471,7 @@ class WeeklyBackupTests(unittest.TestCase):
                     status, output, errors = 1, b"", "unsupported fixture command"
                 executions.append((status, errors))
                 tasks[invocation] = {"InvocationId": invocation, "CommandId": "cmd-abcdefgh",
+                                     "InvocationTaskId": f"invt-{len(executions):08d}",
                                      "InstanceId": "lhins-abcdefgh", "TaskStatus": "SUCCESS" if status == 0 else "FAILED",
                                      "CreatedTime": datetime.now(timezone.utc).isoformat(),
                                      "CommandDocument": command,
@@ -512,11 +513,19 @@ class WeeklyBackupTests(unittest.TestCase):
                 self.assertEqual([item[0] for item in latest], [0, 0, 0])
                 self.assertEqual([item["phase"] for item in receipt["serverReadEvidence"]],
                                  ["bootstrap", "before", "after"])
+                self.assertEqual(receipt["terminalTaskEvidence"], [])
                 self.assertTrue(receipt["serverLedgerInspected"])
             else:
                 self.assertEqual((status, receipt["status"]), (1, "failed"))
                 check = "monitor-bootstrap" if phase == "bootstrap" else f"server-evidence:{phase}"
-                self.assertIn({"check": check, "status": "failed", "code": "MONITOR_TAT_TERMINAL"},
+                self.assertEqual(len(receipt["terminalTaskEvidence"]), 1)
+                diagnostic = receipt["terminalTaskEvidence"][0]
+                self.assertEqual(diagnostic["phase"], phase)
+                self.assertEqual(diagnostic["taskIdSha256"], digest(f"invt-{len(executions):08d}".encode()))
+                self.assertEqual(diagnostic["invocationIdSha256"], digest(f"inv-{len(executions):08d}".encode()))
+                self.assertEqual((diagnostic["taskStatus"], diagnostic["exitCode"]), ("FAILED", 1))
+                self.assertIn({"check": check, "status": "failed", "code": "MONITOR_TAT_TERMINAL",
+                               "terminalTaskEvidenceSha256": digest(public_health.canonical(diagnostic))},
                               receipt["checks"])
                 self.assertEqual([item[0] for item in latest], [1] if phase == "bootstrap" else [0, 0, 1])
                 self.assertIn(reason, latest[-1][1])

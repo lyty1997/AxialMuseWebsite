@@ -166,7 +166,7 @@
    }
    ```
 
-3. 将 SecretId、SecretKey **直接**写入 GitHub `production` environment secrets，名称分别为 `TENCENTCLOUD_SECRET_ID`、`TENCENTCLOUD_SECRET_KEY`；不要经过本地仓库、聊天或日志。environment variables 为 `AXIAL_TAT_REGION=ap-shanghai`、`AXIAL_TAT_COMMAND_ID=<cmd-ID>`、`AXIAL_TAT_INSTANCE_ID=<lhins-ID>`。Environment 仅允许 `main` 分支部署；工作流另用 `GITHUB_TOKEN` 的 `contents:read`、`actions:read` 做只读身份复核。
+3. 将 SecretId、SecretKey **直接**写入 GitHub `production` environment secrets，名称分别为 `TENCENTCLOUD_SECRET_ID`、`TENCENTCLOUD_SECRET_KEY`；不要经过本地仓库、聊天或日志。固定命令及实例标识分别通过同一环境的 `AXIAL_TAT_COMMAND_ID`、`AXIAL_TAT_INSTANCE_ID` Secret 提供，地域 `AXIAL_TAT_REGION=ap-shanghai` 仍使用变量；缺失标识必须失败，不回退到旧变量。Environment 仅允许 `main` 分支部署；工作流另用 `GITHUB_TOKEN` 的 `contents:read`、`actions:read` 做只读身份复核。
 4. 先核对 CAM 策略、command 内容和精确实例，再由当前 canonical `main` 的成功 run 做一次调度。记录脱敏 invocation ID 和独立 task 终态；任务输出只允许固定状态码，不包含 Secret、token、签名 URL、云账号或私密主机信息。任一结果不明时不自动重试。
 
 依据：[GitHub App 安装令牌](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)、[GitHub artifact 下载权限](https://docs.github.com/en/rest/actions/artifacts)、[腾讯云 TAT CAM 资源粒度](https://cloud.tencent.com/document/product/598/70026) 与 [InvokeCommand](https://cloud.tencent.com/document/product/1340/52678)。

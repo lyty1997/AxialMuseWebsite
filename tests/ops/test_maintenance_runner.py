@@ -16,7 +16,10 @@ from ops.monitor import dns_health, public_health
 from ops.monitor.maintenance_runner import baseline_from_bundle, check_resource_failure, main, public_receipt, run_maintenance
 from ops.monitor.periodic import run_period
 from ops.monitor.public_health import HealthError, write_receipt
+from ops.monitor.resource_protocol import Observations
+from ops.monitor.terminal_evidence import TatTerminalError
 from test_public_health import Fixture
+import test_tat_transport as tat_fixtures
 
 
 class AuthenticatedFixture:
@@ -111,6 +114,28 @@ class MaintenanceRunnerTests(unittest.TestCase):
             self.assertFalse(receipt["serverLedgerInspected"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
+    def test_missing_cloud_identity_fails_before_cloud_access(self):
+        base = {"MONITOR_POLICY_JSON": json.dumps(self.policy), "MONITOR_TAT_SECRET_ID": "fixture-id",
+                "MONITOR_TAT_SECRET_KEY": "fixture-key", "MONITOR_TAT_COMMAND_ID": "cmd-abcdefgh",
+                "MONITOR_TAT_INSTANCE_ID": "lhins-abcdefgh"}
+        for name in ("MONITOR_TAT_COMMAND_ID", "MONITOR_TAT_INSTANCE_ID"):
+            for value in (None, ""):
+                with self.subTest(name=name, value=value), tempfile.TemporaryDirectory() as directory:
+                    environment = dict(base)
+                    if value is None:
+                        del environment[name]
+                    else:
+                        environment[name] = value
+                    output = Path(directory) / "receipt.json"
+                    with patch.dict(os.environ, environment, clear=True), \
+                            patch("ops.monitor.tat_transport.TatTransport._call") as call, \
+                            redirect_stdout(io.StringIO()):
+                        status = main(["--period", "daily", "--root", directory, "--output", str(output)])
+                    receipt = json.loads(output.read_bytes())
+                    self.assertEqual((status, receipt["status"], receipt["checks"][0]["code"]),
+                                     (1, "failed", "MONITOR_TAT_CONFIG"))
+                    call.assert_not_called()
+
     def test_resource_failure_envelope_is_strict_and_reaches_failed_receipt(self):
         code = "MAINTENANCE_INODE_USED_CRITICAL"
         for value in ({"schema": True, "resourceFailure": code},
@@ -153,6 +178,7 @@ class MaintenanceRunnerTests(unittest.TestCase):
     def test_shared_receipt_excludes_private_expiry_and_unknown_fields(self):
         receipt = {"schema": 1, "period": "monthly", "status": "failed", "failedCount": 1, "checkCount": 1,
                    "serverReadEvidence": [], "resourceObservations": [], "drillObservations": [],
+                   "terminalTaskEvidence": [],
                    "content": [{"private": "secret"}], "checks": [{"check": "expiry:domain", "status": "failed",
                    "code": "MONTHLY_EXPIRY_APPROACHING", "daysRemaining": 3, "private": "secret"}]}
         projected = public_receipt(receipt)
@@ -160,6 +186,156 @@ class MaintenanceRunnerTests(unittest.TestCase):
                                                 "code": "MONTHLY_EXPIRY_APPROACHING"}])
         self.assertNotIn("secret", json.dumps(projected))
         self.assertNotIn("daysRemaining", json.dumps(projected))
+
+    def test_terminal_bootstrap_identity_survives_real_transport_to_redacted_receipt(self):
+        fixture = tat_fixtures.TatTransportTests()
+        fixture.setUp()
+        fixture.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="FAILED",
+                            TaskResult={"ExitCode": 1, "Dropped": 0, "Output": tat_fixtures.b64(b"private output")})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "receipt.json"
+            environment = {"MONITOR_POLICY_JSON": json.dumps(self.policy), "MONITOR_TAT_SECRET_ID": "fake-id",
+                           "MONITOR_TAT_SECRET_KEY": "fake-key", "MONITOR_TAT_COMMAND_ID": "cmd-abcdefgh",
+                           "MONITOR_TAT_INSTANCE_ID": "lhins-abcdefgh"}
+            with patch.dict(os.environ, environment, clear=True), \
+                    patch("ops.monitor.maintenance_runner.TatTransport", return_value=fixture.transport()), \
+                    patch("ops.monitor.maintenance_runner.verified_source_sha", return_value="c" * 40), \
+                    redirect_stdout(io.StringIO()):
+                status = main(["--period", "daily", "--root", str(root), "--output", str(output)])
+            receipt = json.loads(output.read_bytes())
+        self.assertEqual((status, receipt["status"]), (1, "failed"))
+        self.assertEqual(receipt["serverReadEvidence"], [])
+        self.assertEqual(len(receipt["terminalTaskEvidence"]), 1)
+        evidence = receipt["terminalTaskEvidence"][0]
+        self.assertEqual(evidence, {
+            "phase": "bootstrap", "invocationIdSha256": public_health.digest(fixture.invocation_id.encode()),
+            "taskIdSha256": public_health.digest(b"invt-abcdefgh"), "taskStatus": "FAILED",
+            "createdAtUtc": fixture.task["CreatedTime"], "exitCode": 1,
+        })
+        self.assertEqual(receipt["checks"], [{"check": "monitor-bootstrap", "status": "failed",
+            "code": "MONITOR_TAT_TERMINAL", "terminalTaskEvidenceSha256": public_health.digest(public_health.canonical(evidence))}])
+        serialized = json.dumps(receipt)
+        for private in (fixture.invocation_id, fixture.task["InvocationTaskId"], fixture.command_id,
+                        fixture.instance_id, "private output", "fake-key"):
+            self.assertNotIn(private, serialized)
+
+    def test_terminal_failure_in_each_later_phase_cannot_be_swallowed(self):
+        for failed_phase, index in (("before", 2), ("after", 3), ("monthly-final", 4)):
+            with self.subTest(phase=failed_phase):
+                fixture = tat_fixtures.TatTransportTests()
+                fixture.setUp()
+                fixture.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="FAILED",
+                                    TaskResult={"ExitCode": 1, "Dropped": 0, "Output": tat_fixtures.b64(b"private")})
+                bundle = self.bundle
+                class Transport(AuthenticatedFixture):
+                    def __init__(self):
+                        self.count = 0
+                    def fetch(self):
+                        return bundle
+                    def fetch_observation(self):
+                        self.count += 1
+                        if self.count == index:
+                            return fixture.transport().fetch_observation()
+                        return super().fetch_observation()
+                def runner(_period, _baseline, reader, **_kwargs):
+                    for phase in ("before", "after", "monthly-final"):
+                        try:
+                            reader("1" * 64, phase=phase)
+                        except TatTerminalError as error:
+                            # 上层捕获异常后不能改写已保留的任务身份。
+                            error.diagnostic["taskIdSha256"] = "f" * 64
+                    return {"schema": 1, "period": "daily", "status": "passed", "checks": [],
+                            "checkCount": 0, "failedCount": 0, "serverLedgerInspected": True,
+                            "productionMutationsPerformed": False, "localQualityCommandsExecuted": 0}
+                receipt = run_maintenance("daily", Transport(), self.policy, root=Path("/fixture"), runner=runner)
+                self.assertEqual(receipt["status"], "failed")
+                self.assertEqual(receipt["failedCount"], 1)
+                self.assertEqual(receipt["terminalTaskEvidence"][0]["phase"], failed_phase)
+                self.assertEqual(receipt["terminalTaskEvidence"][0]["taskIdSha256"],
+                                 public_health.digest(b"invt-abcdefgh"))
+                projected = public_receipt(receipt)
+                self.assertEqual(projected["terminalTaskEvidence"], receipt["terminalTaskEvidence"])
+                self.assertEqual(projected["checks"][0]["code"], "MONITOR_TAT_TERMINAL")
+
+    def test_terminal_evidence_is_not_recorded_when_the_clock_drifts(self):
+        fixture = tat_fixtures.TatTransportTests()
+        fixture.setUp()
+        fixture.task.update(InvocationTaskId="invt-abcdefgh", TaskStatus="FAILED",
+                            TaskResult={"ExitCode": 1, "Dropped": 0, "Output": tat_fixtures.b64(b"private")})
+        observations = Observations()
+        with self.assertRaisesRegex(HealthError, "MONITOR_CLOCK_DRIFT"):
+            run_maintenance("daily", fixture.transport(), self.policy, root=Path("/fixture"),
+                            observations=observations, now=iter([1000, 1010]).__next__,
+                            monotonic=iter([0, 0]).__next__)
+        self.assertEqual(observations.terminal_tasks, [])
+
+    def test_terminal_evidence_survives_mutation_of_a_previous_receipt(self):
+        observations = Observations()
+        created = datetime.now(timezone.utc).isoformat()
+        evidence = {"invocationIdSha256": "a" * 64, "taskIdSha256": "b" * 64, "taskStatus": "FAILED",
+                    "createdAtUtc": created, "exitCode": 1}
+        observations.terminal_failure("before", evidence, datetime.fromisoformat(created).timestamp())
+        first = observations.merge({"checks": []})
+        first["terminalTaskEvidence"].clear()
+        second = observations.merge({"checks": []})
+        self.assertEqual(len(second["terminalTaskEvidence"]), 1)
+        self.assertEqual(second["status"], "failed")
+        self.assertEqual(second["checks"][0]["code"], "MONITOR_TAT_TERMINAL")
+
+    def test_terminal_receipt_rejects_unbound_or_extra_private_evidence(self):
+        evidence = {"phase": "bootstrap", "invocationIdSha256": "a" * 64, "taskIdSha256": "b" * 64,
+                    "taskStatus": "FAILED", "createdAtUtc": datetime.now(timezone.utc).isoformat(), "exitCode": 1}
+        fingerprint = public_health.digest(public_health.canonical(evidence))
+        base = {"schema": 1, "period": "daily", "status": "failed", "checkCount": 1, "failedCount": 1,
+                "serverReadEvidence": [], "resourceObservations": [], "drillObservations": [],
+                "terminalTaskEvidence": [evidence], "checks": [{"check": "monitor-bootstrap", "status": "failed",
+                "code": "MONITOR_TAT_TERMINAL", "terminalTaskEvidenceSha256": fingerprint}]}
+        self.assertEqual(public_receipt(base)["terminalTaskEvidence"], [evidence])
+        timeout = copy.deepcopy(base)
+        timeout["terminalTaskEvidence"][0].update(taskStatus="TIMEOUT", exitCode=-1)
+        timeout["checks"][0]["terminalTaskEvidenceSha256"] = public_health.digest(
+            public_health.canonical(timeout["terminalTaskEvidence"][0]))
+        self.assertEqual(public_receipt(timeout)["terminalTaskEvidence"][0]["exitCode"], -1)
+        for kind in ("missing", "extra", "unbound", "bad-reference", "wrong-code", "passed-check", "passed-receipt", "wrong-count",
+                     "bad-phase", "bad-exit", "bad-hash", "running-status", "zero-exit", "duplicate"):
+            with self.subTest(kind=kind):
+                receipt = copy.deepcopy(base)
+                if kind == "missing":
+                    del receipt["terminalTaskEvidence"]
+                elif kind == "extra":
+                    receipt["terminalTaskEvidence"][0]["private"] = "secret"
+                elif kind == "unbound":
+                    receipt["checks"][0]["terminalTaskEvidenceSha256"] = "c" * 64
+                elif kind == "bad-reference":
+                    receipt["checks"][0]["terminalTaskEvidenceSha256"] = []
+                elif kind == "wrong-code":
+                    receipt["checks"][0]["code"] = "MONITOR_OTHER"
+                elif kind == "passed-check":
+                    receipt["checks"][0]["status"] = "passed"
+                elif kind == "passed-receipt":
+                    receipt["status"] = "passed"
+                elif kind == "wrong-count":
+                    receipt["checkCount"] = receipt["failedCount"] = 2
+                elif kind == "bad-phase":
+                    receipt["terminalTaskEvidence"][0]["phase"] = "unknown"
+                elif kind == "bad-exit":
+                    receipt["terminalTaskEvidence"][0]["exitCode"] = True
+                elif kind == "bad-hash":
+                    receipt["terminalTaskEvidence"][0]["taskIdSha256"] = "invalid"
+                elif kind == "running-status":
+                    receipt["terminalTaskEvidence"][0]["taskStatus"] = "RUNNING"
+                elif kind == "zero-exit":
+                    receipt["terminalTaskEvidence"][0]["exitCode"] = 0
+                else:
+                    receipt["terminalTaskEvidence"].append(copy.deepcopy(receipt["terminalTaskEvidence"][0]))
+                    receipt["checks"].append(copy.deepcopy(receipt["checks"][0]))
+                    receipt["checkCount"] = receipt["failedCount"] = 2
+                if kind in ("extra", "bad-phase", "bad-exit", "bad-hash", "running-status", "zero-exit"):
+                    receipt["checks"][0]["terminalTaskEvidenceSha256"] = public_health.digest(
+                        public_health.canonical(receipt["terminalTaskEvidence"][0]))
+                with self.assertRaises(HealthError):
+                    public_receipt(receipt)
 
     def test_weekly_cli_runs_full_binding_without_external_links(self):
         fixture = Fixture()

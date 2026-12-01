@@ -6,6 +6,7 @@ import secrets
 import ssl
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -121,12 +122,87 @@ class PublicFixture:
         self.adapter.run(self.nginx_command + ["-t"])
         self.adapter.run(self.nginx_command)
 
+    def reload_and_wait(self):
+        master = int(self.adapter.active_pid.read_text())
+        identity = self.adapter.process_identity(master)
+        previous = self.adapter.workers(master)
+        if identity is None or not previous or any(start is None for start in previous.values()):
+            raise AssertionError("fixture Nginx process identity unavailable")
+        self.adapter.run(self.nginx_command + ["-s", "reload"])
+        # 单次响应可能来自新 worker，而旧 worker 仍在处理后续请求。
+        self.adapter.wait_old_workers(master, identity, previous)
+
     def stop(self):
         command(self.base + ["rm", "--force", self.name])
 
 
 @unittest.skipUnless(os.environ.get("AXIALMUSE_NGINX_ACCEPTANCE") == "1", "需显式启用本机 Docker 验收")
 class PublicRealNginxTests(unittest.TestCase):
+    def test_security_probe_waits_for_stopped_old_worker(self):
+        with tempfile.TemporaryDirectory(prefix="axial-header-reload-") as directory:
+            fixture = PublicFixture(directory)
+            old_pid = None
+            stopped = False
+            worker = None
+            errors = []
+            finished = threading.Event()
+            try:
+                fixture.start()
+                adapter = fixture.adapter
+                adapter.mode = {"schema": 2, "hstsMaxAge": 300}
+                write_new(fixture.fixture.state.root / "public-site.json", canonical(adapter.mode))
+                adapter.activate(fixture.sha)
+                master = int(adapter.active_pid.read_text())
+                previous = adapter.workers(master)
+                self.assertEqual(len(previous), 1)
+                old_pid, identity = next(iter(previous.items()))
+                self.assertIsNotNone(identity)
+                signal = fixture.base + ["exec", fixture.name, "/bin/sh", "-c", 'kill -"$1" "$2"', "signal"]
+                command(signal + ["STOP", str(old_pid)])
+                stopped = True
+                clean = adapter.public_configuration.read_bytes()
+                bad = clean.replace(b"max-age=300", b"max-age=15552000")
+                self.assertNotEqual(clean, bad)
+                adapter.public_configuration.write_bytes(bad)
+
+                def reload():
+                    try:
+                        fixture.reload_and_wait()
+                    except Exception as error:
+                        errors.append(error)
+                    finally:
+                        finished.set()
+
+                worker = threading.Thread(target=reload, daemon=True)
+                worker.start()
+                deadline = time.monotonic() + 15
+                while True:
+                    current = adapter.workers(master)
+                    if any(pid != old_pid and start is not None for pid, start in current.items()):
+                        break
+                    self.assertFalse(finished.is_set(), errors)
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(0.03)
+                self.assertFalse(finished.is_set(), "旧 worker 未退出时重载不可完成")
+                self.assertEqual(adapter.process_identity(old_pid), identity)
+                _, headers, _ = adapter.public_request(adapter.https_port, "www.axialmuse.com", "/", tls=True)
+                self.assertEqual([v for k, v in headers if k.lower() == "strict-transport-security"],
+                                 ["max-age=15552000"])
+                command(signal + ["CONT", str(old_pid)])
+                stopped = False
+                worker.join(15)
+                self.assertTrue(finished.is_set())
+                self.assertEqual(errors, [])
+                self.assertIsNone(adapter.process_identity(old_pid))
+                with self.assertRaisesRegex(DeploymentError, "PUBLIC_HSTS"):
+                    adapter.public_smoke(fixture.sha)
+            finally:
+                if stopped:
+                    subprocess.run(signal + ["CONT", str(old_pid)], capture_output=True, timeout=10)
+                if worker is not None:
+                    worker.join(15)
+                fixture.stop()
+
     def test_trial_hsts_survives_deploy_rollback_and_renew_then_disables(self):
         with tempfile.TemporaryDirectory(prefix="axial-hsts-nginx-") as directory:
             fixture = PublicFixture(directory)
@@ -170,11 +246,9 @@ class PublicRealNginxTests(unittest.TestCase):
                 # 错误地恢复旧半年头必须被真正 TLS 响应探针识别。
                 clean = adapter.public_configuration.read_bytes()
                 adapter.public_configuration.write_bytes(clean.replace(b"max-age=300", b"max-age=15552000"))
-                adapter.run(fixture.nginx_command + ["-s", "reload"])
-                deadline = time.monotonic() + 10
-                while ("Strict-Transport-Security", "max-age=15552000") not in request("www.axialmuse.com", "/")[1]:
-                    self.assertLess(time.monotonic(), deadline)
-                    time.sleep(0.02)
+                fixture.reload_and_wait()
+                self.assertEqual([v for k, v in request("www.axialmuse.com", "/")[1]
+                                  if k.lower() == "strict-transport-security"], ["max-age=15552000"])
                 with self.assertRaisesRegex(DeploymentError, "PUBLIC_HSTS"):
                     adapter.public_smoke(fixture.sha)
                 adapter.public_configuration.write_bytes(clean)
@@ -263,13 +337,10 @@ class PublicRealNginxTests(unittest.TestCase):
                 clean = adapter.public_configuration.read_bytes()
                 changed = b"\n".join(line for line in clean.split(b"\n") if b"add_header Content-Security-Policy" not in line)
                 adapter.public_configuration.write_bytes(changed)
-                adapter.run(fixture.nginx_command + ["-s", "reload"])
+                fixture.reload_and_wait()
+                self.assertNotIn("Content-Security-Policy", dict(request("/")[1]))
                 with self.assertRaisesRegex(DeploymentError, "PUBLIC_SECURITY_HEADERS"):
-                    for _ in range(100):
-                        if "Content-Security-Policy" not in dict(request("/")[1]):
-                            adapter.public_smoke(fixture.sha)
-                        time.sleep(0.02)
-                    self.fail("mutated configuration did not become observable")
+                    adapter.public_smoke(fixture.sha)
                 adapter.public_configuration.write_bytes(clean)
                 adapter.activate(fixture.sha)
                 # bootstrap 仅挑战可用，其他路径不提前提供站点。

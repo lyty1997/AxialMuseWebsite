@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from ops.monitor.bounded_process import ProcessOutputLimit, run_process
 from ops.monitor.public_health import HealthError, require
+from ops.monitor.terminal_evidence import TERMINAL_FAILURE_STATES, TatTerminalError, terminal_exit_valid
 
 
 HOST = "tat.tencentcloudapi.com"
@@ -162,23 +163,52 @@ class TatTransport:
                         "MONITOR_TAT_IDENTITY")
                 state = task.get("TaskStatus")
                 if state == "SUCCESS":
-                    try:
-                        created = datetime.fromisoformat(task["CreatedTime"])
-                        require(created.tzinfo is not None, "MONITOR_TAT_FRESHNESS")
-                        created_at = created.timestamp()
-                    except (KeyError, TypeError, ValueError, OverflowError):
-                        raise HealthError("MONITOR_TAT_FRESHNESS") from None
-                    require(issued_at - 5 <= created_at <= self.wall() + 5, "MONITOR_TAT_FRESHNESS")
+                    created = self._created_time(task, issued_at)
                     output = self._output_bytes(task)
                     return {"payload": decode_json(output), "evidence": {
                         "schema": 1, "invocationId": invocation_id, "commandId": self.command_id,
-                        "instanceId": self.instance_id, "createdTime": created.astimezone(timezone.utc).isoformat(),
+                        "instanceId": self.instance_id, "createdTime": created,
                         "commandSha256": self.command_sha256, "outputSha256": hashlib.sha256(output).hexdigest()}}
+                if isinstance(state, str) and state in TERMINAL_FAILURE_STATES:
+                    try:
+                        evidence = self._terminal_evidence(task, invocation_id, issued_at, state)
+                    except HealthError:
+                        raise HealthError("MONITOR_TAT_TERMINAL") from None
+                    raise TatTerminalError(evidence)
                 require(state in ("PENDING", "DELIVERING", "DELIVER_DELAYED", "RUNNING"), "MONITOR_TAT_TERMINAL")
             remaining = deadline - self.clock()
             require(remaining > 0, "MONITOR_TAT_TIMEOUT")
             self.sleep(min(2, remaining))
         raise HealthError("MONITOR_TAT_TIMEOUT")
+
+    def _created_time(self, task, issued_at):
+        try:
+            created = datetime.fromisoformat(task["CreatedTime"])
+            require(created.tzinfo is not None, "MONITOR_TAT_FRESHNESS")
+            created_at = created.timestamp()
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise HealthError("MONITOR_TAT_FRESHNESS") from None
+        require(issued_at - 5 <= created_at <= self.wall() + 5, "MONITOR_TAT_FRESHNESS")
+        return created.astimezone(timezone.utc).isoformat()
+
+    def _terminal_evidence(self, task, invocation_id, issued_at, state):
+        task_id, document, result = task.get("InvocationTaskId"), task.get("CommandDocument"), task.get("TaskResult")
+        require(isinstance(task_id, str) and re.fullmatch(r"invt-[a-z0-9]{8,64}", task_id)
+                and isinstance(document, dict) and document.get("CommandType") == "SHELL"
+                and document.get("Username") == "axial-monitor" and document.get("WorkingDirectory") == "/"
+                and type(document.get("Timeout")) is int and 1 <= document["Timeout"] <= 60
+                and not document.get("OutputCOSBucketUrl"), "MONITOR_TAT_TERMINAL_EVIDENCE")
+        try:
+            content = base64.b64decode(document["Content"], validate=True)
+        except (KeyError, TypeError, ValueError):
+            raise HealthError("MONITOR_TAT_TERMINAL_EVIDENCE") from None
+        require(hashlib.sha256(content).hexdigest() == self.command_sha256, "MONITOR_TAT_TERMINAL_EVIDENCE")
+        require(result is None or isinstance(result, dict), "MONITOR_TAT_TERMINAL_EVIDENCE")
+        exit_code = result.get("ExitCode") if result is not None else None
+        require(terminal_exit_valid(state, exit_code), "MONITOR_TAT_TERMINAL_EVIDENCE")
+        return {"invocationIdSha256": hashlib.sha256(invocation_id.encode()).hexdigest(),
+                "taskIdSha256": hashlib.sha256(task_id.encode()).hexdigest(), "taskStatus": state,
+                "createdAtUtc": self._created_time(task, issued_at), "exitCode": exit_code}
 
     def _output(self, task):
         return decode_json(self._output_bytes(task))

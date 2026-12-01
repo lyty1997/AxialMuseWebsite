@@ -29,9 +29,35 @@ permissions:
 `;
 
 // 定时 workflow 的触发、权限和固定接线按完整字节冻结，修改时须同步审查契约摘要。
-const MAINTENANCE_SHA256 = "9b5659ad55618bd69b73c7595251dd32e819a0447c3dfee77809b0dc4ed56706";
+const MAINTENANCE_SHA256 = "1d2256e66d74524b839030739c28cd22c416e92ae3f4594fa92348c481ce3585";
 const MAINTENANCE_HELPER_SHA256 = "d78087f3c4b92df7061443c6a0c712b81936e40ee8a77cb8d18f5ba24b2c31a9";
-const TAT_READ_ONLY_SHA256 = "cf2db4443edd1e40b6fe7b52e68d02b08ca32a17118ea63c9042a3573fc43562";
+const TAT_READ_ONLY_SHA256 = "8b8da0edb1cccf43b017554b35ab456abf99f2b5cff8f132f56faf612e04c3b8";
+
+// 不以被批准的文件摘要证明资源标识走了可遮盖通道；逐行限制上下文和标识使用。
+const PRIVATE_CONTEXT_LINES = Object.freeze({
+  ci: Object.freeze([
+    "          AXIAL_TAT_REGION: ${{ vars.AXIAL_TAT_REGION }}",
+    "          AXIAL_TAT_COMMAND_ID: ${{ secrets.AXIAL_TAT_COMMAND_ID }}",
+    "          AXIAL_TAT_INSTANCE_ID: ${{ secrets.AXIAL_TAT_INSTANCE_ID }}",
+    "          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}",
+    "          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}",
+  ]),
+  maintenance: Object.freeze([
+    "          MONITOR_TAT_COMMAND_ID: ${{ secrets.MONITOR_TAT_COMMAND_ID }}",
+    "          MONITOR_TAT_INSTANCE_ID: ${{ secrets.MONITOR_TAT_INSTANCE_ID }}",
+    "          MONITOR_POLICY_JSON: ${{ vars.MONITOR_POLICY_JSON }}",
+    "          MONITOR_TAT_SECRET_ID: ${{ secrets.MONITOR_TAT_SECRET_ID }}",
+    "          MONITOR_TAT_SECRET_KEY: ${{ secrets.MONITOR_TAT_SECRET_KEY }}",
+    "          MONITOR_EXPIRY_JSON: ${{ secrets.MONITOR_EXPIRY_JSON }}",
+  ]),
+  inventory: Object.freeze([
+    "          TAT_SECRET_ID: ${{ secrets.MONITOR_TAT_SECRET_ID }}",
+    "          TAT_SECRET_KEY: ${{ secrets.MONITOR_TAT_SECRET_KEY }}",
+    "          TAT_INSTANCE_ID: ${{ secrets.MONITOR_TAT_INSTANCE_ID }}",
+    "              instance = os.environ[\"TAT_INSTANCE_ID\"]",
+  ]),
+});
+const PRIVATE_CONTEXT_OR_ID = /\b(?:vars|secrets|MONITOR_TAT_COMMAND_ID|MONITOR_TAT_INSTANCE_ID|AXIAL_TAT_COMMAND_ID|AXIAL_TAT_INSTANCE_ID|TAT_INSTANCE_ID)\b/iu;
 
 const MATERIALIZE_PRIVATE_NODE_STEP = `      - name: Materialize private Node runtime
         shell: bash
@@ -409,6 +435,21 @@ function fail(code) {
   throw new CiWorkflowError(code);
 }
 
+export function checkWorkflowContextPrivacy(sources) {
+  if (sources === null || typeof sources !== "object") fail("CI_WORKFLOW_PRIVACY");
+  for (const [name, required] of Object.entries(PRIVATE_CONTEXT_LINES)) {
+    const source = sources[name];
+    if (typeof source !== "string") fail("CI_WORKFLOW_PRIVACY");
+    const remaining = new Set(required);
+    for (const line of source.split("\n")) {
+      if (!PRIVATE_CONTEXT_OR_ID.test(line)) continue;
+      if (!remaining.delete(line)) fail("CI_WORKFLOW_PRIVACY");
+    }
+    if (remaining.size !== 0) fail("CI_WORKFLOW_PRIVACY");
+  }
+  return Object.freeze({ok: true});
+}
+
 function splitWorkflow(source) {
   if (
     typeof source !== "string"
@@ -585,7 +626,8 @@ export function checkCiWorkflow(root) {
         || !maintenanceMetadata.isFile() || maintenanceMetadata.nlink !== 1) {
       fail("CI_WORKFLOW_FILE_SET");
     }
-    if (createHash("sha256").update(readFileSync(maintenance)).digest("hex") !== MAINTENANCE_SHA256) {
+    const maintenanceSource = readFileSync(maintenance, "utf8");
+    if (createHash("sha256").update(maintenanceSource).digest("hex") !== MAINTENANCE_SHA256) {
       fail("CI_WORKFLOW_MAINTENANCE");
     }
     const inventoryMetadata = lstatSync(inventory);
@@ -593,7 +635,8 @@ export function checkCiWorkflow(root) {
         || !inventoryMetadata.isFile() || inventoryMetadata.nlink !== 1) {
       fail("CI_WORKFLOW_FILE_SET");
     }
-    if (createHash("sha256").update(readFileSync(inventory)).digest("hex") !== TAT_READ_ONLY_SHA256) {
+    const inventorySource = readFileSync(inventory, "utf8");
+    if (createHash("sha256").update(inventorySource).digest("hex") !== TAT_READ_ONLY_SHA256) {
       fail("CI_WORKFLOW_TAT_READ_ONLY");
     }
     const helper = join(root, "ops/monitor/workflow_context.py");
@@ -604,6 +647,7 @@ export function checkCiWorkflow(root) {
       fail("CI_WORKFLOW_MAINTENANCE");
     }
     source = readFileSync(path, "utf8");
+    checkWorkflowContextPrivacy({ci: source, maintenance: maintenanceSource, inventory: inventorySource});
   } catch (error) {
     if (error instanceof CiWorkflowError) throw error;
     fail("CI_WORKFLOW_FILE");

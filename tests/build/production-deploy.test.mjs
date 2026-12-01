@@ -11,6 +11,7 @@ import {
   formatProductionDeployError,
   ProductionDeployError,
 } from "../../scripts/deploy/lib/production-deploy.mjs";
+import {TencentTatError} from "../../scripts/deploy/lib/tencent-tat.mjs";
 
 const NOW = Date.parse("2026-07-29T12:00:00Z");
 const INPUTS = Object.freeze({
@@ -166,8 +167,8 @@ test("#34 dispatches exactly once only after the complete identity check", async
   assert.deepEqual(result, {
     artifactId: INPUTS.artifactId,
     commitSha: INPUTS.commitSha,
-    invocationId: "inv-8xgjrytm",
-    requestId: "41417f50-51b5-4c8d-85b7-f6c508cb228f",
+    invocationIdSha256: "7df05819f299586a74ee60fcd9c284ba305a8b5eb0c4837409bcf9e02f0c8c24",
+    requestIdSha256: "2eb7c376bd59db128fb849612823addd14ad8bdb9c3d383a3bdbdcc2b37ea493",
     status: "dispatched",
     workflowRunId: INPUTS.workflowRunId,
   });
@@ -263,6 +264,11 @@ test("#34 diagnostics do not render remote messages or unexpected errors", () =>
     ),
     "[PRODUCTION_DEPLOY_TAT_TRANSPORT] production deploy 已失败关闭。",
   );
+  const forged = new TencentTatError("PRODUCTION_DEPLOY_TAT_API", {
+    apiCodeCategory: "private-category", requestId: "private-request", private: "private-output",
+    requestIdSha256: "invalid-digest",
+  });
+  assert.equal(formatProductionDeployError(forged), "[PRODUCTION_DEPLOY_TAT_API] production deploy 已失败关闭。");
 });
 
 test("#34 complete dispatch CLI maps the closed environment and signal once", async () => {
@@ -320,11 +326,40 @@ test("#34 complete dispatch CLI maps the closed environment and signal once", as
   assert.deepEqual(JSON.parse(output.join("")), {
     artifactId: INPUTS.artifactId,
     commitSha: INPUTS.commitSha,
-    invocationId: "inv-8xgjrytm",
-    requestId: "41417f50-51b5-4c8d-85b7-f6c508cb228f",
+    invocationIdSha256: "7df05819f299586a74ee60fcd9c284ba305a8b5eb0c4837409bcf9e02f0c8c24",
+    requestIdSha256: "2eb7c376bd59db128fb849612823addd14ad8bdb9c3d383a3bdbdcc2b37ea493",
     status: "dispatched",
     workflowRunId: INPUTS.workflowRunId,
   });
+  const rendered = output.join("") + errors.join("");
+  for (const privateValue of [ACCESS.config.commandId, ACCESS.config.instanceId,
+    ACCESS.credentials.secretId, ACCESS.credentials.secretKey, "inv-8xgjrytm",
+    "41417f50-51b5-4c8d-85b7-f6c508cb228f"]) {
+    assert.equal(rendered.includes(privateValue), false);
+    assert.equal(rendered.includes(Buffer.from(privateValue).toString("base64")), false);
+  }
+});
+
+test("真实 CLI 路径将云错误映射为有限分类和摘要", async () => {
+  const output = [];
+  const errors = [];
+  const status = await runDispatchProductionCli({
+    arguments_: [], environment: dispatchEnvironment(), nowMilliseconds: NOW,
+    requestGitHubJson: createGitHubRequester(),
+    requestTatJson: async () => ({statusCode: 200, value: {Response: {
+      Error: {Code: "InvalidParameterValue.InvalidInstanceId", Message: "private-remote-message"},
+      RequestId: "41417f50-51b5-4c8d-85b7-f6c508cb228f",
+    }}}),
+    standardError: {write(value) { errors.push(value); }},
+    standardOutput: {write(value) { output.push(value); }},
+  });
+  assert.equal(status, 1);
+  assert.deepEqual(output, []);
+  assert.deepEqual(errors, ["[PRODUCTION_DEPLOY_TAT_API] production deploy 已失败关闭 (apiCodeCategory=InvalidParameterValue apiCodeSha256=01caa338986007e22495c5735ae365a3723f0ac3cd2f996263dccd5c3de2bdb8 requestIdSha256=2eb7c376bd59db128fb849612823addd14ad8bdb9c3d383a3bdbdcc2b37ea493)。\n"]);
+  for (const privateValue of ["InvalidParameterValue.InvalidInstanceId", "private-remote-message",
+    "41417f50-51b5-4c8d-85b7-f6c508cb228f", ACCESS.config.commandId, ACCESS.config.instanceId]) {
+    assert.equal(errors.join("").includes(privateValue), false);
+  }
 });
 
 test("#34 complete dispatch CLI keeps TAT access lazy after stale identity", async () => {
@@ -371,6 +406,30 @@ test("#34 complete dispatch CLI keeps TAT access lazy after stale identity", asy
       || String(property).includes("TENCENT")),
     false,
   );
+});
+
+test("缺失部署命令或实例标识时不触发云调用", async () => {
+  for (const name of ["AXIAL_TAT_COMMAND_ID", "AXIAL_TAT_INSTANCE_ID"]) {
+    for (const missing of [undefined, ""]) {
+      const environment = dispatchEnvironment();
+      if (missing === undefined) delete environment[name];
+      else environment[name] = missing;
+      const output = [];
+      const errors = [];
+      let tatCalls = 0;
+      const status = await runDispatchProductionCli({
+        arguments_: [], environment, nowMilliseconds: NOW,
+        requestGitHubJson: createGitHubRequester(),
+        requestTatJson: async () => { tatCalls += 1; },
+        standardError: {write(value) { errors.push(value); }},
+        standardOutput: {write(value) { output.push(value); }},
+      });
+      assert.equal(status, 1);
+      assert.equal(tatCalls, 0);
+      assert.deepEqual(output, []);
+      assert.deepEqual(errors, [`[PRODUCTION_DEPLOY_ENV_${name}] production deploy 已失败关闭。\n`]);
+    }
+  }
 });
 
 test("#34 complete dispatch CLI does not retry or expose TAT transport errors", async () => {

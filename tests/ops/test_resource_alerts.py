@@ -16,6 +16,7 @@ from ops.monitor.maintenance_runner import failure, main, public_receipt, run_ma
 from ops.monitor.periodic import run_period
 from ops.monitor.public_health import HealthError, canonical, digest, write_receipt
 from ops.monitor.resource_protocol import Observations
+from ops.monitor.terminal_evidence import TatTerminalError
 import test_maintenance_runner as runner_fixtures
 from test_public_health import Fixture
 
@@ -42,6 +43,8 @@ class ResourceAlertTests(unittest.TestCase):
                 if before_read is not None:
                     before_read(inner.count)
                 payload = next(values)
+                if isinstance(payload, Exception):
+                    raise payload
                 return {"payload": copy.deepcopy(payload), "evidence": {
                     "schema": 1, "invocationId": f"inv-{inner.count:08d}", "commandId": "cmd-abcdefgh",
                     "instanceId": "lhins-abcdefgh", "createdTime": datetime.now(timezone.utc).isoformat(),
@@ -121,6 +124,23 @@ class ResourceAlertTests(unittest.TestCase):
                 self.assertEqual(receipt["drillObservations"], [])
                 self.assertEqual(len(receipt["serverReadEvidence"]), 1)
 
+    def test_terminal_task_failure_is_preserved_in_all_real_runner_phases(self):
+        for index, phase in enumerate(("bootstrap", "before", "after", "monthly-final")):
+            with self.subTest(phase=phase):
+                terminal = TatTerminalError({"invocationIdSha256": "a" * 64, "taskIdSha256": "b" * 64,
+                    "taskStatus": "FAILED", "createdAtUtc": datetime.now(timezone.utc).isoformat(), "exitCode": 1})
+                receipt = self.execute("monthly" if index == 3 else "daily", [self.base.bundle] * index + [terminal])
+                self.assertEqual(receipt["status"], "failed")
+                self.assertEqual(len(receipt["serverReadEvidence"]), index)
+                self.assertEqual(len(receipt["terminalTaskEvidence"]), 1)
+                evidence = receipt["terminalTaskEvidence"][0]
+                self.assertEqual(evidence["phase"], phase)
+                self.assertTrue(any(c.get("terminalTaskEvidenceSha256") == digest(canonical(evidence))
+                                    and c["code"] == "MONITOR_TAT_TERMINAL" for c in receipt["checks"]))
+                if index == 3:
+                    self.assertEqual(receipt["localQualityCommandsExecuted"], 6)
+                    self.assertTrue(any(c["check"] == "monthly-command:build" for c in receipt["checks"]))
+
     def test_different_drills_and_later_real_failure_survive_top_level_error(self):
         collector = Observations()
         transport = self.transport([self.drill(), self.drill("2" * 32), {"schema": 1, "resourceFailure": "MAINTENANCE_RESOURCE_READ"}])
@@ -142,6 +162,7 @@ class ResourceAlertTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "passed")
         self.assertEqual(receipt["resourceObservations"], [])
         self.assertEqual(receipt["drillObservations"], [])
+        self.assertEqual(receipt["terminalTaskEvidence"], [])
         self.assertEqual([d["phase"] for d in receipt["serverReadEvidence"]], ["bootstrap", "before", "after"])
         self.assertLessEqual(datetime.fromisoformat(receipt["startedAtUtc"]), read_times[0])
         self.assertLessEqual(read_times[0], datetime.fromisoformat(receipt["observedAtUtc"]))
@@ -165,7 +186,7 @@ class ResourceAlertTests(unittest.TestCase):
 
     def test_missing_arrays_cannot_be_projected_as_healthy_empty_arrays(self):
         receipt = self.execute("daily", [self.base.bundle] * 3)
-        for field in ("drillObservations", "resourceObservations", "serverReadEvidence"):
+        for field in ("drillObservations", "resourceObservations", "serverReadEvidence", "terminalTaskEvidence"):
             changed = copy.deepcopy(receipt)
             del changed[field]
             with self.subTest(field=field), self.assertRaisesRegex(HealthError, "MONITOR_RECEIPT_DIAGNOSTIC"):

@@ -5,6 +5,7 @@ import {
 } from "./production-deploy-identity.mjs";
 import {
   buildTatInvokeRequest,
+  publicTatErrorContext,
   TencentTatError,
   validateTatInvokeResponse,
 } from "./tencent-tat.mjs";
@@ -106,23 +107,26 @@ export async function dispatchProductionDeployment({
   return Object.freeze({
     artifactId: identity.artifactId,
     commitSha: identity.commitSha,
-    invocationId: invocation.invocationId,
-    requestId: invocation.requestId,
+    invocationIdSha256: invocation.invocationIdSha256,
+    requestIdSha256: invocation.requestIdSha256,
     status: "dispatched",
     workflowRunId: identity.workflowRunId,
   });
 }
 
 export function formatProductionDeployError(error) {
-  const code = (
+  const candidateCode = (
     error instanceof ProductionDeployError
     || error instanceof ProductionDeployIdentityError
     || error instanceof TencentTatError
   )
     ? error.code
     : "PRODUCTION_DEPLOY_INTERNAL";
-  const context = error instanceof TencentTatError
-    ? error.safeContext
+  const code = typeof candidateCode === "string" && /^PRODUCTION_DEPLOY_[A-Z0-9_]{1,100}$/u.test(candidateCode)
+    ? candidateCode
+    : "PRODUCTION_DEPLOY_INTERNAL";
+  const context = error instanceof TencentTatError && code === "PRODUCTION_DEPLOY_TAT_API"
+    ? publicTatErrorContext(error.safeContext)
     : undefined;
   const suffix = context !== undefined && Object.keys(context).length > 0
     ? ` (${Object.entries(context)
