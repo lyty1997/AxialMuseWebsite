@@ -4,6 +4,7 @@ import { validateSupplyChainInputReceipt } from "./input-receipt.mjs";
 import { exactPackageIdentity } from "./lockfile.mjs";
 import {
   classifyExactPackageLicenseForReport,
+  projectDependencyLicenseEvidence,
   validateDependencyLicenseEvidenceGraph,
   validateDependencyLicenseEvidenceObject,
   validatePackageLicenseEvidence,
@@ -402,9 +403,7 @@ export function createSupplyChainReviewReport(input) {
     fail("SUPPLY_CHAIN_REVIEW_INPUT", "lockedPackages/inspections 必须是受控 array。" );
   }
   const validatedPolicy = validateDependencyPolicyObject(policy);
-  const validatedLicenseEvidence = validateDependencyLicenseEvidenceObject(
-    input.licenseEvidence,
-  );
+  const historicalLicenseEvidence = validateDependencyLicenseEvidenceObject(input.licenseEvidence);
   const receipt = validateSupplyChainInputReceipt(input.receipt, {
     code: "SUPPLY_CHAIN_REVIEW_INPUT",
   });
@@ -418,6 +417,10 @@ export function createSupplyChainReviewReport(input) {
   ) {
     fail("SUPPLY_CHAIN_REVIEW_CLOSURE", "tarball inspections 必须与 lockedPackages 一一闭合。" );
   }
+  const validatedLicenseEvidence = projectDependencyLicenseEvidence({
+    evidence: historicalLicenseEvidence,
+    lockedPackages,
+  });
 
   const packages = [];
   const licenseEvidencePackages = [];

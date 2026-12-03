@@ -329,6 +329,7 @@ function assertQualityTopology(root, hookPath, manifest, workflowTargets) {
     "--test tests/build/supply-chain-audit-report.test.mjs",
     "--test tests/build/supply-chain-audit.test.mjs",
     "--test tests/build/supply-chain-candidate-review.test.mjs",
+    "--test tests/build/supply-chain-d185-admission.test.mjs",
     "--test tests/build/supply-chain-download.test.mjs",
     "--test tests/build/supply-chain-dual-endpoint-ci.test.mjs",
     "--test tests/build/supply-chain-final-admission.test.mjs",

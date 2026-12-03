@@ -4,6 +4,9 @@ import { fail } from "./errors.mjs";
 import { exactPackageIdentity } from "./lockfile.mjs";
 
 const SAFE_TEXT = /^[^\u0000-\u001f\u007f]+$/;
+// 许可澄清跨预审和最终准入复用，不能承载会随阶段变化的状态。
+// 该受控语法只阻断已识别的状态表达，不宣称识别所有自然语言表述。
+const TRANSIENT_ADMISSION_STATUS = /\b(?:pre[ -]+admission[ -]+only|final(?:[ -]+graph)?[ -]+admission[ -]+(?:is[ -]+)?pending|(?:pending|awaiting)[ -]+(?:the[ -]+)?final(?:[ -]+graph)?[ -]+admission)\b/i;
 const HEX_64 = /^[0-9a-f]{64}$/;
 const DECISION_ID = /^D-[0-9]{3}$/;
 const EXACT_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -212,6 +215,9 @@ export function validateDependencyAdmissionsObject(value) {
       `$admissions.packages.${identity}.licenseClarification`,
       "SUPPLY_CHAIN_ADMISSION_SCHEMA",
     );
+    if (TRANSIENT_ADMISSION_STATUS.test(licenseClarification)) {
+      fail("SUPPLY_CHAIN_ADMISSION_STATUS_TEXT", "许可证澄清不得写入可变的图准入阶段状态。");
+    }
     const decisionId = assertSafeString(
       admission.decisionId,
       `$admissions.packages.${identity}.decisionId`,

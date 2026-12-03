@@ -32,7 +32,7 @@ import {
 import { EXPECTED_DEPENDENCY_POLICY } from "../../scripts/quality/lib/supply-chain/policy.mjs";
 import { canonicalJsonBytes } from "../../scripts/quality/lib/supply-chain/spdx.mjs";
 import { main as reviewMain } from "../../scripts/quality/review-supply-chain-candidates.mjs";
-import { emptyDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
+import { historicalDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
 
 function clone(value) {
   return structuredClone(value);
@@ -110,7 +110,7 @@ function inspectionFor(locked, { licenseText = "Synthetic license text.\n" } = {
   };
 }
 
-function createFixture({ identities = ["alpha@1.0.0"] } = {}) {
+function createFixture({ identities = ["alpha@1.0.0"], activeHistorical = false } = {}) {
   const outer = mkdtempSync("/tmp/axial-muse-candidate-review-test-");
   const root = join(outer, "project");
   const temporaryParent = join(outer, "reports");
@@ -135,6 +135,16 @@ function createFixture({ identities = ["alpha@1.0.0"] } = {}) {
   const lockedPackages = identities.map((identity, index) => (
     lockedEntry(identity, 0x20 + index)
   ));
+  if (activeHistorical) {
+    const records = historicalDependencyLicenseEvidence().legalEvidence;
+    for (const locked of lockedPackages) {
+      const record = records[locked.identity];
+      if (record) {
+        locked.integrity = record.integrity;
+        locked.resolved = record.resolved;
+      }
+    }
+  }
   const packages = {
     "": {
       name: manifest.name,
@@ -167,7 +177,7 @@ function createFixture({ identities = ["alpha@1.0.0"] } = {}) {
   );
   writeFileSync(
     join(root, "docs", "contracts", "dependency-license-evidence.json"),
-    canonicalJsonBytes(emptyDependencyLicenseEvidence()),
+    canonicalJsonBytes(historicalDependencyLicenseEvidence()),
     "utf8",
   );
   // 预准入入口必须完全忽略这个尚未形成最终结论的文件。
@@ -378,6 +388,28 @@ test("D-077 restricted candidate review orchestration", async (suite) => {
         },
       });
       assert.deepEqual(forwarded, [downloadOptions]);
+    } finally {
+      cleanupFixture(fixture);
+    }
+  });
+
+  await suite.test("uses the same lock-derived historical evidence during inspection and report", async () => {
+    const fixture = createFixture({ identities: ["boolbase@1.0.0"], activeHistorical: true });
+    fixture.inspections[0].licenseFiles = [];
+    fixture.inspections[0].licenseDeclared = "ISC";
+    try {
+      const controlled = controlledReview(fixture);
+      const result = await runFixture(fixture, {
+        reviewTarballs: async (options) => {
+          assert.deepEqual(Object.keys(options.licenseEvidence.legalEvidence), ["boolbase@1.0.0"]);
+          assert.deepEqual(Object.keys(options.licenseEvidence.licenseDecisions), []);
+          return controlled.reviewTarballs(options);
+        },
+      });
+      const report = JSON.parse(readFileSync(result.reportPath, "utf8"));
+      assert.equal(report.packages[0].identity, "boolbase@1.0.0");
+      assert.equal(report.packages[0].licensePolicy.classification, "review-required");
+      assert.deepEqual(report.packages[0].licenseFiles, []);
     } finally {
       cleanupFixture(fixture);
     }

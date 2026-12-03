@@ -42,12 +42,13 @@ import {
 } from "./environment.mjs";
 import { fail, NpmIsolationError } from "./errors.mjs";
 import {
+  assertUpdateLockTargets,
   hashProjectFile,
   readAndValidateLockfile,
   readAndValidateLockfileSource,
 } from "./lockfile.mjs";
 import { readAndValidateDependencyPolicy } from "./policy.mjs";
-import { buildProfileArguments, profileRequiresLockfile } from "./profiles.mjs";
+import { buildProfileArguments, profileRequiresLockfile, validateUpdateLockTargets } from "./profiles.mjs";
 import { summarizeTestFailure } from "./test-diagnostics.mjs";
 
 function validateRoot(root) {
@@ -1055,6 +1056,7 @@ export function runIsolatedNpm({
   root,
   profile,
   scriptName = null,
+  updateTargets = null,
   runProcess = spawnSync,
   nodeVersion = process.versions.node,
   npmVersionsByRole = NPM_VERSIONS_BY_ROLE,
@@ -1064,6 +1066,10 @@ export function runIsolatedNpm({
   temporaryParent = "/tmp",
 }) {
   resolverLockOptions(resolverLockCleanupOptions);
+  const writesLockfile = profile === "resolve-lock" || profile === "update-lock";
+  const selectedTargets = profile === "update-lock"
+    ? validateUpdateLockTargets(updateTargets)
+    : updateTargets;
   if (onAuditResult !== null && typeof onAuditResult !== "function") {
     fail("NPM_AUDIT_CALLBACK", "npm audit 结果回调必须是可信函数或 null。");
   }
@@ -1090,14 +1096,19 @@ export function runIsolatedNpm({
     scriptName,
     runtimeRole: runtime.role,
     manifest,
+    updateTargets: selectedTargets,
   });
 
   let validatedLockfile = null;
+  let validatedLockHash = null;
   if (profileRequiresLockfile(profile) || (profile === "resolve-lock" && existsSync(join(canonicalRoot, "package-lock.json")))) {
-    validatedLockfile = readAndValidateLockfile(canonicalRoot, manifest, {
-      allowOverrideDrift: profile === "resolve-lock",
+    const validated = readAndValidateLockfileSource(canonicalRoot, manifest, {
+      allowOverrideDrift: writesLockfile,
     });
+    validatedLockfile = validated.lockfile;
+    validatedLockHash = createHash("sha256").update(validated.text, "utf8").digest("hex");
   }
+  if (profile === "update-lock") assertUpdateLockTargets(validatedLockfile, selectedTargets);
   let auditPolicy = null;
   let auditPolicyHash = null;
   if (profile === "audit") {
@@ -1120,12 +1131,15 @@ export function runIsolatedNpm({
     lockfile: hashProjectFile(canonicalRoot, "package-lock.json", { optional: true }),
     dependencyPolicy: auditPolicyHash,
   };
+  if (validatedLockHash !== null && rootHashes.lockfile !== validatedLockHash) {
+    fail("NPM_INPUT_DRIFT", "package-lock.json 在锁图校验与输入快照之间发生变化。" );
+  }
 
   let workspace;
   let resolverLock;
   let pendingError;
   try {
-    if (profile === "resolve-lock") resolverLock = acquireResolverLock(canonicalRoot);
+    if (writesLockfile) resolverLock = acquireResolverLock(canonicalRoot);
     workspace = createIsolationWorkspace({
       root: canonicalRoot,
       nodeExecutable: npmRuntime.nodeExecutable,
@@ -1153,16 +1167,16 @@ export function runIsolatedNpm({
       fail("NPM_CACHE_PREWARMED", "实际 npm 工作负载启动前隔离 cache 已含内容。" );
     }
     assertProjectInputsUnchanged(canonicalRoot, rootHashes, manifest, {
-      allowOverrideDrift: profile === "resolve-lock",
+      allowOverrideDrift: writesLockfile,
     });
     if (profile === "run-script") assertLocalBinConfined(canonicalRoot);
 
-    const inputStage = profile === "resolve-lock"
+    const inputStage = writesLockfile
       ? createStagedInputRoot(workspace, canonicalRoot, {
         directoryName: "resolve-root",
         errorCode: "NPM_RESOLVE_STAGE_COPY",
         expectedHashes: rootHashes,
-        requireLockfile: false,
+        requireLockfile: profile === "update-lock",
       })
       : profile === "audit"
         ? createStagedInputRoot(workspace, canonicalRoot, {
@@ -1177,9 +1191,10 @@ export function runIsolatedNpm({
       validateProjectNpmrc(workloadRoot);
       const stagedManifest = readAndValidateManifest(workloadRoot);
       if (existsSync(join(workloadRoot, "package-lock.json"))) {
-        readAndValidateLockfile(workloadRoot, stagedManifest, {
-          allowOverrideDrift: profile === "resolve-lock",
+        const stagedLock = readAndValidateLockfile(workloadRoot, stagedManifest, {
+          allowOverrideDrift: writesLockfile,
         });
+        if (profile === "update-lock") assertUpdateLockTargets(stagedLock, selectedTargets);
       }
     }
     let workloadResult;
@@ -1201,7 +1216,7 @@ export function runIsolatedNpm({
     const postCheckErrors = [];
     for (const check of [
       () => assertProjectInputsUnchanged(canonicalRoot, rootHashes, manifest, {
-        allowOverrideDrift: profile === "resolve-lock",
+        allowOverrideDrift: writesLockfile,
       }),
       ...(inputStage ? [
         () => assertUnchanged(inputStage.root, inputStage.hashes.npmrc, ".npmrc"),
@@ -1236,7 +1251,7 @@ export function runIsolatedNpm({
     }
     if (audit) assertParsedNpmAuditResultAllowed(audit);
 
-    if (profile === "resolve-lock") {
+    if (writesLockfile) {
       const candidate = readAndValidateLockfileSource(
         workloadRoot,
         manifest,

@@ -3251,10 +3251,30 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-darwin-arm64@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "28b03ea2234591d0b0187eff96ad654d5aaf7acf2ffc83f5b7b202daab46363b",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-darwin-arm64@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "877866aae3c245efb92f394385bf09898f3cac143b98bb37c82180440359bb6b",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
+      "obligations": [
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
+      ],
+      "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
+      "scriptDisposition": "absent"
+    },
+    "@swc/html-darwin-x64@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "ab4690dbf8de63b567e38e5a879b4714402719a4d452fa4cca6a6073cc633561",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
+      "obligations": [
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
+      ],
+      "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
+      "scriptDisposition": "absent"
+    },
+    "@swc/html-linux-arm-gnueabihf@1.16.22": {
+      "decisionId": "D-077",
+      "evidenceSha256": "e965fd345c7db04d8e610e824dc48f0cfa485e244e5c0a12f145ad19654193d0",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license Apache-2.0 is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
         "Retain applicable Apache NOTICE attribution and state material modifications where required."
@@ -3262,131 +3282,100 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-darwin-x64@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "fccc61972da9755bfa87485f5debfd6bda05b24b52491d265d76858f2d2d6038",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-linux-arm64-gnu@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "97d1004b777114adf0e2f5f5480aae5a23b9dff97cde720ae5b8925380ceee06",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-arm-gnueabihf@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "0d8d7802f9060663f5c25f8ffa08981acbef1bf2aa41d376efee0e4031a03897",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license Apache-2.0 is accepted only for this identity, source and integrity.",
+    "@swc/html-linux-arm64-musl@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "857e409f07dbde4efd905144019867c90356d8dee9ea7d2e7154062c0ed067d9",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-arm64-gnu@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "83017d203b327dc55b4304ffb521ca1ed613a25d0d14bd571a8b9f70fc04db2c",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-linux-ppc64-gnu@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "890c24a13813d0887dfbdb56fbbd4a09671dae6d773a9feee9d8c3e72cf48b25",
+      "licenseClarification": "D-185 exact MIT evidence gap (risk: missing-mit-license-text): MIT license text was not found in this exact tarball's LICENSE or README; this accepted evidence gap does not prove that MIT terms or obligations are absent.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-arm64-musl@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "7c7bcef0e7f229708959b997eedf94960452440627be1899d69cfa3a224949d6",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-linux-s390x-gnu@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "bc4a60cc8695db1170b38a28195d39019669874e3644e5927c3e91420c3f236c",
+      "licenseClarification": "D-185 exact MIT evidence gap (risk: missing-mit-license-text): MIT license text was not found in this exact tarball's LICENSE or README; this accepted evidence gap does not prove that MIT terms or obligations are absent.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-ppc64-gnu@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "88fa73a743715869d2bed6c96bf03efc1553744cc3e0d9123da4c8c2e244218b",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-linux-x64-gnu@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "d399b0e702117d723ae86e8da5dbeda4082f4390979e468b6841128cf38631e1",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-s390x-gnu@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "2983827140d462bbe30eefd9fb42bcfa343aca6d8bf81258622c7a81187b1c95",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-linux-x64-musl@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "f40544d7f98a1c6987ba59e86fb6c113df4db128595a40f5d153013d5c01c2eb",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-x64-gnu@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "1c2965b025571fe51e1b4cc631f0c363195ea4ec43a4adb540cfa63b32e30653",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-win32-arm64-msvc@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "ba621cdc6bfda1bd0ca00097f1288d1a465f43150adcbc97994c400a5e0319b9",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-linux-x64-musl@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "d51235d01cab915db3023dca45260d1797150901f79c48248da0bd8a4757d828",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-win32-ia32-msvc@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "e873a1c32ea062704c756e93a2fc6edee0b8d551f171595e0610fa0774a1adae",
+      "licenseClarification": "D-185 exact MIT evidence gap (risk: missing-mit-license-text): MIT license text was not found in this exact tarball's LICENSE or README; this accepted evidence gap does not prove that MIT terms or obligations are absent.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-win32-arm64-msvc@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "4b3f91c8c839570583fd38e999230b36509fd9ce4622e8c2c7daeeda5da07026",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
+    "@swc/html-win32-x64-msvc@1.16.22": {
+      "decisionId": "D-185",
+      "evidenceSha256": "1995a6cf15f6808f2f269b9497b72be6cc8069ddd2bed0e30fb51f4497948a18",
+      "licenseClarification": "D-185 exact Apache-2.0 AND MIT decision includes this tarball's verified README license section.",
       "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
+        "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "@swc/html-win32-ia32-msvc@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "8f52f8529ec8f286fb91728387991fc44e360580f24c02029af132c6c2b80a09",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
-      "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
-      ],
-      "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
-      "scriptDisposition": "absent"
-    },
-    "@swc/html-win32-x64-msvc@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "0b354b87a8003c9e2ad9fb437a8a7df88c43f7fd2713fe5c6b4dc087dc95f957",
-      "licenseClarification": "D-082 exact license decision: declared Apache-2.0 AND MIT is concluded as Apache-2.0 AND MIT; no other expression, identity, source or integrity is covered.",
-      "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
-        "Retain applicable Apache NOTICE attribution and state material modifications where required."
-      ],
-      "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
-      "scriptDisposition": "absent"
-    },
-    "@swc/html@1.15.46": {
-      "decisionId": "D-082",
-      "evidenceSha256": "36de8b0867200b0c92af8434f4637dd992f6029992b6e9b36a01e00b171adcde",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license Apache-2.0 is accepted only for this identity, source and integrity.",
+    "@swc/html@1.16.22": {
+      "decisionId": "D-077",
+      "evidenceSha256": "a63a2524afddbf099ad5f1ba784ae69d0f714c9a809d4354bb4dffc54f92a2b9",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license Apache-2.0 is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
         "Retain applicable Apache NOTICE attribution and state material modifications where required."
@@ -4420,10 +4409,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "baseline-browser-mapping@2.10.43": {
-      "decisionId": "D-082",
-      "evidenceSha256": "53c7e3a6ee2672f1f158c734331cdbf814131fcc7f6fdf4116f1e9983c771f59",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license Apache-2.0 is accepted only for this identity, source and integrity.",
+    "baseline-browser-mapping@2.11.41": {
+      "decisionId": "D-077",
+      "evidenceSha256": "9f12657a7b2f28898a5fef88db32fa34911fc6a9b9ff4b51585195a61205fa2d",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license Apache-2.0 is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
         "Retain applicable Apache NOTICE attribution and state material modifications where required."
@@ -4461,10 +4450,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "body-parser@1.20.6": {
-      "decisionId": "D-082",
-      "evidenceSha256": "5a7beddd93f617a114e4f8c24ecc87c5decbb3ed648d40dc3d8e1d39e0183242",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "body-parser@1.20.9": {
+      "decisionId": "D-077",
+      "evidenceSha256": "f5e135e684b72f2e72d3108a57d085069acb444ce9625d03323ac83ddc750754",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -4512,10 +4501,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "brace-expansion@1.1.16": {
-      "decisionId": "D-082",
-      "evidenceSha256": "5b6f55eb8be51f146d2519afd334ebad63dae170be5037609204838052a8d7e9",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "brace-expansion@1.1.22": {
+      "decisionId": "D-077",
+      "evidenceSha256": "217dfe5be28d3896472c9dd980426d00ed7a927e34caf5977ceadbd6da2bd159",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -4532,10 +4521,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "browserslist@4.28.6": {
-      "decisionId": "D-082",
-      "evidenceSha256": "1aa494cf16f4a897e8fbd58d80fb4752d8f37b6892c71cf5e3a97b7673c22287",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "browserslist@4.29.6": {
+      "decisionId": "D-077",
+      "evidenceSha256": "a924d9770c24deedaead78a20a0ad92883b571c82b188d4ee836798556452aba",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -4693,13 +4682,12 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "caniuse-lite@1.0.30001806": {
-      "decisionId": "D-082",
-      "evidenceSha256": "07e687304ab7baa06f3bab875f64bf00afab2898654ad0671d0aeb3a0cfcce3f",
-      "licenseClarification": "D-082 exact license decision: declared CC-BY-4.0 is concluded as CC-BY-4.0; no other expression, identity, source or integrity is covered.",
+    "caniuse-lite@1.0.30001829": {
+      "decisionId": "D-185",
+      "evidenceSha256": "a8281125eae15c650e757d025b23680a03096458e083139608528b6ae55b9c8c",
+      "licenseClarification": "D-185 exact CC-BY-4.0 decision applies to this identity, source and integrity.",
       "obligations": [
-        "Provide attribution, a license reference and modification indication as required by CC BY 4.0.",
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
+        "Credit Ben Briggs as package author where required; preserve upstream data attribution, source https://github.com/browserslist/caniuse-lite, https://creativecommons.org/licenses/by/4.0/, disclaimers and indication of changes as required."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
@@ -4924,10 +4912,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "colord@2.9.3": {
-      "decisionId": "D-082",
-      "evidenceSha256": "6311510692187c3408f398dca914e42dbddd720bea439434c968c8e7cc2ff7cb",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "colord@2.14.1": {
+      "decisionId": "D-077",
+      "evidenceSha256": "c4d7e9dc5b9ae5c67a4c61f92e9bc18dd041d0705a69f91de3cbf58606393410",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -5034,10 +5022,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "compression@1.8.1": {
-      "decisionId": "D-082",
-      "evidenceSha256": "e50da8c58070e534fa61816a2bfc5e17cfb20b533b5bd9aae1ca133e77c32954",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "compression@1.8.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "890cf45139ad202618d2df332341bd27617a2ee6c52bc8e99af8384b631d6368",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -5214,10 +5202,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "cross-spawn@7.0.6": {
-      "decisionId": "D-082",
-      "evidenceSha256": "f51fc1731b50cf33c0487e2677c00618f3bc5fd52175430f1ff85449710163b0",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "cross-spawn@7.1.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "59905978c9d70d97de4ee774a0a3482a403ceb9dd18d7c7372e80078954dc915",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -5348,16 +5336,6 @@
       "decisionId": "D-082",
       "evidenceSha256": "ac9ef28357490921b89b76c25beb48fd8fd71e04e849d7d999a9ff9d8dc356ed",
       "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT-0 is accepted only for this identity, source and integrity.",
-      "obligations": [
-        "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
-      ],
-      "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
-      "scriptDisposition": "absent"
-    },
-    "cssesc@3.0.0": {
-      "decisionId": "D-082",
-      "evidenceSha256": "57d25e4bcd0192a25a1de82d305166ac53bf9c9331a851aedb0bfca4d85944d4",
-      "licenseClarification": "D-082 exact supplemental evidence: MIT is supported by the bound complete legal text at an immutable upstream commit because this npm release lacks a standalone legal file.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -5806,10 +5784,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "electron-to-chromium@1.5.393": {
-      "decisionId": "D-082",
-      "evidenceSha256": "cf3e5f3b33c3bac501dd52a9dee64e98b9699b1f1a54e7ebf4aa550be544c93b",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license ISC is accepted only for this identity, source and integrity.",
+    "electron-to-chromium@1.5.497": {
+      "decisionId": "D-077",
+      "evidenceSha256": "4aeddcec7b3568c47fef59e390ea446a94566d1815a4dcbca18a11f81b8979ab",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license ISC is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -6226,10 +6204,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "express@4.22.2": {
-      "decisionId": "D-082",
-      "evidenceSha256": "59df41c9653f706febb42e1ff9a5e0cc59181ebdc8d063dba18d93e73c5fad06",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "express@4.22.3": {
+      "decisionId": "D-077",
+      "evidenceSha256": "96b1bcd95b5026d12a9a73ca2d4933a1ff02f974a8d277ddf060845bfa09f4df",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -6286,10 +6264,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "fast-uri@3.1.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "04d3c41b183dc0ed6db1e8b72d8eb9c1f07bb0e4163ef9feea43c71eaa2d3868",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-3-Clause is accepted only for this identity, source and integrity.",
+    "fast-uri@3.1.9": {
+      "decisionId": "D-077",
+      "evidenceSha256": "5d107105507097bb5983101c24b84a53070638c729f11e9fd269e9a4333b22c0",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-3-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -6397,10 +6375,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "follow-redirects@1.16.0": {
-      "decisionId": "D-082",
-      "evidenceSha256": "aed1bc1c9fc859c4ab7e22556ae7a6205b9f4401e5c7b36806f44efa724d4e52",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "follow-redirects@1.16.3": {
+      "decisionId": "D-077",
+      "evidenceSha256": "ece9bd888500c223fafe3c81e5666194d6b01eb5362e07313670b1d3aef5435e",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -6970,10 +6948,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "http-proxy-middleware@2.0.10": {
-      "decisionId": "D-082",
-      "evidenceSha256": "a4f9915ebe0f9b0a54f0c64d5b8df3d2afea1a87d53bf076e5c8e812a48ac262",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "http-proxy-middleware@2.0.12": {
+      "decisionId": "D-077",
+      "evidenceSha256": "58862bdeb0d104b6c9f74367c51fb6d3cc349a0c2c1c290d490e682400945f12",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -7051,10 +7029,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "image-size@2.0.2": {
-      "decisionId": "D-082",
-      "evidenceSha256": "391e08c860c62f974683fe89bec6e48870da0a6941142c2aa1f1b52d16e2ba9e",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "image-size@2.3.0": {
+      "decisionId": "D-077",
+      "evidenceSha256": "78414a183c539131563e431bed342edcf767a6ca8264bf24c4ada6f8ff175e71",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -7571,10 +7549,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "joi@17.13.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "d876873d4e691a27aabbc6ee91d8e1d0f6e3feb044ef26a6b384e83bd0e8d9e2",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-3-Clause is accepted only for this identity, source and integrity.",
+    "joi@17.13.9": {
+      "decisionId": "D-077",
+      "evidenceSha256": "f9dfdf0cf4bde2742df7062814555f970072708bf4d5e31e061f7ecb01f568e2",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-3-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -7591,10 +7569,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "js-yaml@4.3.0": {
-      "decisionId": "D-082",
-      "evidenceSha256": "9b84ed240eac606e8b1970b23f0beaafecf22bd12578b71a082735de9ed17bd9",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "js-yaml@4.3.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "8e2108d0f47d868e2fcdf1586cd073be1e08956d22e5ba48372c941ff2e591c5",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -7712,10 +7690,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "launch-editor@2.14.1": {
-      "decisionId": "D-082",
-      "evidenceSha256": "1ab3f79429018a159cf51a5cf996ee879ea1dac7ffc8dde6278250cca1afae56",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "launch-editor@2.14.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "189024dc5543d9be11f9372c219333d3a59b165d21e546e2750d20704b714d47",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -8905,10 +8883,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "nanoid@3.3.16": {
-      "decisionId": "D-082",
-      "evidenceSha256": "38e9bae10ed5922b4928e58dbf268658c5877c41056fe43d79089d32e7070300",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "nanoid@3.3.20": {
+      "decisionId": "D-077",
+      "evidenceSha256": "e0077e96c412473000ce5ad1d8f36a296ced9a118b4c84b78d9db0410f7782fe",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -8965,10 +8943,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "node-releases@2.0.51": {
-      "decisionId": "D-082",
-      "evidenceSha256": "2f9f232e1c177adbb855b56fd702bfdf83843b5b180b65e04749c27ac49cef58",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "node-releases@2.0.67": {
+      "decisionId": "D-077",
+      "evidenceSha256": "c578cc433d77d94f5beacac0387d966bf4037ab089c7dd15d00a822c7143b93c",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -10035,20 +10013,20 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "postcss-selector-parser@6.1.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "9ddf14636cd58415a1d4d711c5a763b28c40d9e1c7e7d0b3544d39f452a79922",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "postcss-selector-parser@6.1.6": {
+      "decisionId": "D-077",
+      "evidenceSha256": "c35fa7ab5dccfdcd73d9e2c16802ebb01d62c392488a3690ca3ef99af4316481",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "postcss-selector-parser@7.1.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "21104f408a06b0a355f77e830bbdf5ddab6463d63aae97693e93da1d22d296fb",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "postcss-selector-parser@7.2.1": {
+      "decisionId": "D-077",
+      "evidenceSha256": "ee33c99b36c07fa81004ea4f8e5d442d06c621298435b0ef923f495153d7d75b",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -10105,10 +10083,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "postcss@8.5.20": {
-      "decisionId": "D-082",
-      "evidenceSha256": "c3a30b515c5b1f4602bdbcc0259201c33bd4559ee6e1aa84b266143f80fba02b",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "postcss@8.5.34": {
+      "decisionId": "D-077",
+      "evidenceSha256": "ae136cf01282f255c66e68585f33aec20697729444f2ecc0e193cb2b01199080",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -10205,10 +10183,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "proxy-addr@2.0.7": {
-      "decisionId": "D-082",
-      "evidenceSha256": "76cce744116a2ac77133f8e54af5b55a6a4210ee551d65bb99dc131ff28e06a9",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "proxy-addr@2.0.8": {
+      "decisionId": "D-077",
+      "evidenceSha256": "b3c8f0923298874820e8246a50a42a3087ca57284a6d44edab851bf45ad3d1ae",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -10255,10 +10233,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "qs@6.15.3": {
-      "decisionId": "D-082",
-      "evidenceSha256": "c94afa2bc03c7df63b69d1df18c9f9c4c7e6df8fcab3236d2e8ef8d38f437831",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-3-Clause is accepted only for this identity, source and integrity.",
+    "qs@6.16.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "bee59a2c1d165a49d5b56db385b2164bd9e8e75430c3d29484aa942e3c400e69",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-3-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -10987,10 +10965,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "serialize-javascript@7.0.5": {
-      "decisionId": "D-082",
-      "evidenceSha256": "30c593f3ba6998a96483a85794ca44462513fa405b3f27debb4a4597542c8594",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-3-Clause is accepted only for this identity, source and integrity.",
+    "serialize-javascript@7.1.3": {
+      "decisionId": "D-077",
+      "evidenceSha256": "83ac11506e265e04e1e1c9cf48eb432cb4c29082bdde8f7c0437bb0d06a01237",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-3-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11087,10 +11065,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "shell-quote@1.10.0": {
-      "decisionId": "D-082",
-      "evidenceSha256": "54d039f763ab2bf047942064267a707420834e24c35f4e11bb5d4f2b9ade8da0",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "shell-quote@1.12.0": {
+      "decisionId": "D-077",
+      "evidenceSha256": "747142e483314ad1138c9bfc368067e0a595b9b0e1931d0e7af89b2350953c04",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11237,10 +11215,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "source-map-js@1.2.1": {
-      "decisionId": "D-082",
-      "evidenceSha256": "6c520001f372d4ab0593729bad91919ff80aa4fd2e490c59047442f341e0c427",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-3-Clause is accepted only for this identity, source and integrity.",
+    "source-map-js@1.3.0": {
+      "decisionId": "D-077",
+      "evidenceSha256": "7dc6e72dd0f647a24f4fe013e59f653d5825f2f93cfb38b8c99cf7a77364fc66",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-3-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11538,10 +11516,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "svgo@3.3.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "a9fb6c141be39c4c4cd5ad76de037e9d3526af3ae3db5dbcdb66c6dc27534927",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "svgo@3.3.5": {
+      "decisionId": "D-077",
+      "evidenceSha256": "e5f0ce053c7a7380c891306e50853e18f626b7860fa5492227a46c29e5304895",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11578,10 +11556,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "terser@5.49.0": {
-      "decisionId": "D-082",
-      "evidenceSha256": "5885543921473eedfe0f30be433bed2c5b690c186e969e2445315210589092db",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license BSD-2-Clause is accepted only for this identity, source and integrity.",
+    "terser@5.51.4": {
+      "decisionId": "D-077",
+      "evidenceSha256": "ce0dc585b8122bfe667c05ce81f9f3eb64c1346d67bace3cae4b7f535f233a9e",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license BSD-2-Clause is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11628,10 +11606,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "tinypool@1.1.1": {
-      "decisionId": "D-082",
-      "evidenceSha256": "55788c626c094d0cf13a90d90715576b4de09eda5f43fe620eabca46225da843",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "tinypool@2.1.2": {
+      "decisionId": "D-077",
+      "evidenceSha256": "358df42c303ff9988245b96a63798b27785c09772a9a7dc6f0b2781a5c75e1ae",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -11940,10 +11918,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "update-browserslist-db@1.2.3": {
-      "decisionId": "D-082",
-      "evidenceSha256": "1f4aed0e4dac1541711b546bca4e14e18f1c2a70fa94a15b5a0c844fe124a9c1",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "update-browserslist-db@1.4.0": {
+      "decisionId": "D-077",
+      "evidenceSha256": "6afc9f9a65b6ebe882395099f2972706bafb0d8ba12b30a4e486b62bbf1c7e7c",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -12120,10 +12098,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "webpack-dev-middleware@7.4.5": {
-      "decisionId": "D-082",
-      "evidenceSha256": "8963f62df816b68c01fb24f9a2345cb3b1e5480277c8381ff3bf4401edc9f11a",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "webpack-dev-middleware@7.4.6": {
+      "decisionId": "D-077",
+      "evidenceSha256": "262d974ac05636bb3e5c69bab27af786980a7d5902d56b1dc400c43bcc0af20f",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
@@ -12190,10 +12168,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "websocket-driver@0.7.5": {
-      "decisionId": "D-082",
-      "evidenceSha256": "3e8ba5bb6d9a7bd1df29f002693324e4c838c513a17114277a5690823cf0cb63",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license Apache-2.0 is accepted only for this identity, source and integrity.",
+    "websocket-driver@0.8.3": {
+      "decisionId": "D-077",
+      "evidenceSha256": "deae593afe9d7a735203e2811715ab12bf5fee1691aa334a69ba23dfc8e36206",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license Apache-2.0 is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
         "Retain applicable Apache NOTICE attribution and state material modifications where required."
@@ -12201,10 +12179,10 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "websocket-extensions@0.1.4": {
-      "decisionId": "D-082",
-      "evidenceSha256": "985de13af9a891fe2128b7c7649a0f475ec1324810e93cbf395ddb46b7f2b882",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license Apache-2.0 is accepted only for this identity, source and integrity.",
+    "websocket-extensions@0.3.0": {
+      "decisionId": "D-077",
+      "evidenceSha256": "93ec76dc288e834cb59156705e62dfcbfd82bd21e45623ae26dc53981f955c7a",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license Apache-2.0 is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence.",
         "Retain applicable Apache NOTICE attribution and state material modifications where required."
@@ -12262,20 +12240,20 @@
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "ws@7.5.13": {
-      "decisionId": "D-082",
-      "evidenceSha256": "a5e07d472fa2e5cb433df2bcad6bb96eb516ce8ed075a6fe1bb667e3403bd78e",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "ws@7.5.14": {
+      "decisionId": "D-077",
+      "evidenceSha256": "7b07af17155ef313ef52be0f70fbbd40c12a10eec728a78391e5da53dff4db94",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],
       "purpose": "Transitive dependency required by the approved Docusaurus static-site build and development toolchain.",
       "scriptDisposition": "absent"
     },
-    "ws@8.21.1": {
-      "decisionId": "D-082",
-      "evidenceSha256": "d001ea8acf7d2514e75f5f14d760373d3bddd21761e4fbf1bf87ce6358116bd0",
-      "licenseClarification": "Exact tarball legal files and package metadata were reviewed; declared license MIT is accepted only for this identity, source and integrity.",
+    "ws@8.23.1": {
+      "decisionId": "D-077",
+      "evidenceSha256": "74955c7b40c8f1e5f7436368febf4c6c74cd95debebfd737f910d74138e2b88a",
+      "licenseClarification": "Exact tarball legal files and metadata were reviewed; declared license MIT is specific to this identity, source and integrity.",
       "obligations": [
         "Retain all applicable copyright, license, attribution and NOTICE terms represented by the reviewed package evidence."
       ],

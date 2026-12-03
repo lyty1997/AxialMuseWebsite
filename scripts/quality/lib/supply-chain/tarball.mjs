@@ -2,6 +2,13 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { TextDecoder } from "node:util";
 import { fail } from "./errors.mjs";
+import {
+  D185_ADDITIONAL_SECTION_IDENTITIES,
+  D185_ADDITIONAL_SECTION_LIMITATIONS,
+  D185_MIT_GAP_IDENTITIES,
+  D185_MIT_GAP_LIMITATIONS,
+  D185_MIT_GAP_RISK,
+} from "./license-evidence.mjs";
 import { exactPackageIdentity } from "./lockfile.mjs";
 import { assertNoDuplicateJsonKeys } from "./strict-json.mjs";
 
@@ -585,8 +592,8 @@ function parseTarArchive(tar, expectedName, expectedVersion, licenseEvidenceReco
   const licenses = [];
   const notices = [];
   let supplementalSource = null;
-  const supplementalTarballPath = licenseEvidenceRecord?.evidenceType
-      === "tarball-reviewed-section"
+  const supplementalTarballPath = ["tarball-reviewed-section", "tarball-additional-section"]
+    .includes(licenseEvidenceRecord?.evidenceType)
     ? licenseEvidenceRecord.source.path
     : null;
   let packageJson = null;
@@ -866,7 +873,7 @@ function materializeSupplementalLicense(record, archive) {
       bytes.fill(0);
     }
   }
-  if (record.evidenceType !== "tarball-reviewed-section") {
+  if (!["tarball-reviewed-section", "tarball-additional-section"].includes(record.evidenceType)) {
     fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_SCHEMA", "补充法律证据类型不受支持。");
   }
   const source = archive.supplementalSource;
@@ -908,6 +915,44 @@ export function inspectPackageTarball(tarball, lockedPackage, licenseEvidenceRec
     fail("SUPPLY_CHAIN_TARBALL_LIMIT", "压缩 tarball 超过审查上限。" );
   }
   const expected = validateLockedPackage(lockedPackage);
+  const evidenceType = licenseEvidenceRecord?.evidenceType;
+  const d185Additional = evidenceType === "tarball-additional-section";
+  const d185Gap = evidenceType === "mit-text-gap";
+  if (d185Additional || d185Gap) {
+    const allowed = d185Additional ? D185_ADDITIONAL_SECTION_IDENTITIES : D185_MIT_GAP_IDENTITIES;
+    const source = licenseEvidenceRecord.source;
+    const validSource = isPlainObject(source) && (d185Additional
+      ? (
+        Object.keys(source).sort().join("\n")
+          === ["endByte", "fileRawSha256", "path", "sectionRawSha256", "startByte", "text"].sort().join("\n")
+        && source.path === "package/README.md"
+        && /^[0-9a-f]{64}$/u.test(source.fileRawSha256 ?? "")
+        && /^[0-9a-f]{64}$/u.test(source.sectionRawSha256 ?? "")
+        && Number.isSafeInteger(source.startByte)
+        && Number.isSafeInteger(source.endByte)
+        && source.startByte >= 0
+        && source.endByte > source.startByte
+        && source.endByte - source.startByte <= TARBALL_LIMITS.legalFileBytes
+        && typeof source.text === "string"
+        && Buffer.byteLength(source.text, "utf8") === source.endByte - source.startByte
+      )
+      : Object.keys(source).join("\n") === "risk" && source.risk === D185_MIT_GAP_RISK);
+    if (
+      licenseEvidenceRecord.decisionId !== "D-185"
+      || !allowed.includes(expected.identity)
+      || licenseEvidenceRecord.licenseDeclared !== "Apache-2.0 AND MIT"
+      || licenseEvidenceRecord.licenseConcluded !== "Apache-2.0 AND MIT"
+      || typeof lockedPackage.resolved !== "string"
+      || lockedPackage.resolved === ""
+      || licenseEvidenceRecord.resolved !== lockedPackage.resolved
+      || licenseEvidenceRecord.integrity !== expected.integrity
+      || !validSource
+      || licenseEvidenceRecord.limitations
+        !== (d185Additional ? D185_ADDITIONAL_SECTION_LIMITATIONS : D185_MIT_GAP_LIMITATIONS)
+    ) {
+      fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT", "D-185 精确包身份或证据绑定不匹配。");
+    }
+  }
   const actualDigest = createHash("sha512").update(tarball).digest();
   if (!actualDigest.equals(expected.expectedDigest)) {
     fail("SUPPLY_CHAIN_TARBALL_INTEGRITY", "tarball SHA-512 与 lock integrity 不一致。" );
@@ -936,7 +981,7 @@ export function inspectPackageTarball(tarball, lockedPackage, licenseEvidenceRec
     licenseEvidenceRecord,
   );
   const metadata = parsePackageJson(archive.packageJson, expected.name, expected.version);
-  if (licenseEvidenceRecord !== null && archive.licenses.length !== 0) {
+  if (licenseEvidenceRecord !== null && !d185Additional && !d185Gap && archive.licenses.length !== 0) {
     fail(
       "SUPPLY_CHAIN_LICENSE_EVIDENCE_REDUNDANT",
       "补充法律证据只能绑定没有受控 tarball LICENSE 的精确发布。",
@@ -951,14 +996,25 @@ export function inspectPackageTarball(tarball, lockedPackage, licenseEvidenceRec
   ) {
     fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT", "补充法律证据与 tarball 身份或声明不一致。");
   }
+  if ((d185Additional || d185Gap) && !archive.licenses.some(({ path }) => path === "package/LICENSE")) {
+    fail("SUPPLY_CHAIN_TARBALL_LICENSE", "D-185 包缺少独立 package/LICENSE。" );
+  }
+  if (d185Additional && (
+    archive.licenses.length + archive.notices.length + 1 > TARBALL_LIMITS.legalFiles
+    || [...archive.licenses, ...archive.notices].reduce((total, file) => total + file.bytes.length, 0)
+      + Buffer.byteLength(licenseEvidenceRecord.source.text, "utf8") > TARBALL_LIMITS.legalTotalBytes
+  )) {
+    fail("SUPPLY_CHAIN_TARBALL_LIMIT", "D-185 包的完整法律证据超过文件数或总字节上限。" );
+  }
   if (archive.licenses.length === 0 && licenseEvidenceRecord === null) {
     fail("SUPPLY_CHAIN_TARBALL_LICENSE", "tarball 缺少受控 LICENSE/LICENCE/COPYING 证据。" );
   }
-  const licenseFiles = (
-    archive.licenses.length === 0
+  const licenseFiles = [
+    ...(archive.licenses.length === 0
       ? materializeSupplementalLicense(licenseEvidenceRecord, archive)
-      : archive.licenses.map(validateLegalText)
-  ).sort((left, right) => compareBytes(left.path, right.path));
+      : archive.licenses.map(validateLegalText)),
+    ...(d185Additional ? materializeSupplementalLicense(licenseEvidenceRecord, archive) : []),
+  ].sort((left, right) => compareBytes(left.path, right.path));
   const noticeFiles = archive.notices.map(validateLegalText).sort((left, right) => compareBytes(left.path, right.path));
 
   const effectiveInstallScripts = {};

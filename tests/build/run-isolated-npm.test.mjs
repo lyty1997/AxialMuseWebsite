@@ -33,6 +33,7 @@ import { QUALITY_COMMANDS } from "../../scripts/quality/run-quality.mjs";
 import {
   PROJECT_NPM_CONFIG,
   ROOT_DEPENDENCY_OVERRIDES,
+  UPDATE_LOCK_ALLOWLIST,
 } from "../../scripts/quality/lib/supply-chain/contracts.mjs";
 import {
   parseProjectNpmrc,
@@ -558,6 +559,41 @@ function validLockfile(manifest) {
   };
 }
 
+function validUpdateLockfile(manifest) {
+  const integrity = `sha512-${Buffer.alloc(64, 1).toString("base64")}`;
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    lockfileVersion: 3,
+    packages: {
+      "": { name: manifest.name, version: manifest.version, dependencies: manifest.dependencies },
+      "node_modules/express": {
+        version: "4.22.2", resolved: "https://registry.npmjs.org/express/-/express-4.22.2.tgz",
+        integrity, dependencies: { qs: "~6.15.1", "source-map-js": "^1.2.0" },
+      },
+      "node_modules/qs": {
+        version: "6.15.1", resolved: "https://registry.npmjs.org/qs/-/qs-6.15.1.tgz", integrity,
+      },
+      "node_modules/source-map-js": {
+        version: "1.2.1", resolved: "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz", integrity,
+      },
+    },
+  };
+}
+
+function addExactOverridesToFixture(lockfile, parentPath, integrity) {
+  const dependencies = lockfile.packages[parentPath].dependencies;
+  for (const [name, version] of Object.entries(ROOT_DEPENDENCY_OVERRIDES)) {
+    dependencies[name] ??= "^0.1.0";
+    const tarballName = name.split("/").at(-1);
+    lockfile.packages[`node_modules/${name}`] = {
+      version,
+      resolved: `https://registry.npmjs.org/${name}/-/${tarballName}-${version}.tgz`,
+      integrity,
+    };
+  }
+}
+
 const AUDIT_SEVERITIES = Object.freeze(["info", "low", "moderate", "high", "critical"]);
 
 function auditVulnerability(name, severity) {
@@ -704,6 +740,7 @@ test("E-010 npm isolation contract", async (t) => {
       ["--test", "tests/build/supply-chain-audit-report.test.mjs"],
       ["--test", "tests/build/supply-chain-audit.test.mjs"],
       ["--test", "tests/build/supply-chain-candidate-review.test.mjs"],
+      ["--test", "tests/build/supply-chain-d185-admission.test.mjs"],
       ["--test", "tests/build/supply-chain-download.test.mjs"],
       ["--test", "tests/build/supply-chain-dual-endpoint-ci.test.mjs"],
       ["--test", "tests/build/supply-chain-final-admission.test.mjs"],
@@ -1207,18 +1244,9 @@ test("E-010 npm isolation contract", async (t) => {
             uuid: "^9.0.0",
           },
         },
-        "node_modules/serialize-javascript": {
-          version: ROOT_DEPENDENCY_OVERRIDES["serialize-javascript"],
-          resolved: "https://registry.npmjs.org/serialize-javascript/-/serialize-javascript-7.0.5.tgz",
-          integrity,
-        },
-        "node_modules/uuid": {
-          version: ROOT_DEPENDENCY_OVERRIDES.uuid,
-          resolved: "https://registry.npmjs.org/uuid/-/uuid-11.1.1.tgz",
-          integrity,
-        },
       },
     };
+    addExactOverridesToFixture(overriddenLock, "node_modules/dependency-parent", integrity);
     assert.equal(
       validateLockfileObject(overriddenLock, overriddenManifest).lockfileVersion,
       3,
@@ -1414,7 +1442,7 @@ test("E-010 npm isolation contract", async (t) => {
     }
   });
 
-  await t.test("maps all five profiles to closed command lines", () => {
+  await t.test("maps all six profiles to closed command lines", () => {
     const manifest = baseManifest();
     const cases = [
       ["resolve-lock", null, ["install", "--package-lock-only", "--ignore-scripts", "--audit=false", "--fund=false", "--allow-git=none", "--allow-file=none", "--allow-directory=none", "--allow-remote=none"]],
@@ -1437,6 +1465,39 @@ test("E-010 npm isolation contract", async (t) => {
     expectCode(
       () => buildProfileArguments({ profile: "resolve-lock", runtimeRole: "minimum", manifest }),
       "NPM_PROFILE_PRIMARY_ONLY",
+    );
+    assert.equal(UPDATE_LOCK_ALLOWLIST.length, 30);
+    const auditTargets = parseProfileArguments(["update-lock", "ws", "websocket-driver", "terser"]);
+    assert.deepEqual(auditTargets.updateTargets, ["terser", "websocket-driver", "ws"]);
+    const update = parseProfileArguments(["update-lock", "qs", "express"]);
+    assert.deepEqual(update.updateTargets, ["express", "qs"]);
+    assert.deepEqual(buildProfileArguments({ ...update, runtimeRole: "primary", manifest }), [
+      "update", "express", "qs", "--package-lock-only", "--save=false", "--ignore-scripts",
+      "--audit=false", "--fund=false", "--allow-git=none", "--allow-file=none",
+      "--allow-directory=none", "--allow-remote=none",
+    ]);
+    for (const targets of [
+      [], ["qs", "qs"], ["qs@6.16.1"], ["--registry=https://example.test"],
+      ["../qs"], ["https://example.test/qs.tgz"], ["--"], ["qs*"], [" qs"],
+      ["example-package"], [...UPDATE_LOCK_ALLOWLIST, "qs"],
+    ]) {
+      expectCode(() => parseProfileArguments(["update-lock", ...targets]), "NPM_UPDATE_TARGETS");
+      expectCode(
+        () => buildProfileArguments({ profile: "update-lock", updateTargets: targets, runtimeRole: "primary", manifest }),
+        "NPM_UPDATE_TARGETS",
+      );
+    }
+    expectCode(
+      () => buildProfileArguments({ profile: "update-lock", updateTargets: ["qs"], runtimeRole: "minimum", manifest }),
+      "NPM_PROFILE_PRIMARY_ONLY",
+    );
+    expectCode(
+      () => buildProfileArguments({ profile: "ci", updateTargets: ["qs"], runtimeRole: "primary", manifest }),
+      "NPM_UPDATE_TARGETS",
+    );
+    expectCode(
+      () => buildProfileArguments({ profile: "update-lock", scriptName: "quality", updateTargets: ["qs"], runtimeRole: "primary", manifest }),
+      "NPM_PROFILE_ARGUMENTS",
     );
     expectCode(
       () => buildProfileArguments({ profile: "run-script", scriptName: "publish", runtimeRole: "primary", manifest: { scripts: { publish: "node publish.mjs" } } }),
@@ -3452,6 +3513,178 @@ test("E-010 npm isolation contract", async (t) => {
       assert.deepEqual(readCalls(fixture), []);
     } finally {
       destroyFixture(fixture);
+    }
+  });
+
+  await t.test("updates selected transitive packages through a private lockfile staging transaction", () => {
+    const manifest = baseManifest();
+    manifest.dependencies = { express: "^4.22.2" };
+    const oldLock = validUpdateLockfile(manifest);
+    const candidateLock = structuredClone(oldLock);
+    candidateLock.packages["node_modules/express"].version = "4.22.3";
+    candidateLock.packages["node_modules/express"].resolved = "https://registry.npmjs.org/express/-/express-4.22.3.tgz";
+    candidateLock.packages["node_modules/express"].dependencies.qs = "~6.16.0";
+    candidateLock.packages["node_modules/qs"].version = "6.16.1";
+    candidateLock.packages["node_modules/qs"].resolved = "https://registry.npmjs.org/qs/-/qs-6.16.1.tgz";
+    // npm 可能联动其他节点；事务只承诺精确校验候选，而不是伪称其他节点不变。
+    candidateLock.packages["node_modules/source-map-js"].version = "1.2.2";
+    candidateLock.packages["node_modules/source-map-js"].resolved = "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz";
+    const fixture = createFixture({ manifest, behavior: { writeCandidateLock: candidateLock } });
+    const oldText = `${JSON.stringify(oldLock, null, 2)}\n`;
+    const candidateText = `${JSON.stringify(candidateLock, null, 2)}\n`;
+    try {
+      writeFileSync(join(fixture.root, "package-lock.json"), oldText, "utf8");
+      const manifestBefore = readFileSync(join(fixture.root, "package.json"), "utf8");
+      const result = runFixture(fixture, { profile: "update-lock", updateTargets: ["qs"] });
+      assert.equal(result.profile, "update-lock");
+      assert.equal(readFileSync(join(fixture.root, "package-lock.json"), "utf8"), candidateText);
+      assert.equal(readFileSync(join(fixture.root, "package.json"), "utf8"), manifestBefore);
+      const calls = readCalls(fixture);
+      assert.equal(calls.length, 2);
+      assert.notEqual(calls[1].cwd, fixture.root);
+      assert.equal(calls[1].lockBefore, oldText);
+      assert.deepEqual(calls[1].args, [
+        "update", "qs", "--package-lock-only", "--save=false", "--ignore-scripts",
+        "--audit=false", "--fund=false", "--allow-git=none", "--allow-file=none",
+        "--allow-directory=none", "--allow-remote=none",
+      ]);
+    } finally {
+      destroyFixture(fixture);
+    }
+  });
+
+  await t.test("rejects unsafe update selections before any npm process", () => {
+    const manifest = baseManifest();
+    manifest.dependencies = { express: "^4.22.2" };
+    const oldLock = validUpdateLockfile(manifest);
+    for (const targets of [[], ["qs", "qs"], ["--audit=false"], ["qs@1.0.0"], ["unknown"], null]) {
+      const fixture = createFixture({ manifest });
+      try {
+        writeJson(join(fixture.root, "package-lock.json"), oldLock);
+        expectCode(() => runFixture(fixture, { profile: "update-lock", updateTargets: targets }), "NPM_UPDATE_TARGETS");
+        assert.deepEqual(readCalls(fixture), []);
+      } finally {
+        destroyFixture(fixture);
+      }
+    }
+    const missing = createFixture({ manifest });
+    try {
+      expectCode(() => runFixture(missing, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_LOCK_FILE");
+      assert.deepEqual(readCalls(missing), []);
+      writeJson(join(missing.root, "package-lock.json"), oldLock);
+      expectCode(() => runFixture(missing, { profile: "update-lock", updateTargets: ["tinypool"] }), "NPM_UPDATE_TARGET_MISSING");
+      assert.deepEqual(readCalls(missing), []);
+    } finally {
+      destroyFixture(missing);
+    }
+    const aliased = createFixture({ manifest });
+    try {
+      const aliasLock = structuredClone(oldLock);
+      aliasLock.packages["node_modules/express"].dependencies.qs = "npm:postcss@8.5.1";
+      aliasLock.packages["node_modules/qs"] = {
+        name: "postcss", version: "8.5.1", resolved: "https://registry.npmjs.org/postcss/-/postcss-8.5.1.tgz",
+        integrity: oldLock.packages["node_modules/qs"].integrity,
+      };
+      writeJson(join(aliased.root, "package-lock.json"), aliasLock);
+      for (const target of ["qs", "postcss"]) {
+        expectCode(() => runFixture(aliased, { profile: "update-lock", updateTargets: [target] }), "NPM_UPDATE_ALIAS");
+      }
+      assert.deepEqual(readCalls(aliased), []);
+    } finally {
+      destroyFixture(aliased);
+    }
+  });
+
+  await t.test("shares resolve lock and rejects invalid update candidates and changed inputs", () => {
+    const manifest = baseManifest();
+    manifest.dependencies = { express: "^4.22.2" };
+    const oldLock = validUpdateLockfile(manifest);
+    const oldText = `${JSON.stringify(oldLock, null, 2)}\n`;
+    const locked = createFixture({ manifest });
+    try {
+      writeFileSync(join(locked.root, "package-lock.json"), oldText, "utf8");
+      writeFileSync(join(locked.root, ".e010-resolve-lock"), "synthetic-holder\n", "utf8");
+      expectCode(() => runFixture(locked, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_RESOLVE_CONCURRENT");
+      assert.deepEqual(readCalls(locked), []);
+      assert.equal(readFileSync(join(locked.root, "package-lock.json"), "utf8"), oldText);
+    } finally {
+      destroyFixture(locked);
+    }
+    const invalidCandidate = structuredClone(oldLock);
+    invalidCandidate.packages["node_modules/qs"].resolved = "https://registry.example.test/qs.tgz";
+    const invalid = createFixture({ manifest, behavior: { writeCandidateLock: invalidCandidate } });
+    try {
+      writeFileSync(join(invalid.root, "package-lock.json"), oldText, "utf8");
+      expectCode(() => runFixture(invalid, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_LOCK_REGISTRY");
+      assert.equal(readFileSync(join(invalid.root, "package-lock.json"), "utf8"), oldText);
+    } finally {
+      destroyFixture(invalid);
+    }
+    const drift = createFixture({ manifest, behavior: { mutateManifest: true } });
+    try {
+      writeFileSync(join(drift.root, "package-lock.json"), oldText, "utf8");
+      expectCode(() => runFixture(drift, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_INPUT_DRIFT");
+      assert.equal(readFileSync(join(drift.root, "package-lock.json"), "utf8"), oldText);
+    } finally {
+      destroyFixture(drift);
+    }
+    const concurrent = createFixture({ manifest, behavior: { writeCandidateLock: oldLock } });
+    try {
+      const lockPath = join(concurrent.root, "package-lock.json");
+      const concurrentText = "external lock replacement\n";
+      writeFileSync(lockPath, oldText, "utf8");
+      updateBehavior(concurrent, { rootLockMutation: { path: lockPath, text: concurrentText } });
+      expectCode(() => runFixture(concurrent, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_INPUT_DRIFT");
+      assert.equal(readFileSync(lockPath, "utf8"), concurrentText);
+    } finally {
+      destroyFixture(concurrent);
+    }
+    const failed = createFixture({ manifest, behavior: { workloadExitCode: 1 } });
+    try {
+      writeFileSync(join(failed.root, "package-lock.json"), oldText, "utf8");
+      expectCode(() => runFixture(failed, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_WORKLOAD_FAILED");
+      assert.equal(readFileSync(join(failed.root, "package-lock.json"), "utf8"), oldText);
+    } finally {
+      destroyFixture(failed);
+    }
+  });
+
+  await t.test("allows previous override drift only until the update candidate is validated", () => {
+    const manifest = baseManifest();
+    manifest.dependencies = { express: "^4.22.2" };
+    manifest.overrides = structuredClone(ROOT_DEPENDENCY_OVERRIDES);
+    const oldLock = validUpdateLockfile(manifest);
+    const integrity = oldLock.packages["node_modules/qs"].integrity;
+    const oldVersion = "7.0.4";
+    addExactOverridesToFixture(oldLock, "node_modules/express", integrity);
+    oldLock.packages["node_modules/express"].dependencies["serialize-javascript"] = "^7.0.0";
+    oldLock.packages["node_modules/express"].dependencies.uuid = "^11.0.0";
+    oldLock.packages["node_modules/serialize-javascript"] = {
+      version: oldVersion,
+      resolved: `https://registry.npmjs.org/serialize-javascript/-/serialize-javascript-${oldVersion}.tgz`,
+      integrity,
+    };
+    const oldText = `${JSON.stringify(oldLock, null, 2)}\n`;
+    const candidate = structuredClone(oldLock);
+    const targetVersion = ROOT_DEPENDENCY_OVERRIDES["serialize-javascript"];
+    candidate.packages["node_modules/serialize-javascript"].version = targetVersion;
+    candidate.packages["node_modules/serialize-javascript"].resolved =
+      `https://registry.npmjs.org/serialize-javascript/-/serialize-javascript-${targetVersion}.tgz`;
+    const unclosed = createFixture({ manifest, behavior: { writeCandidateLock: oldLock } });
+    try {
+      writeFileSync(join(unclosed.root, "package-lock.json"), oldText, "utf8");
+      expectCode(() => runFixture(unclosed, { profile: "update-lock", updateTargets: ["qs"] }), "NPM_LOCK_OVERRIDE_DRIFT");
+      assert.equal(readFileSync(join(unclosed.root, "package-lock.json"), "utf8"), oldText);
+    } finally {
+      destroyFixture(unclosed);
+    }
+    const closed = createFixture({ manifest, behavior: { writeCandidateLock: candidate } });
+    try {
+      writeFileSync(join(closed.root, "package-lock.json"), oldText, "utf8");
+      runFixture(closed, { profile: "update-lock", updateTargets: ["qs"] });
+      assert.deepEqual(JSON.parse(readFileSync(join(closed.root, "package-lock.json"), "utf8")), candidate);
+    } finally {
+      destroyFixture(closed);
     }
   });
 

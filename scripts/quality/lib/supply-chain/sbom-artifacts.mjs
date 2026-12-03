@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   closeSync,
   constants,
@@ -318,6 +319,21 @@ function noticeSnapshotsEqual(left, right) {
   return left.equals(right);
 }
 
+function validatePreviousArtifacts({ previousSnapshot, previousNotice, npmVersion, reviewedEvidence }) {
+  if (reviewedEvidence && ((previousSnapshot === null) !== (previousNotice === null))) {
+    fail("SPDX_EVIDENCE_INVALID", "正式供应链旧制品必须同时包含 SPDX 两文件与 THIRD_PARTY_NOTICES。");
+  }
+  const previous = previousSnapshot === null ? null : validateCanonicalSpdxArtifacts({
+    sbomBytes: previousSnapshot.sbomBytes,
+    evidenceBytes: previousSnapshot.evidenceBytes,
+    npmVersion,
+  });
+  if (previousNotice !== null) {
+    validateSpdxNoticesSelfClosure({ bytes: previousNotice, document: previous.document });
+  }
+  return previous;
+}
+
 function capturePathIdentity(path, kind, code = "SPDX_ARTIFACT_PUBLISH_UNCERTAIN") {
   let stat;
   try {
@@ -383,7 +399,7 @@ function holdArtifactFiles(ownership, path) {
       });
     }
   } catch (error) {
-    for (const file of files) releasePublishedPath(file.ownership);
+    cleanupPreflight(files.map((file) => () => releasePublishedPath(file.ownership)), error);
     throw error;
   }
   attachArtifactFiles(ownership, files);
@@ -429,19 +445,44 @@ function holdPublishedSnapshot(path, kind, code) {
     assertOwnedPublishedPath({ identity: ownership.identity, kind, path, snapshot });
     return { ownership, snapshot };
   } catch (error) {
-    releasePublishedPath(ownership);
+    cleanupPreflight([() => releasePublishedPath(ownership)], error);
     throw error;
   }
 }
 
 function releasePublishedPath(ownership) {
+  const errors = [];
   if (Array.isArray(ownership?.artifactFiles)) {
-    for (const file of ownership.artifactFiles) releasePublishedPath(file.ownership);
+    for (const file of ownership.artifactFiles) {
+      try { releasePublishedPath(file.ownership); } catch (error) { errors.push(error); }
+    }
     ownership.artifactFiles = null;
   }
-  if (ownership?.descriptor === undefined || ownership.descriptor === null) return;
-  closeSync(ownership.descriptor);
-  ownership.descriptor = null;
+  if (ownership?.descriptor !== undefined && ownership.descriptor !== null) {
+    try { closeSync(ownership.descriptor); } catch (error) { errors.push(error); }
+    ownership.descriptor = null;
+  }
+  if (errors.length > 0) throw new AggregateError(errors, "旧制品句柄清理失败。");
+}
+
+function cleanupPreflight(actions, pendingError) {
+  let failed = false;
+  for (const action of actions) {
+    try { action(); } catch { failed = true; }
+  }
+  if (!failed) return;
+  if (pendingError !== null) {
+    const proposed = pendingError.preflightFirstFailureCode
+      ?? (pendingError instanceof NpmIsolationError ? pendingError.code : null);
+    const first = typeof proposed === "string" && /^[A-Z][A-Z0-9_]{1,127}$/u.test(proposed)
+      ? proposed : "SPDX_PREFLIGHT_INTERNAL";
+    const error = new NpmIsolationError(
+      "SPDX_PREFLIGHT_CLEANUP_AFTER_FAILURE", `${first} 后旧制品预检清理失败。`,
+    );
+    error.preflightFirstFailureCode = first;
+    throw error;
+  }
+  fail("SPDX_PREFLIGHT_CLEANUP", "旧制品预检清理失败。");
 }
 
 function pathIdentitiesEqual(left, right) {
@@ -1112,22 +1153,40 @@ function publishSpdxArtifactsUnlocked({
 }
 
 export function publishSpdxArtifacts(options) {
-  const {artifactDirectory, noticePath, noticeBytes, expectedPreviousNotice, afterDurableStep = () => {}} = options;
+  const {artifactDirectory, noticePath, noticeBytes, expectedPreviousNotice, afterDurableStep = () => {},
+    expectedPreviousPreflight, preflightNpmVersion} = options;
   const count = [noticePath, noticeBytes, expectedPreviousNotice].filter((value) => value !== undefined).length;
   if (count !== 0 && count !== 3) {
     fail("SPDX_ARTIFACT_NOTICE_ARGUMENTS", "noticePath、noticeBytes 与 expectedPreviousNotice 必须同时提供。");
   }
   assertDirectory(dirname(artifactDirectory), "SPDX_ARTIFACT_PARENT");
   const publicationLock = acquireGenerationLock(dirname(artifactDirectory), `${artifactDirectory}.publication`);
+  let pendingError = null;
   try {
     if (count === 3) {
       recoverPublication({artifactDirectory, noticePath, step: afterDurableStep});
     } else if (pathExists(publicationJournalPath(artifactDirectory), "SPDX_ARTIFACT_PUBLISH_UNCERTAIN")) {
       fail("SPDX_ARTIFACT_PUBLISH_UNCERTAIN", "两件套入口不能绕过未恢复的三件套事务。");
     }
+    if (expectedPreviousPreflight !== undefined) {
+      if (count !== 3 || typeof expectedPreviousPreflight !== "string" || typeof preflightNpmVersion !== "string") {
+        fail("SPDX_ARTIFACT_PUBLISH_UNCERTAIN", "旧制品预检绑定不完整。");
+      }
+      const actual = capturePreviousUnderPublicationLock({ artifactDirectory, noticePath, npmVersion: preflightNpmVersion });
+      if (actual !== expectedPreviousPreflight) {
+        fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "旧制品在发布前发生变化。");
+      }
+    }
     return publishSpdxArtifactsUnlocked(options);
+  } catch (error) {
+    pendingError = error;
+    throw error;
   } finally {
-    releaseGenerationLock(publicationLock);
+    if (expectedPreviousPreflight === undefined) {
+      releaseGenerationLock(publicationLock);
+    } else {
+      cleanupPreflight([() => releaseGenerationLock(publicationLock)], pendingError);
+    }
   }
 }
 
@@ -1164,6 +1223,124 @@ export function recoverSupplyChainArtifacts({root, artifactDirectory = resolve(r
   }
 }
 
+// 调用方必须持有 publication lock；不得从调用者参数推断锁状态。
+function capturePreviousUnderPublicationLock({
+  npmVersion,
+  artifactDirectory,
+  noticePath,
+}) {
+  let artifact;
+  let notice;
+  let pendingError = null;
+  try {
+    if (pathExists(publicationJournalPath(artifactDirectory), "SPDX_ARTIFACT_PUBLISH_UNCERTAIN")) {
+      fail("SPDX_ARTIFACT_PUBLISH_UNCERTAIN", "旧供应链制品存在未恢复事务。");
+    }
+    artifact = holdPublishedSnapshot(artifactDirectory, "artifact", "SPDX_EVIDENCE_INVALID");
+    notice = holdPublishedSnapshot(noticePath, "notice", "SPDX_EVIDENCE_INVALID");
+    const metadata = (path) => {
+      let value;
+      try {
+        value = lstatSync(path, { bigint: true });
+      } catch {
+        fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "预检期间旧制品元数据不可读。");
+      }
+      return Object.fromEntries(
+        ["dev", "ino", "mode", "nlink", "uid", "gid", "size", "mtimeNs", "ctimeNs"]
+          .map((key) => {
+            if (typeof value[key] !== "bigint") {
+              fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "无法读取旧制品精确元数据。");
+            }
+            return [key, value[key].toString()];
+          }),
+      );
+    };
+    const captureMetadata = () => ({
+      artifact: artifact.ownership === null ? null : {
+        directory: metadata(artifactDirectory),
+        files: Object.fromEntries(SPDX_ARTIFACT_FILES.map((name) => [
+          name, metadata(join(artifactDirectory, name)),
+        ])),
+      },
+      notice: notice.ownership === null ? null : metadata(noticePath),
+    });
+    const metadataBefore = captureMetadata();
+    validatePreviousArtifacts({
+      previousSnapshot: artifact.snapshot,
+      previousNotice: notice.snapshot,
+      npmVersion,
+      reviewedEvidence: true,
+    });
+    for (const [held, path, kind] of [
+      [artifact, artifactDirectory, "artifact"],
+      [notice, noticePath, "notice"],
+    ]) {
+      if (held.ownership === null) {
+        if (pathExists(path, "SPDX_ARTIFACT_PUBLISH_UNCERTAIN")) {
+          fail("SPDX_ARTIFACT_PUBLISH_UNCERTAIN", "预检期间旧制品状态发生变化。");
+        }
+      } else {
+        assertOwnedPublishedPath({ identity: held.ownership.identity, kind, path, snapshot: held.snapshot });
+      }
+    }
+    const metadataAfter = captureMetadata();
+    if (JSON.stringify(metadataBefore) !== JSON.stringify(metadataAfter)) {
+      fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "预检期间旧制品元数据发生变化。");
+    }
+    const digest = (bytes) => bytes === null ? null : createHash("sha256").update(bytes).digest("hex");
+    return JSON.stringify({
+      artifactIdentity: artifact.ownership?.identity ?? null,
+      noticeIdentity: notice.ownership?.identity ?? null,
+      metadata: metadataAfter,
+      evidenceSha256: digest(artifact.snapshot?.evidenceBytes ?? null),
+      sbomSha256: digest(artifact.snapshot?.sbomBytes ?? null),
+      noticeSha256: digest(notice.snapshot),
+    });
+  } catch (error) {
+    pendingError = error;
+    throw error;
+  } finally {
+    cleanupPreflight([
+      () => releasePublishedPath(notice?.ownership),
+      () => releasePublishedPath(artifact?.ownership),
+    ], pendingError);
+  }
+}
+
+function preflightUnderGenerationLock({ artifactDirectory, noticePath, npmVersion }) {
+  const publicationLock = acquireGenerationLock(dirname(artifactDirectory), `${artifactDirectory}.publication`);
+  let pendingError = null;
+  try {
+    return capturePreviousUnderPublicationLock({ artifactDirectory, noticePath, npmVersion });
+  } catch (error) {
+    pendingError = error;
+    throw error;
+  } finally {
+    cleanupPreflight([() => releaseGenerationLock(publicationLock)], pendingError);
+  }
+}
+
+// 只读预检不得替代发布时的独立重读和身份检查。
+export function preflightPreviousSupplyChainArtifacts({
+  root,
+  npmVersion,
+  artifactDirectory = resolve(root, "docs/generated/supply-chain"),
+  noticePath = resolve(root, "THIRD_PARTY_NOTICES"),
+}) {
+  const parent = dirname(artifactDirectory);
+  assertDirectory(parent, "SPDX_ARTIFACT_PARENT");
+  const generationLock = acquireGenerationLock(parent, artifactDirectory);
+  let pendingError = null;
+  try {
+    return preflightUnderGenerationLock({ artifactDirectory, noticePath, npmVersion });
+  } catch (error) {
+    pendingError = error;
+    throw error;
+  } finally {
+    cleanupPreflight([() => releaseGenerationLock(generationLock)], pendingError);
+  }
+}
+
 export function generateSupplyChainArtifacts({
   root,
   createdAt = null,
@@ -1178,11 +1355,18 @@ export function generateSupplyChainArtifacts({
   runIsolated = runIsolatedNpm,
   afterActivate = null,
   syncGenerationLockDirectory = fsyncDirectory,
+  expectedPreviousPreflight,
 }) {
   const canonicalRoot = resolve(root);
   const reviewedEvidence = tarballInspections !== null;
   if (reviewedEvidence && !Array.isArray(tarballInspections)) {
     fail("SPDX_TARBALL_INSPECTIONS", "正式供应链生成必须提供 tarball inspections array。" );
+  }
+  if (reviewedEvidence && typeof expectedPreviousPreflight !== "string") {
+    fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "正式生成缺少旧制品预检绑定。");
+  }
+  if (!reviewedEvidence && expectedPreviousPreflight !== undefined) {
+    fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "非正式生成不接受旧制品预检绑定。");
   }
   if (!reviewedEvidence && licenseEvidence !== null) {
     fail("SPDX_LICENSE_EVIDENCE_INPUT", "非正式 SPDX 生成不接受补充许可证证据。" );
@@ -1210,6 +1394,11 @@ export function generateSupplyChainArtifacts({
   let pendingError;
   try {
     recoverSpdxPublication({artifactDirectory, noticePath});
+    if (reviewedEvidence && preflightUnderGenerationLock({
+      artifactDirectory, noticePath, npmVersion: preflightNpm.npmVersion,
+    }) !== expectedPreviousPreflight) {
+      fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "正式生成接手前旧制品发生变化。");
+    }
     readAndValidateLockfile(canonicalRoot, readAndValidateManifest(canonicalRoot));
     if (reviewedEvidence) {
       readAndValidateDependencyPolicy(canonicalRoot);
@@ -1308,28 +1497,9 @@ export function generateSupplyChainArtifacts({
 
     const previousSnapshot = readArtifactSnapshot(artifactDirectory);
     const previousNotice = reviewedEvidence ? readNoticeSnapshot(noticePath) : null;
-    if (
-      reviewedEvidence
-      && ((previousSnapshot === null) !== (previousNotice === null))
-    ) {
-      fail(
-        "SPDX_EVIDENCE_INVALID",
-        "正式供应链旧制品必须同时包含 SPDX 两文件与 THIRD_PARTY_NOTICES。",
-      );
-    }
-    const previous = previousSnapshot
-      ? validateCanonicalSpdxArtifacts({
-        sbomBytes: previousSnapshot.sbomBytes,
-        evidenceBytes: previousSnapshot.evidenceBytes,
-        npmVersion: npmRuntime.npmVersion,
-      })
-      : null;
-    if (previousNotice !== null) {
-      validateSpdxNoticesSelfClosure({
-        bytes: previousNotice,
-        document: previous.document,
-      });
-    }
+    const previous = validatePreviousArtifacts({
+      previousSnapshot, previousNotice, npmVersion: npmRuntime.npmVersion, reviewedEvidence,
+    });
 
     const normalized = [];
     for (let index = 0; index < 2; index += 1) {
@@ -1386,6 +1556,8 @@ export function generateSupplyChainArtifacts({
         expectedPreviousNotice: previousNotice,
         noticeBytes,
         noticePath,
+        expectedPreviousPreflight,
+        preflightNpmVersion: npmRuntime.npmVersion,
       } : {}),
       afterActivate: () => {
         if (afterActivate) afterActivate();
@@ -1422,7 +1594,12 @@ export function generateSupplyChainArtifacts({
       releaseGenerationLock(generationLock, syncGenerationLockDirectory);
     } catch (cleanupError) {
       if (pendingError instanceof NpmIsolationError) {
-        fail("SPDX_GENERATION_CLEANUP_AFTER_FAILURE", `${pendingError.code} 后生成锁清理失败。`);
+        const proposed = pendingError.preflightFirstFailureCode ?? pendingError.code;
+        const first = typeof proposed === "string" && /^[A-Z][A-Z0-9_]{1,127}$/u.test(proposed)
+          ? proposed : "SPDX_PREFLIGHT_INTERNAL";
+        const error = new NpmIsolationError("SPDX_GENERATION_CLEANUP_AFTER_FAILURE", `${first} 后生成锁清理失败。`);
+        error.preflightFirstFailureCode = first;
+        throw error;
       }
       throw cleanupError;
     }

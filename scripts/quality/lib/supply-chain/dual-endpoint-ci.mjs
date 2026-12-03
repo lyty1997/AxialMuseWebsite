@@ -21,6 +21,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { request as requestHttps } from "node:https";
+import { performance } from "node:perf_hooks";
 import {
   basename,
   dirname,
@@ -72,6 +73,8 @@ export const DUAL_ENDPOINT_CI_RECEIPT_ENVELOPE = Object.freeze({
 
 const SYSTEM_TAR = "/usr/bin/tar";
 const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_BODY_HARD_TIMEOUT_MS = 300_000;
+const ARCHIVE_BUFFER_BLOCK_BYTES = 64 * 1024;
 const MAX_INPUT_BYTES = 64 * 1024 * 1024;
 const MAX_RUNTIME_TREE_ENTRIES = 250_000;
 const MAX_RUNTIME_TREE_DEPTH = 128;
@@ -620,15 +623,24 @@ function defaultNodeRequest({ timeoutMs, url }) {
 }
 
 export async function downloadMinimumNodeArchive({
+  bodyHardTimeoutMs = DEFAULT_BODY_HARD_TIMEOUT_MS,
   calculateSha256 = sha256,
+  monotonicNow = () => performance.now(),
   request = defaultNodeRequest,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
-  if (typeof request !== "function" || typeof calculateSha256 !== "function") {
-    fail("DUAL_ENDPOINT_CI_DOWNLOAD_OPTIONS", "Node.js 制品 request 与摘要器必须是函数。");
+  if (typeof request !== "function" || typeof calculateSha256 !== "function" || typeof monotonicNow !== "function") {
+    fail("DUAL_ENDPOINT_CI_DOWNLOAD_OPTIONS", "Node.js 制品 request、摘要器与单调时钟必须是函数。");
   }
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 300_000) {
     fail("DUAL_ENDPOINT_CI_DOWNLOAD_OPTIONS", "Node.js 制品 timeout 超出受控范围。");
+  }
+  if (
+    !Number.isSafeInteger(bodyHardTimeoutMs)
+    || bodyHardTimeoutMs < timeoutMs
+    || bodyHardTimeoutMs > DEFAULT_BODY_HARD_TIMEOUT_MS
+  ) {
+    fail("DUAL_ENDPOINT_CI_DOWNLOAD_OPTIONS", "Node.js 制品正文硬超时超出受控范围。");
   }
   const url = new URL(MINIMUM_NODE_DISTRIBUTION.url);
   if (
@@ -650,6 +662,13 @@ export async function downloadMinimumNodeArchive({
     if (error instanceof NpmIsolationError) throw error;
     fail("DUAL_ENDPOINT_CI_DOWNLOAD_NETWORK", "最低 Node.js 官方制品请求失败。");
   }
+
+  let responseTerminated = false;
+  const terminate = () => {
+    if (responseTerminated) return;
+    responseTerminated = true;
+    terminateResponse(response);
+  };
 
   let declaredLength = null;
   try {
@@ -683,49 +702,117 @@ export async function downloadMinimumNodeArchive({
       }
     }
   } catch (error) {
-    terminateResponse(response);
+    terminate();
     throw error;
   }
 
   const chunks = [];
   let received = 0;
-  let bodyTimer;
+  let currentBlock;
+  let currentBlockUsed = 0;
+  let bodyIdleTimer;
+  let bodyHardTimer;
+  let bodyTimedOut = false;
+  let iterator;
+  let iteratorReturnRequested = false;
+  const returnIteratorQuietly = () => {
+    if (iteratorReturnRequested) return;
+    iteratorReturnRequested = true;
+    try {
+      if (typeof iterator?.return === "function") {
+        Promise.resolve(iterator.return()).catch(() => {});
+      }
+    } catch {
+      // 终止失败不能覆盖最先发生的稳定错误。
+    }
+  };
   try {
+    let previousTime = -Infinity;
+    const readMonotonicTime = () => {
+      const value = monotonicNow();
+      if (!Number.isFinite(value) || value < previousTime) {
+        fail("DUAL_ENDPOINT_CI_DOWNLOAD_OPTIONS", "Node.js 制品下载的单调时钟不合法。");
+      }
+      previousTime = value;
+      return value;
+    };
+    const bodyStartedAt = readMonotonicTime();
+    let lastProgressAt = bodyStartedAt;
+    let rejectTimeout;
+    const timeout = new Promise((_, rejectPromise) => {
+      rejectTimeout = rejectPromise;
+    });
+    const failBodyTimeout = () => {
+      if (bodyTimedOut) return;
+      bodyTimedOut = true;
+      terminate();
+      returnIteratorQuietly();
+      rejectTimeout(new NpmIsolationError(
+        "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT",
+        "最低 Node.js 制品响应超时。",
+      ));
+    };
+    const refreshBodyIdleTimer = () => {
+      if (bodyIdleTimer !== undefined) clearTimeout(bodyIdleTimer);
+      bodyIdleTimer = setTimeout(failBodyTimeout, timeoutMs);
+      bodyIdleTimer.unref();
+    };
     const collect = async () => {
-      for await (const chunkInput of response.body) {
+      iterator = response.body[Symbol.asyncIterator]();
+      while (true) {
+        const result = await iterator.next();
+        if (bodyTimedOut) return;
+        const now = readMonotonicTime();
+        if (now - bodyStartedAt >= bodyHardTimeoutMs || now - lastProgressAt >= timeoutMs) {
+          failBodyTimeout();
+          return;
+        }
+        if (result.done) return;
+        const chunkInput = result.value;
         if (!(Buffer.isBuffer(chunkInput) || chunkInput instanceof Uint8Array)) {
           fail("DUAL_ENDPOINT_CI_DOWNLOAD_RESPONSE", "最低 Node.js 制品响应块不是 bytes。");
         }
-        const chunk = Buffer.from(chunkInput);
-        received += chunk.length;
-        if (received > MINIMUM_NODE_DISTRIBUTION.maxBytes) {
+        const chunkLength = chunkInput.byteLength;
+        if (chunkLength === 0) {
+          fail("DUAL_ENDPOINT_CI_DOWNLOAD_RESPONSE", "最低 Node.js 制品响应包含空数据块。");
+        }
+        if (chunkLength > MINIMUM_NODE_DISTRIBUTION.maxBytes - received) {
           fail("DUAL_ENDPOINT_CI_DOWNLOAD_LIMIT", "最低 Node.js 制品响应超过 64 MiB。");
         }
-        chunks.push(chunk);
+        let offset = 0;
+        while (offset < chunkLength) {
+          if (currentBlock === undefined || currentBlockUsed === currentBlock.length) {
+            currentBlock = Buffer.alloc(ARCHIVE_BUFFER_BLOCK_BYTES);
+            currentBlockUsed = 0;
+            chunks.push(currentBlock);
+          }
+          const count = Math.min(chunkLength - offset, currentBlock.length - currentBlockUsed);
+          currentBlock.set(chunkInput.subarray(offset, offset + count), currentBlockUsed);
+          currentBlockUsed += count;
+          offset += count;
+        }
+        received += chunkLength;
+        lastProgressAt = now;
+        refreshBodyIdleTimer();
       }
     };
-    const timeout = new Promise((_, rejectPromise) => {
-      bodyTimer = setTimeout(() => {
-        terminateResponse(response);
-        rejectPromise(new NpmIsolationError(
-          "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT",
-          "最低 Node.js 制品响应超时。",
-        ));
-      }, timeoutMs);
-      bodyTimer.unref();
-    });
+    refreshBodyIdleTimer();
+    bodyHardTimer = setTimeout(failBodyTimeout, bodyHardTimeoutMs);
+    bodyHardTimer.unref();
     await Promise.race([collect(), timeout]);
   } catch (error) {
     for (const chunk of chunks) chunk.fill(0);
-    terminateResponse(response);
+    terminate();
+    returnIteratorQuietly();
     if (error instanceof NpmIsolationError) throw error;
     fail("DUAL_ENDPOINT_CI_DOWNLOAD_NETWORK", "最低 Node.js 制品响应读取失败。");
   } finally {
-    if (bodyTimer !== undefined) clearTimeout(bodyTimer);
+    if (bodyIdleTimer !== undefined) clearTimeout(bodyIdleTimer);
+    if (bodyHardTimer !== undefined) clearTimeout(bodyHardTimer);
   }
   if (received === 0 || (declaredLength !== null && received !== declaredLength)) {
     for (const chunk of chunks) chunk.fill(0);
-    terminateResponse(response);
+    terminate();
     fail("DUAL_ENDPOINT_CI_DOWNLOAD_RESPONSE", "最低 Node.js 制品响应长度不一致。");
   }
   const archive = Buffer.concat(chunks, received);

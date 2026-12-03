@@ -39,6 +39,7 @@ import {
 } from "../../scripts/quality/lib/supply-chain/spdx.mjs";
 import {
   emptyDependencyLicenseEvidence,
+  historicalDependencyLicenseEvidence,
   ownerExceptionRecord,
 } from "./supply-chain-license-evidence-fixture.mjs";
 
@@ -235,7 +236,7 @@ function createProjectFixture() {
   );
   writeCanonicalJson(
     join(root, "docs/contracts/dependency-license-evidence.json"),
-    emptyDependencyLicenseEvidence(),
+    historicalDependencyLicenseEvidence(),
   );
   writeCanonicalJson(
     join(root, "docs/contracts/dependency-admissions.json"),
@@ -286,6 +287,39 @@ test("D-077 static supply-chain policy contract", async (suite) => {
       assert.equal(readAndValidateDependencyPolicy(root).registry.origin, "https://registry.npmjs.org/");
       assert.equal(Object.keys(readAndValidateDependencyAdmissions(root).packages).length, 2);
     });
+  });
+
+  await suite.test("license clarification 不得写入可变的图准入阶段状态", () => {
+    const id = "alpha@1.2.3";
+    // 只覆盖确定语法的状态陈述，不宣称可以识别所有自然语言表达。
+    for (const text of [
+      "Pre-admission only: exact tarball legal files were reviewed.",
+      "PRE-ADMISSION ONLY: exact tarball legal files were reviewed.",
+      "Pre admission only: exact tarball legal files were reviewed.",
+      "Pre  admission  only: exact tarball legal files were reviewed.",
+      "Exact tarball legal files were reviewed; final graph admission is pending.",
+      "Exact tarball legal files were reviewed; FINAL GRAPH ADMISSION IS PENDING.",
+      "Exact tarball legal files were reviewed; final-graph admission is pending.",
+      "Exact tarball legal files were reviewed; final  graph admission is pending.",
+      "Exact tarball legal files were reviewed; awaiting final admission.",
+      "Exact tarball legal files were reviewed; pending the final graph admission.",
+    ]) {
+      const admissions = admissionFixture();
+      admissions.packages[id].licenseClarification = text;
+      expectCode(() => validateDependencyAdmissionsObject(admissions), "SUPPLY_CHAIN_ADMISSION_STATUS_TEXT");
+    }
+
+    for (const text of [
+      "Exact tarball legal files and metadata were reviewed; MIT applies to this identity and integrity.",
+      "Pre-admission review identified a missing MIT license text; applicable terms remain.",
+      "D-185 exact MIT evidence gap (risk: missing-mit-license-text): MIT license text was not found in this exact tarball's LICENSE or README; this accepted evidence gap does not prove that MIT terms or obligations are absent.",
+      "Copyright attribution remains pending; MIT license terms still apply.",
+      "Historical final review recorded the applicable license and copyright notice.",
+    ]) {
+      const admissions = admissionFixture();
+      admissions.packages[id].licenseClarification = text;
+      assert.equal(validateDependencyAdmissionsObject(admissions).packages[id].licenseClarification, text);
+    }
   });
 
   await suite.test("rejects policy schema, value and canonical byte drift", () => {
@@ -529,6 +563,19 @@ test("D-077 static supply-chain policy contract", async (suite) => {
       assert.equal(result.lockedPackages.length, 2);
       assert.deepEqual(Object.keys(result.licenses).sort(), ["@scope/beta@2.0.0", "alpha@1.2.3"]);
     });
+  });
+
+  await suite.test("rejects clearing or altering the complete historical license evidence", () => {
+    for (const altered of [emptyDependencyLicenseEvidence(), (() => {
+      const evidence = historicalDependencyLicenseEvidence();
+      delete evidence.legalEvidence[Object.keys(evidence.legalEvidence)[0]];
+      return evidence;
+    })()]) {
+      withProjectFixture(({ root }) => {
+        writeCanonicalJson(join(root, "docs/contracts/dependency-license-evidence.json"), altered);
+        expectCode(() => checkSupplyChain({ root }), "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE");
+      });
+    }
   });
 
   await suite.test("fails on missing packages and mixed SPDX/evidence snapshots", () => {

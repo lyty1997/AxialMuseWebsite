@@ -30,7 +30,7 @@ import {
 import { EXPECTED_DEPENDENCY_POLICY } from "../../scripts/quality/lib/supply-chain/policy.mjs";
 import { renderSupplyChainReviewReport } from "../../scripts/quality/lib/supply-chain/review-report.mjs";
 import { canonicalJsonBytes } from "../../scripts/quality/lib/supply-chain/spdx.mjs";
-import { emptyDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
+import { historicalDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
 
 function clone(value) {
   return structuredClone(value);
@@ -65,7 +65,15 @@ function legalFile(path, text) {
   };
 }
 
-function lockedPackage({ hasInstallScript = false } = {}) {
+function lockedPackage({ hasInstallScript = false, activeHistorical = false } = {}) {
+  if (activeHistorical) {
+    const record = historicalDependencyLicenseEvidence().legalEvidence["boolbase@1.0.0"];
+    return {
+      hasInstallScript, identity: "boolbase@1.0.0", integrity: record.integrity,
+      name: "boolbase", paths: ["node_modules/boolbase"],
+      resolved: record.resolved, version: "1.0.0",
+    };
+  }
   return {
     hasInstallScript,
     identity: "alpha@1.0.0",
@@ -194,6 +202,7 @@ function createFixture({
   description = "Synthetic final-admission fixture.",
   lockHasInstallScript,
   scripts = {},
+  activeHistorical = false,
 } = {}) {
   const outer = mkdtempSync("/tmp/axial-muse-final-admission-test-");
   const root = join(outer, "project");
@@ -210,13 +219,13 @@ function createFixture({
   const actualHasInstallScript = ["preinstall", "install", "postinstall"]
     .some((name) => Object.hasOwn(scripts, name));
   const hasInstallScript = lockHasInstallScript ?? actualHasInstallScript;
-  const locked = lockedPackage({ hasInstallScript });
+  const locked = lockedPackage({ hasInstallScript, activeHistorical });
   const manifest = {
     name: "final-admission-fixture",
     version: "1.0.0",
     private: true,
     type: "module",
-    dependencies: { alpha: "1.0.0" },
+    dependencies: { [locked.name]: locked.version },
     engines: {
       node: `>=${process.versions.node} <${Number(process.versions.node.split(".")[0]) + 1}`,
     },
@@ -231,7 +240,7 @@ function createFixture({
         version: manifest.version,
         dependencies: clone(manifest.dependencies),
       },
-      "node_modules/alpha": {
+      [locked.paths[0]]: {
         version: locked.version,
         resolved: locked.resolved,
         integrity: locked.integrity,
@@ -248,7 +257,7 @@ function createFixture({
     canonicalJsonBytes(EXPECTED_DEPENDENCY_POLICY),
     "utf8",
   );
-  const licenseEvidence = emptyDependencyLicenseEvidence();
+  const licenseEvidence = historicalDependencyLicenseEvidence();
   writeFileSync(
     join(root, "docs", "contracts", "dependency-license-evidence.json"),
     canonicalJsonBytes(licenseEvidence),
@@ -279,8 +288,13 @@ function createFixture({
     candidateReceiptPath: join(candidateDirectory, "receipt.json"),
     finalDecisionPath: join(decisionDirectory, "final-decision.json"),
   };
+  const inspection = inspectionFor(locked, { description, scripts });
+  if (activeHistorical) {
+    inspection.licenseDeclared = "ISC";
+    inspection.licenseFiles = [];
+  }
   writeRestricted(paths.candidateReportPath, renderSupplyChainReviewReport({
-    inspections: [inspectionFor(locked, { description, scripts })],
+    inspections: [inspection],
     licenseEvidence,
     lockedPackages: [locked],
     policy: clone(EXPECTED_DEPENDENCY_POLICY),
@@ -338,6 +352,26 @@ function openFixture(fixture, checkClosure = () => closureResult(fixture)) {
 }
 
 test("D-077 final admission evidence chain", async (suite) => {
+  await suite.test("revalidates active historical evidence against the candidate report", () => {
+    const fixture = createFixture({ activeHistorical: true });
+    let opened;
+    try {
+      opened = openFixture(fixture);
+      assert.equal(opened.summary.status, "approved");
+      opened.close();
+      opened = null;
+
+      const report = JSON.parse(readFileSync(fixture.paths.candidateReportPath, "utf8"));
+      report.packages[0].licenseDeclared = "MIT";
+      writeRestricted(fixture.paths.candidateReportPath, canonicalJsonBytes(report));
+      rewriteDecision(fixture);
+      expectCode(() => openFixture(fixture), "SUPPLY_CHAIN_LICENSE_DECISION_DRIFT");
+    } finally {
+      opened?.close();
+      cleanupFixture(fixture);
+    }
+  });
+
   await suite.test("validates an explicit canonical decision without creating approval", () => {
     const fixture = createFixture();
     try {

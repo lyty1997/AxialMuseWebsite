@@ -10,6 +10,8 @@ export const DEPENDENCY_LICENSE_EVIDENCE_PATH =
   "docs/contracts/dependency-license-evidence.json";
 export const D082_LICENSE_EVIDENCE_SHA256 =
   "84cacf1f3eefd0c455e5f1693e5b5b8f7766c5c18c04d6d20c3eb8d914a8b76e";
+export const D185_LICENSE_EVIDENCE_SHA256 =
+  "16f42df0f5a911abfaeb3ad76778e4ff8b0020eac6de86f7da2034d953399187";
 
 export const D082_OWNER_EXCEPTION_IDENTITIES = Object.freeze([
   "@jsonjoy.com/json-pointer@1.0.2",
@@ -26,6 +28,31 @@ export const D082_OWNER_EXCEPTION_IDENTITIES = Object.freeze([
   "svg-parser@2.0.4",
 ]);
 
+// D-185 的确认只覆盖这 12 个官方 tarball，不适用于其他版本或平台。
+export const D185_ADDITIONAL_SECTION_IDENTITIES = Object.freeze([
+  "@swc/html-darwin-arm64@1.16.22",
+  "@swc/html-darwin-x64@1.16.22",
+  "@swc/html-linux-arm64-gnu@1.16.22",
+  "@swc/html-linux-arm64-musl@1.16.22",
+  "@swc/html-linux-x64-gnu@1.16.22",
+  "@swc/html-linux-x64-musl@1.16.22",
+  "@swc/html-win32-arm64-msvc@1.16.22",
+  "@swc/html-win32-x64-msvc@1.16.22",
+]);
+export const D185_MIT_GAP_IDENTITIES = Object.freeze([
+  "@swc/html-linux-ppc64-gnu@1.16.22",
+  "@swc/html-linux-s390x-gnu@1.16.22",
+  "@swc/html-win32-ia32-msvc@1.16.22",
+]);
+export const D185_MIT_GAP_RISK = "missing-mit-license-text";
+export const D185_MIT_GAP_LIMITATIONS =
+  "MIT license text was not found in this exact tarball's LICENSE or README; this accepted evidence gap does not prove that MIT terms or obligations are absent.";
+export const D185_ADDITIONAL_SECTION_LIMITATIONS =
+  "Retain this exact tarball's Apache-2.0 LICENSE and the MIT copyright and license text from its README.";
+export const D185_APACHE_LICENSE_SHA256 =
+  "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91";
+const D185_CANIUSE_IDENTITY = "caniuse-lite@1.0.30001829";
+
 const ENVELOPE = Object.freeze({
   version: "0.1.0",
   kind: "axial_muse_dependency_license_evidence",
@@ -36,6 +63,8 @@ const ENVELOPE = Object.freeze({
 const EVIDENCE_TYPES = new Set([
   "owner-exception",
   "tarball-reviewed-section",
+  "tarball-additional-section",
+  "mit-text-gap",
   "upstream-immutable",
 ]);
 const HEX_40 = /^[0-9a-f]{40}$/u;
@@ -274,6 +303,14 @@ function validateOwnerSource(value, pointer) {
   return { risk: OWNER_RISK };
 }
 
+function validateD185MitGapSource(value, pointer) {
+  assertExactKeys(value, ["risk"], pointer);
+  if (value.risk !== D185_MIT_GAP_RISK) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_OWNER", `${pointer}.risk 不是 D-185 精确缺口。`);
+  }
+  return { risk: D185_MIT_GAP_RISK };
+}
+
 function validateBindingFields(value, identity, pointer) {
   const parsedIdentity = canonicalIdentity(identity);
   return {
@@ -297,8 +334,8 @@ function validateBindingFields(value, identity, pointer) {
       return conclusion;
     })(),
     decisionId: (() => {
-      if (value.decisionId !== "D-082") {
-        fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${pointer}.decisionId 必须是 D-082。`);
+      if (value.decisionId !== "D-082" && value.decisionId !== "D-185") {
+        fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${pointer}.decisionId 不属于受控决定。`);
       }
       return value.decisionId;
     })(),
@@ -323,6 +360,21 @@ function validateLegalEvidenceRecord(value, identity, pointer) {
   if (!EVIDENCE_TYPES.has(value.evidenceType)) {
     fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_SCHEMA", `${pointer}.evidenceType 不受支持。`);
   }
+  if (value.decisionId === "D-185") {
+    const additional = D185_ADDITIONAL_SECTION_IDENTITIES.includes(identity);
+    const gap = D185_MIT_GAP_IDENTITIES.includes(identity);
+    if (
+      (!additional && !gap)
+      || (additional && value.evidenceType !== "tarball-additional-section")
+      || (gap && value.evidenceType !== "mit-text-gap")
+      || value.licenseDeclared !== "Apache-2.0 AND MIT"
+      || value.licenseConcluded !== "Apache-2.0 AND MIT"
+    ) {
+      fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${identity} 不属于 D-185 精确许可证决定。`);
+    }
+  } else if (["tarball-additional-section", "mit-text-gap"].includes(value.evidenceType)) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${identity} 的证据类型仅属于 D-185。`);
+  }
   if (
     value.evidenceType === "owner-exception"
     && !D082_OWNER_EXCEPTION_IDENTITIES.includes(identity)
@@ -333,11 +385,22 @@ function validateLegalEvidenceRecord(value, identity, pointer) {
   const limitations = safeLine(value.limitations, `${pointer}.limitations`, {
     maxLength: 2000,
   });
+  if (
+    (value.evidenceType === "tarball-additional-section" && limitations !== D185_ADDITIONAL_SECTION_LIMITATIONS)
+    || (value.evidenceType === "mit-text-gap" && limitations !== D185_MIT_GAP_LIMITATIONS)
+  ) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${pointer}.limitations 与 D-185 决定不一致。`);
+  }
   const source = value.evidenceType === "upstream-immutable"
     ? validateUpstreamSource(value.source, `${pointer}.source`)
-    : value.evidenceType === "tarball-reviewed-section"
+    : ["tarball-reviewed-section", "tarball-additional-section"].includes(value.evidenceType)
       ? validateTarballSource(value.source, `${pointer}.source`)
-      : validateOwnerSource(value.source, `${pointer}.source`);
+      : value.evidenceType === "mit-text-gap"
+        ? validateD185MitGapSource(value.source, `${pointer}.source`)
+        : validateOwnerSource(value.source, `${pointer}.source`);
+  if (value.evidenceType === "tarball-additional-section" && source.path !== "package/README.md") {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_SOURCE", `${identity} 的 D-185 源文件必须是精确 README。`);
+  }
   return { ...binding, evidenceType: value.evidenceType, limitations, source };
 }
 
@@ -353,6 +416,16 @@ function validateLicenseDecision(value, identity, pointer) {
     ],
     pointer,
   );
+  if (
+    value.decisionId === "D-185"
+    && (
+      identity !== D185_CANIUSE_IDENTITY
+      || value.licenseDeclared !== "CC-BY-4.0"
+      || value.licenseConcluded !== "CC-BY-4.0"
+    )
+  ) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION", `${identity} 不属于 D-185 精确许可证决定。`);
+  }
   return validateBindingFields(value, identity, pointer);
 }
 
@@ -430,32 +503,51 @@ export function readAndValidateDependencyLicenseEvidence(root) {
   if (canonicalJsonBytes(evidence) !== text) {
     fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_CANONICAL", "依赖补充法律证据必须是 canonical JSON 字节。");
   }
-  const evidenceCount = Object.keys(evidence.legalEvidence).length;
-  const decisionCount = Object.keys(evidence.licenseDecisions).length;
-  if (evidenceCount !== 0 || decisionCount !== 0) {
-    const typeCounts = Object.values(evidence.legalEvidence).reduce((counts, record) => {
-      counts[record.evidenceType] += 1;
-      return counts;
-    }, {
-      "owner-exception": 0,
-      "tarball-reviewed-section": 0,
-      "upstream-immutable": 0,
-    });
-    const digest = createHash("sha256").update(text, "utf8").digest("hex");
-    if (
-      evidenceCount !== 58
-      || decisionCount !== 29
-      || typeCounts["upstream-immutable"] !== 35
-      || typeCounts["tarball-reviewed-section"] !== 11
-      || typeCounts["owner-exception"] !== 12
-      || digest !== D082_LICENSE_EVIDENCE_SHA256
-    ) {
-      fail(
-        "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE",
-        "非空 D-082 契约必须精确等于用户批准的 35/11/12 证据与 29 项许可证决定投影。",
-      );
-    }
-    assertD082OwnerExceptionSet(evidence);
+  const partition = (decisionId) => ({
+    legalEvidence: Object.fromEntries(Object.entries(evidence.legalEvidence)
+      .filter(([, record]) => record.decisionId === decisionId)),
+    licenseDecisions: Object.fromEntries(Object.entries(evidence.licenseDecisions)
+      .filter(([, record]) => record.decisionId === decisionId)),
+  });
+  const historical = { ...ENVELOPE, ...partition("D-082") };
+  const evidenceCount = Object.keys(historical.legalEvidence).length;
+  const decisionCount = Object.keys(historical.licenseDecisions).length;
+  const typeCounts = Object.values(historical.legalEvidence).reduce((counts, record) => {
+    counts[record.evidenceType] += 1;
+    return counts;
+  }, {
+    "owner-exception": 0,
+    "tarball-reviewed-section": 0,
+    "upstream-immutable": 0,
+  });
+  const digest = createHash("sha256").update(canonicalJsonBytes(historical), "utf8").digest("hex");
+  if (
+    evidenceCount !== 58
+    || decisionCount !== 29
+    || typeCounts["upstream-immutable"] !== 35
+    || typeCounts["tarball-reviewed-section"] !== 11
+    || typeCounts["owner-exception"] !== 12
+    || digest !== D082_LICENSE_EVIDENCE_SHA256
+  ) {
+    fail(
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE",
+      "D-082 契约必须精确等于用户批准的 35/11/12 证据与 29 项许可证决定。",
+    );
+  }
+  assertD082OwnerExceptionSet(historical);
+  const current = partition("D-185");
+  const legalIdentities = Object.keys(current.legalEvidence).sort(compareBytes);
+  const expectedLegal = [...D185_ADDITIONAL_SECTION_IDENTITIES, ...D185_MIT_GAP_IDENTITIES].sort(compareBytes);
+  const decisionIdentities = Object.keys(current.licenseDecisions);
+  if (
+    legalIdentities.length !== expectedLegal.length
+    || legalIdentities.some((identity, index) => identity !== expectedLegal[index])
+    || decisionIdentities.length !== 1
+    || decisionIdentities[0] !== D185_CANIUSE_IDENTITY
+    || createHash("sha256").update(canonicalJsonBytes(current), "utf8").digest("hex")
+      !== D185_LICENSE_EVIDENCE_SHA256
+  ) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE", "D-185 预审契约必须精确等于已确认的 12 个版本。 ");
   }
   return evidence;
 }
@@ -471,7 +563,7 @@ function assertDecisionBinding(decision, package_, code) {
 }
 
 function expectedSupplementFile(record) {
-  if (record.evidenceType === "owner-exception") return null;
+  if (["owner-exception", "mit-text-gap"].includes(record.evidenceType)) return null;
   if (record.evidenceType === "upstream-immutable") {
     const repository = new URL(record.source.repository);
     return {
@@ -561,6 +653,39 @@ export function validatePackageLicenseEvidence({ package_, licenseFiles, evidenc
   }
   assertDecisionBinding(record, package_, "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
   const expected = expectedSupplementFile(record);
+  if (["tarball-additional-section", "mit-text-gap"].includes(record.evidenceType)) {
+    const nativeFiles = licenseFiles.filter((file) => (
+      typeof file?.path === "string" && !file.path.startsWith("supplement/")
+    ));
+    const nativeLicense = nativeFiles[0];
+    if (
+      record.decisionId !== "D-185"
+      || nativeFiles.length !== 1
+      || nativeLicense?.path !== "package/LICENSE"
+      || nativeLicense.rawSha256 !== D185_APACHE_LICENSE_SHA256
+      || typeof nativeLicense.text !== "string"
+      || createHash("sha256").update(nativeLicense.text, "utf8").digest("hex")
+        !== D185_APACHE_LICENSE_SHA256
+    ) {
+      fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE", `${package_.identity} 的原 Apache LICENSE 证据不一致。`);
+    }
+    if (record.evidenceType === "mit-text-gap") {
+      if (licenseFiles.length !== 1 || supplementalFiles.length !== 0 || expected !== null) {
+        fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE", `${package_.identity} 的 MIT 缺口不能伪造补充正文。`);
+      }
+      return record;
+    }
+    if (
+      expected === null
+      || licenseFiles.length !== 2
+      || supplementalFiles.length !== 1
+      || canonicalJsonBytes(normalizeSupplementFileForClosure(supplementalFiles[0], package_.identity))
+        !== canonicalJsonBytes(expected)
+    ) {
+      fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE", `${package_.identity} 的 README 许可区段证据不一致。`);
+    }
+    return record;
+  }
   if (expected === null) {
     if (licenseFiles.length !== 0) {
       fail(
@@ -584,6 +709,20 @@ export function validatePackageLicenseEvidence({ package_, licenseFiles, evidenc
     );
   }
   return record;
+}
+
+export function d185MitGapAdmissionClarification(record) {
+  if (
+    record === null
+    || typeof record !== "object"
+    || record.decisionId !== "D-185"
+    || record.evidenceType !== "mit-text-gap"
+    || record.source?.risk !== D185_MIT_GAP_RISK
+    || record.limitations !== D185_MIT_GAP_LIMITATIONS
+  ) {
+    fail("SUPPLY_CHAIN_LICENSE_OWNER_RISK", "D-185 MIT 证据缺口无法精确投影到 admissions。");
+  }
+  return `D-185 exact MIT evidence gap (risk: ${D185_MIT_GAP_RISK}): ${D185_MIT_GAP_LIMITATIONS}`;
 }
 
 export function ownerExceptionAdmissionClarification(record) {
@@ -630,6 +769,47 @@ export function validateDependencyLicenseEvidenceGraph({ evidence, packages }) {
     assertDecisionBinding(decision, package_, "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
   }
   return byIdentity;
+}
+
+// 历史决定保持完整；活动证据只能从已验证锁图的精确身份派生。
+export function projectDependencyLicenseEvidence({ evidence, lockedPackages, ...unknownOptions }) {
+  if (
+    Object.keys(unknownOptions).length !== 0
+    || !isPlainObject(evidence)
+    || !isPlainObject(evidence.legalEvidence)
+    || !isPlainObject(evidence.licenseDecisions)
+    || !Array.isArray(lockedPackages)
+  ) {
+    fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_PROJECTION", "活动许可证证据投影输入不合法。");
+  }
+  const byIdentity = new Map();
+  for (const package_ of lockedPackages) {
+    if (
+      !isPlainObject(package_)
+      || typeof package_.identity !== "string"
+      || typeof package_.resolved !== "string"
+      || typeof package_.integrity !== "string"
+      || byIdentity.has(package_.identity)
+    ) {
+      fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_PROJECTION", "锁图中的包身份或来源不合法。");
+    }
+    canonicalIdentity(package_.identity);
+    byIdentity.set(package_.identity, package_);
+  }
+  const project = (records) => Object.fromEntries(Object.entries(records)
+    .filter(([identity]) => byIdentity.has(identity))
+    .map(([identity, record]) => {
+      const package_ = byIdentity.get(identity);
+      if (record.resolved !== package_.resolved || record.integrity !== package_.integrity) {
+        fail("SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT", `${identity} 的历史来源与当前锁图不一致。`);
+      }
+      return [identity, record];
+    }));
+  return {
+    ...evidence,
+    legalEvidence: project(evidence.legalEvidence),
+    licenseDecisions: project(evidence.licenseDecisions),
+  };
 }
 
 export function classifyExactPackageLicense({ package_, policy, evidence }) {
