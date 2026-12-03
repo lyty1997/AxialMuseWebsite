@@ -36,7 +36,7 @@ import {
   parseSupplyChainAuditArguments,
   runSupplyChainAudit,
 } from "../../scripts/quality/run-supply-chain-audit.mjs";
-import { emptyDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
+import { historicalDependencyLicenseEvidence } from "./supply-chain-license-evidence-fixture.mjs";
 
 const SEVERITIES = Object.freeze(["info", "low", "moderate", "high", "critical"]);
 const TEST_RECEIPT = createSupplyChainInputReceipt({
@@ -178,7 +178,7 @@ function createReceiptProject() {
   );
   writeFileSync(
     join(root, "docs", "contracts", "dependency-license-evidence.json"),
-    canonicalJsonBytes(emptyDependencyLicenseEvidence()),
+    canonicalJsonBytes(historicalDependencyLicenseEvidence()),
     "utf8",
   );
   const npmVersionsByRole = {

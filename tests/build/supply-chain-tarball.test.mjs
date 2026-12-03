@@ -4,6 +4,11 @@ import test from "node:test";
 import { gzipSync } from "node:zlib";
 import { NpmIsolationError } from "../../scripts/quality/lib/supply-chain/errors.mjs";
 import {
+  D185_ADDITIONAL_SECTION_LIMITATIONS,
+  D185_MIT_GAP_LIMITATIONS,
+  D185_MIT_GAP_RISK,
+} from "../../scripts/quality/lib/supply-chain/license-evidence.mjs";
+import {
   createNoticeRecordFromTarballInspection,
   packageEvidenceSha256,
   packageEvidenceSha256FromTarballInspection,
@@ -205,6 +210,43 @@ function inspectEntries(entries, lockOverrides = {}) {
   return inspectTar(makeTar(entries), lockOverrides);
 }
 
+function d185Fixture({ additional = [], gap = false, license = "Synthetic Apache license\n", readme } = {}) {
+  const name = gap ? "@swc/html-linux-ppc64-gnu" : "@swc/html-linux-x64-gnu";
+  const version = "1.16.22";
+  const section = "Copyright (c) Node.js contributors\nSynthetic complete MIT text\n";
+  const prefix = "Synthetic package README\n";
+  const source = Buffer.from(readme ?? (gap ? "No MIT section\n" : `${prefix}${section}`), "utf8");
+  const tarball = gzipSync(makeTar(packageEntries({
+    license,
+    manifest: manifestFixture({ name, version, license: "Apache-2.0 AND MIT" }),
+    additional: [tarEntry({ name: "package/README.md", content: source }), ...additional],
+  })));
+  const locked = lockedPackage(tarball, {
+    identity: `${name}@${version}`,
+    name,
+    version,
+    resolved: `https://registry.npmjs.org/${name}/-/${name.split("/")[1]}-${version}.tgz`,
+  });
+  const record = {
+    decisionId: "D-185",
+    evidenceType: gap ? "mit-text-gap" : "tarball-additional-section",
+    integrity: locked.integrity,
+    limitations: gap ? D185_MIT_GAP_LIMITATIONS : D185_ADDITIONAL_SECTION_LIMITATIONS,
+    licenseConcluded: "Apache-2.0 AND MIT",
+    licenseDeclared: "Apache-2.0 AND MIT",
+    resolved: locked.resolved,
+    source: gap ? { risk: D185_MIT_GAP_RISK } : {
+      path: "package/README.md",
+      fileRawSha256: createHash("sha256").update(source).digest("hex"),
+      startByte: Buffer.byteLength(prefix),
+      endByte: Buffer.byteLength(prefix + section),
+      sectionRawSha256: createHash("sha256").update(section).digest("hex"),
+      text: section,
+    },
+  };
+  return { locked, record, source, tarball };
+}
+
 test("D-077 controlled npm tarball evidence reader", async (suite) => {
   await suite.test("extracts deterministic identity, metadata, legal text and raw hashes", () => {
     const result = inspectEntries(packageEntries({
@@ -254,6 +296,92 @@ test("D-077 controlled npm tarball evidence reader", async (suite) => {
       () => inspectPackageTarball(tarball, locked),
       "SUPPLY_CHAIN_TARBALL_LICENSE",
     );
+  });
+
+  await suite.test("retains exact D-185 Apache LICENSE and the verified MIT README section", () => {
+    const { locked, record, tarball } = d185Fixture();
+    const inspected = inspectPackageTarball(tarball, locked, record);
+    assert.deepEqual(inspected.licenseFiles.map(({ path }) => path), [
+      "package/LICENSE",
+      `supplement/tarball/README.md#bytes-${record.source.startByte}-${record.source.endByte}`,
+    ]);
+    assert.equal(inspected.licenseFiles[0].text, "Synthetic Apache license\n");
+    assert.equal(inspected.licenseFiles[1].text, record.source.text);
+    assert.equal(inspected.licenseFiles[1].rawSha256, record.source.sectionRawSha256);
+    assert.deepEqual(inspectPackageTarball(tarball, locked).licenseFiles.map(({ path }) => path), [
+      "package/LICENSE",
+    ]);
+  });
+
+  await suite.test("counts the D-185 supplement in the existing legal file limit", () => {
+    const additional = Array.from({ length: TARBALL_LIMITS.legalFiles - 2 }, (_, index) => tarEntry({
+      name: `package/licenses/terms-${index}.txt`, content: "Legal text\n",
+    }));
+    const { locked, record, tarball } = d185Fixture({ additional });
+    expectCode(() => inspectPackageTarball(tarball, locked, record), "SUPPLY_CHAIN_TARBALL_LIMIT");
+  });
+
+  await suite.test("preserves an accepted D-185 MIT gap without fabricating a license", () => {
+    const { locked, record, tarball } = d185Fixture({ gap: true });
+    const inspected = inspectPackageTarball(tarball, locked, record);
+    assert.deepEqual(inspected.licenseFiles.map(({ path }) => path), ["package/LICENSE"]);
+    assert.equal(inspected.licenseFiles[0].text, "Synthetic Apache license\n");
+    const missing = d185Fixture({ gap: true, license: null });
+    expectCode(() => inspectPackageTarball(missing.tarball, missing.locked, missing.record),
+      "SUPPLY_CHAIN_TARBALL_LICENSE");
+  });
+
+  await suite.test("rejects D-185 identity, source, SRI and license evidence drift", () => {
+    const { locked, record, tarball } = d185Fixture();
+    for (const mutate of [
+      (r) => { r.decisionId = "D-082"; },
+      (r) => { r.resolved += "-other"; },
+      (r) => { r.integrity = `sha512-${Buffer.alloc(64, 1).toString("base64")}`; },
+      (r) => { r.licenseConcluded = "MIT"; },
+      (r) => { r.limitations = "A fabricated limitation."; },
+      (r) => { r.source.path = "package/OTHER.md"; },
+    ]) {
+      const altered = structuredClone(record);
+      mutate(altered);
+      expectCode(() => inspectPackageTarball(tarball, locked, altered),
+        "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
+    }
+    const wrongIdentity = { ...locked, name: "@swc/html-linux-x64-gnu", version: "1.16.23",
+      identity: "@swc/html-linux-x64-gnu@1.16.23" };
+    expectCode(() => inspectPackageTarball(tarball, wrongIdentity, record),
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
+    const changedBytes = Buffer.from(tarball);
+    changedBytes[changedBytes.length - 1] ^= 1;
+    expectCode(() => inspectPackageTarball(changedBytes, locked, record),
+      "SUPPLY_CHAIN_TARBALL_INTEGRITY");
+
+    const changedReadme = d185Fixture({ readme: `${Buffer.from(d185Fixture().source).toString("utf8")}changed\n` });
+    const retainedEvidence = { ...record, integrity: changedReadme.locked.integrity };
+    expectCode(() => inspectPackageTarball(changedReadme.tarball, changedReadme.locked, retainedEvidence),
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_HASH");
+    const sectionDrift = structuredClone(record);
+    sectionDrift.source.sectionRawSha256 = "0".repeat(64);
+    expectCode(() => inspectPackageTarball(tarball, locked, sectionDrift),
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_HASH");
+    const missing = d185Fixture({ license: null });
+    expectCode(() => inspectPackageTarball(missing.tarball, missing.locked, missing.record),
+      "SUPPLY_CHAIN_TARBALL_LICENSE");
+    const gap = d185Fixture({ gap: true });
+    gap.record.source.risk = "fabricated-risk";
+    expectCode(() => inspectPackageTarball(gap.tarball, gap.locked, gap.record),
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
+  });
+
+  await suite.test("continues rejecting D-082 supplemental evidence when LICENSE exists", () => {
+    const tarball = gzipSync(makeTar(packageEntries({
+      manifest: manifestFixture({ name: "boolbase", version: "1.0.0" }),
+    })));
+    const locked = lockedPackage(tarball, {
+      identity: "boolbase@1.0.0", name: "boolbase", version: "1.0.0",
+      resolved: "https://registry.npmjs.org/boolbase/-/boolbase-1.0.0.tgz",
+    });
+    expectCode(() => inspectPackageTarball(tarball, locked, ownerExceptionRecord(locked)),
+      "SUPPLY_CHAIN_LICENSE_EVIDENCE_REDUNDANT");
   });
 
   await suite.test("accepts NUL regular type, POSIX prefix, per-entry PAX and GNU longname", () => {

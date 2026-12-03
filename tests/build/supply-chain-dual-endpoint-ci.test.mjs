@@ -145,6 +145,64 @@ function response({
   };
 }
 
+function controlledResponse({ ignoreReturn = false } = {}) {
+  const chunks = [];
+  let waiter = null;
+  let finished = false;
+  let terminationCount = 0;
+  let returnCount = 0;
+  let nextCount = 0;
+  const complete = () => {
+    finished = true;
+    if (waiter !== null) {
+      const resolveWaiter = waiter;
+      waiter = null;
+      resolveWaiter({ done: true });
+    }
+  };
+  const iterator = {
+    next() {
+      nextCount += 1;
+      if (chunks.length > 0) return Promise.resolve({ done: false, value: chunks.shift() });
+      if (finished) return Promise.resolve({ done: true });
+      assert.equal(waiter, null, "下载器不得并发读取同一响应流");
+      return new Promise((resolveWaiter) => { waiter = resolveWaiter; });
+    },
+    return() {
+      returnCount += 1;
+      if (!ignoreReturn) complete();
+      return Promise.resolve({ done: true });
+    },
+    [Symbol.asyncIterator]() { return this; },
+  };
+  return {
+    abort() { terminationCount += 1; },
+    body: { [Symbol.asyncIterator]() { return iterator; } },
+    destroy() { terminationCount += 1; },
+    headers: {},
+    statusCode: 200,
+    url: MINIMUM_NODE_DISTRIBUTION.url,
+    send(chunk) {
+      assert.equal(finished, false, "已关闭的响应不能继续提供测试块");
+      if (waiter === null) chunks.push(chunk);
+      else {
+        const resolveWaiter = waiter;
+        waiter = null;
+        resolveWaiter({ done: false, value: chunk });
+      }
+    },
+    finish: complete,
+    get terminationCount() { return terminationCount; },
+    get returnCount() { return returnCount; },
+    get nextCount() { return nextCount; },
+  };
+}
+
+async function settleDownloadMicrotasks() {
+  // 向被控异步迭代器交付数据后，等待 for-await 和 Promise.race 消费该数据。
+  for (let index = 0; index < 12; index += 1) await Promise.resolve();
+}
+
 function createRuntimeTree(parent, { npmVersion = "11.13.0" } = {}) {
   const runtimeRoot = join(parent, MINIMUM_NODE_DISTRIBUTION.expectedTopDirectory);
   const nodeBin = join(runtimeRoot, "bin");
@@ -613,6 +671,183 @@ test("D-077 双端点冻结安装离线自动化", async (suite) => {
     assert.equal(requested.url.href, MINIMUM_NODE_DISTRIBUTION.url);
     assert.equal(archive.equals(body), true);
     archive.fill(0);
+  });
+
+  await suite.test("下载持续取得非空数据可超过 60 秒但必须在硬上限内完成", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const stream = controlledResponse();
+    const download = downloadMinimumNodeArchive({
+      request: () => stream,
+      calculateSha256(bytes) {
+        assert.equal(bytes.toString("utf8"), "abc");
+        return MINIMUM_NODE_DISTRIBUTION.sha256;
+      },
+    });
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("a"));
+    await settleDownloadMicrotasks();
+    t.mock.timers.tick(50_000);
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("b"));
+    await settleDownloadMicrotasks();
+    t.mock.timers.tick(18_259);
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("c"));
+    stream.finish();
+    const archive = await download;
+    assert.equal(archive.toString("utf8"), "abc");
+    assert.equal(stream.terminationCount, 0);
+    archive.fill(0);
+  });
+
+  await suite.test("下载连续 60 秒无进度时终止响应和异步迭代器", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const stream = controlledResponse();
+    const download = downloadMinimumNodeArchive({ request: () => stream });
+    const failure = assert.rejects(download, (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT"));
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("a"));
+    await settleDownloadMicrotasks();
+    t.mock.timers.tick(59_999);
+    await settleDownloadMicrotasks();
+    assert.equal(stream.terminationCount, 0);
+    t.mock.timers.tick(1);
+    await failure;
+    assert.ok(stream.terminationCount > 0);
+    assert.ok(stream.returnCount > 0);
+  });
+
+  await suite.test("持续接收非空片段也不得超过 300 秒硬上限", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const stream = controlledResponse();
+    const download = downloadMinimumNodeArchive({ request: () => stream });
+    const failure = assert.rejects(download, (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT"));
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("a"));
+    await settleDownloadMicrotasks();
+    for (let index = 0; index < 5; index += 1) {
+      t.mock.timers.tick(59_000);
+      await settleDownloadMicrotasks();
+      assert.equal(stream.terminationCount, 0);
+      stream.send(Buffer.from("a"));
+      await settleDownloadMicrotasks();
+    }
+    t.mock.timers.tick(4_999);
+    await settleDownloadMicrotasks();
+    assert.equal(stream.terminationCount, 0);
+    t.mock.timers.tick(1);
+    await failure;
+    assert.ok(stream.terminationCount > 0);
+    assert.ok(stream.returnCount > 0);
+  });
+
+  await suite.test("下载的空片段不是进度且立即拒绝", async () => {
+    const stream = controlledResponse();
+    const download = downloadMinimumNodeArchive({ request: () => stream });
+    const failure = assert.rejects(download, (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_RESPONSE"));
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.alloc(0));
+    await failure;
+    assert.ok(stream.terminationCount > 0);
+  });
+
+  await suite.test("超时后不再处理忽略终止的迭代器晚到数据", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const stream = controlledResponse({ ignoreReturn: true });
+    let hashed = false;
+    const download = downloadMinimumNodeArchive({
+      request: () => stream,
+      calculateSha256() { hashed = true; return MINIMUM_NODE_DISTRIBUTION.sha256; },
+    });
+    const failure = assert.rejects(download, (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT"));
+    await settleDownloadMicrotasks();
+    stream.send(Buffer.from("a"));
+    await settleDownloadMicrotasks();
+    t.mock.timers.tick(60_000);
+    await failure;
+    assert.equal(stream.returnCount, 1);
+    const readsAtTimeout = stream.nextCount;
+    stream.send(Buffer.from("late"));
+    await settleDownloadMicrotasks();
+    assert.equal(stream.nextCount, readsAtTimeout);
+    assert.equal(hashed, false);
+  });
+
+  await suite.test("超限的单个 Uint8Array 在复制前被拒绝", async () => {
+    const oversized = new Uint8Array(MINIMUM_NODE_DISTRIBUTION.maxBytes + 1);
+    const stream = response({ chunks: [oversized] });
+    const originalFrom = Buffer.from;
+    let copiedOversized = false;
+    Buffer.from = function guardedFrom(value, ...arguments_) {
+      if (value === oversized) {
+        copiedOversized = true;
+        throw new Error("不应复制超过上限的响应块");
+      }
+      return originalFrom.call(this, value, ...arguments_);
+    };
+    try {
+      await assert.rejects(
+        downloadMinimumNodeArchive({ request: () => stream }),
+        (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_LIMIT"),
+      );
+    } finally {
+      Buffer.from = originalFrom;
+    }
+    assert.equal(copiedOversized, false);
+    assert.equal(stream.terminated, true);
+  });
+
+  await suite.test("固定大小缓冲区跨边界拼接保留原始字节", async () => {
+    const fragments = [Buffer.alloc(65_535, 0x41), Buffer.from("BCD"), Buffer.alloc(65_535, 0x45)];
+    const expected = Buffer.concat(fragments);
+    const stream = response({ chunks: fragments, headers: { "content-length": String(expected.length) } });
+    const archive = await downloadMinimumNodeArchive({
+      request: () => stream,
+      calculateSha256(bytes) {
+        assert.deepEqual(bytes, expected);
+        return MINIMUM_NODE_DISTRIBUTION.sha256;
+      },
+    });
+    assert.deepEqual(archive, expected);
+    archive.fill(0);
+  });
+
+  await suite.test("立即完成的持续小块不能通过微任务饿死硬超时", async () => {
+    let now = 0;
+    let nextCalls = 0;
+    let returnCalls = 0;
+    let terminated = false;
+    const iterator = {
+      next() {
+        nextCalls += 1;
+        // 有界输入使未检查单调时间的旧实现直接完成并让断言变红，而非无限挂起。
+        return Promise.resolve(nextCalls <= 20
+          ? { done: false, value: new Uint8Array([97]) }
+          : { done: true });
+      },
+      return() { returnCalls += 1; return Promise.resolve({ done: true }); },
+      [Symbol.asyncIterator]() { return this; },
+    };
+    const stream = {
+      abort() { terminated = true; },
+      body: { [Symbol.asyncIterator]() { return iterator; } },
+      destroy() { terminated = true; },
+      headers: {},
+      statusCode: 200,
+      url: MINIMUM_NODE_DISTRIBUTION.url,
+    };
+    await assert.rejects(
+      downloadMinimumNodeArchive({
+        request: () => stream,
+        monotonicNow() { now += 31_000; return now; },
+        calculateSha256: () => MINIMUM_NODE_DISTRIBUTION.sha256,
+      }),
+      (error) => assertCode(error, "DUAL_ENDPOINT_CI_DOWNLOAD_TIMEOUT"),
+    );
+    assert.ok(now >= 300_000);
+    assert.ok(nextCalls < 21);
+    assert.ok(returnCalls > 0);
+    assert.equal(terminated, true);
   });
 
   await suite.test("下载拒绝 redirect、非 200、超限与真实摘要不匹配", async () => {

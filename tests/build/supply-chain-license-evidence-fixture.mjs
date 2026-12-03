@@ -1,3 +1,12 @@
+import { readFileSync } from "node:fs";
+
+export function historicalDependencyLicenseEvidence() {
+  return JSON.parse(readFileSync(
+    new URL("../../docs/contracts/dependency-license-evidence.json", import.meta.url),
+    "utf8",
+  ));
+}
+
 export function emptyDependencyLicenseEvidence() {
   return {
     decisionId: "D-082",

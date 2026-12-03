@@ -25,6 +25,7 @@ import {
 import { collectLockedPackages, readAndValidateLockfile } from "./lockfile.mjs";
 import {
   classifyExactPackageLicenseForReport,
+  projectDependencyLicenseEvidence,
   readAndValidateDependencyLicenseEvidence,
   validateDependencyLicenseEvidenceGraph,
   validatePackageLicenseEvidence,
@@ -915,6 +916,10 @@ function validateCandidatePackage(package_, lockedPackage, policy, licenseEviden
 
 function validateCandidateReport({ bytes, licenseEvidence, lockedPackages, policy, receipt }) {
   const parsed = parseCandidateReport(bytes);
+  const activeLicenseEvidence = projectDependencyLicenseEvidence({
+    evidence: licenseEvidence,
+    lockedPackages,
+  });
   try {
     assertExactKeys(
       parsed,
@@ -946,7 +951,7 @@ function validateCandidateReport({ bytes, licenseEvidence, lockedPackages, polic
         package_,
         expectedPackages[index],
         policy,
-        licenseEvidence,
+        activeLicenseEvidence,
         index,
       );
       licensePackages.push({
@@ -957,7 +962,7 @@ function validateCandidateReport({ bytes, licenseEvidence, lockedPackages, polic
       });
     }
     validateDependencyLicenseEvidenceGraph({
-      evidence: licenseEvidence,
+      evidence: activeLicenseEvidence,
       packages: licensePackages,
     });
   } catch (error) {

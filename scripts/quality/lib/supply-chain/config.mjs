@@ -188,7 +188,7 @@ export function validateManifestObject(manifest) {
   ) {
     fail(
       "NPM_MANIFEST_OVERRIDES",
-      "package.json#overrides 必须精确等于 D-082 的两个传递安全覆盖。",
+      "package.json#overrides 必须精确等于当前批准的传递覆盖。",
     );
   }
 

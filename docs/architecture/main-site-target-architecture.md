@@ -305,7 +305,7 @@ D-052 约束主站浏览器产物、构建依赖、未来独立服务和开发�
 
 ### 首次依赖准入闭环
 
-1. 只有 D-067/D-073 的主端点可以通过 E-010 的 `run-isolated-npm.mjs resolve-lock`，在全新临时 HOME、空 user/global npmrc、全新 cache 和官方 registry 预检通过后，按已批准 manifest 生成候选 `package-lock.json`；该阶段不得安装到正常工作树、继承用户 npm 配置或缓存、执行依赖代码或生命周期脚本。每次实际解析仍属于外部操作，执行前需要单独授权。
+1. 只有 D-067/D-073 的主端点可以通过 E-010 的 `run-isolated-npm.mjs resolve-lock`，在全新临时 HOME、空 user/global npmrc、全新 cache 和官方 registry 预检通过后，按已批准 manifest 生成候选 `package-lock.json`；用户对 2026-12-02 Dependabot 修复额外授权的 `update-lock` 按编码规范对已确认的包名及现有锁图执行受限更新。该阶段不得安装到正常工作树、继承用户 npm 配置或缓存、执行依赖代码或生命周期脚本。每次实际解析仍属于外部操作，执行前需要单独授权。
 2. 候选图只允许来自官方 npm registry，拒绝 Git、`file:`、本地目录、任意远程 tarball 或其他来源。零第三方依赖策略脚本先检查直接清单、`lockfileVersion: 3`、来源，以及适用节点的 `resolved`、`integrity`、声明许可证和安装脚本标记；缺失、未知或冲突即失败。
 3. 在正常安装前，按 lockfile 下载精确 tarball 但不执行其中代码或脚本，复核 integrity，并检查包内实际 `package.json`、`LICENSE`/`LICENCE`/`COPYING`、`NOTICE` 和生命周期脚本内容。许可证缺失、未知、推测性、复杂或未获准时暂停；生命周期脚本默认拒绝，确有构建必要性时必须以精确 `name@version`、脚本内容、风险和证据重新请求用户决定，禁止批量放行。
 4. 许可证与脚本人工预审通过后，先把逐包用途、许可澄清、脚本处置、义务、证据摘要和条件决定写成尚未提交的预审 admissions；此时 schema 校验通过只证明字段与候选图闭合，不表示真实图已经最终准入。正式生成入口重新下载同一批精确 tarball，通过隔离 `sbom-native` profile 取得 npm 原生 SPDX 2.3 输入，再按 E-011 规范化易变时间、namespace 和无序集合；固定 npm 生成但不符合 SPDX 2.3 `idstring` 的 package ID 只做逐包证明、全引用一致且碰撞失败的语法合法化，重复物理路径产生的完全相同 relationship triple 在字段与引用验证后收敛为一个集合成员，native `licenseDeclared` 仅在为 `NOASSERTION` 时由同轮 integrity 已验证 tarball 的实际声明补足，任何非空声明冲突仍失败。上述兼容不改变 name/version/purl 或关系语义。随后生成 canonical 但尚未准入的确定性 SPDX JSON SBOM、evidence 与 `THIRD_PARTY_NOTICES`；显式生成命令只接受人工提供的 UTC 秒精度 `createdAt`，CI 和构建不得读取系统时间补齐。随后通过隔离 `audit` profile 运行包含开发依赖的全图审计。`moderate`、`high` 或 `critical` 阻断，`low` 必须报告但不自动阻断；禁止运行 `npm audit fix`，registry 或 audit 服务不可用时失败关闭。最终人工准入结论只能在该漏洞门禁通过后形成；audit 失败时不得提交预审 admissions 或三件套，也不得进入双端点安装。

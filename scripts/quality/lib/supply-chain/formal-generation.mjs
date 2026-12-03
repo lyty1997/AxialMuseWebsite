@@ -27,12 +27,19 @@ import {
   hashProjectFile,
   readAndValidateLockfile,
 } from "./lockfile.mjs";
-import { readAndValidateDependencyLicenseEvidence } from "./license-evidence.mjs";
+import {
+  projectDependencyLicenseEvidence,
+  readAndValidateDependencyLicenseEvidence,
+} from "./license-evidence.mjs";
 import {
   readAndValidateDependencyAdmissions,
   readAndValidateDependencyPolicy,
 } from "./policy.mjs";
-import { generateSupplyChainArtifacts, recoverSupplyChainArtifacts } from "./sbom-artifacts.mjs";
+import {
+  generateSupplyChainArtifacts,
+  preflightPreviousSupplyChainArtifacts,
+  recoverSupplyChainArtifacts,
+} from "./sbom-artifacts.mjs";
 import {
   downloadRegistryTarball,
   reviewLockedPackageTarballs,
@@ -239,12 +246,23 @@ export async function generateReviewedSupplyChainArtifacts({
     validateProjectNpmrc(canonicalRoot);
     assertNoCompetingPackageManagerInputs(canonicalRoot);
     // 预检只控制入口资格，恢复后的生成不能复用锁前的 manifest 快照。
-    const {manifest} = primaryRuntime(canonicalRoot, nodeVersion, npmVersionsByRole);
+    const {manifest, npmRuntime} = primaryRuntime(canonicalRoot, nodeVersion, npmVersionsByRole);
     const lockfile = readAndValidateLockfile(canonicalRoot, manifest);
     readAndValidateDependencyPolicy(canonicalRoot);
     const licenseEvidence = readAndValidateDependencyLicenseEvidence(canonicalRoot);
     const admissions = readAndValidateDependencyAdmissions(canonicalRoot);
     const lockedPackages = validateAdmissionClosure({ lockfile, manifest, admissions });
+    const activeLicenseEvidence = projectDependencyLicenseEvidence({
+      evidence: licenseEvidence,
+      lockedPackages,
+    });
+    assertFormalInputsUnchanged(canonicalRoot, inputHashes);
+    const previousPreflight = preflightPreviousSupplyChainArtifacts({
+      root: canonicalRoot,
+      npmVersion: npmRuntime.npmVersion,
+      artifactDirectory: generationOptions.artifactDirectory,
+      noticePath: generationOptions.noticePath,
+    });
     assertFormalInputsUnchanged(canonicalRoot, inputHashes);
     const guardedDownload = async (lockedPackage, downloadOptions) => {
       assertFormalInputsUnchanged(canonicalRoot, inputHashes);
@@ -260,9 +278,19 @@ export async function generateReviewedSupplyChainArtifacts({
     };
     const inspections = await reviewTarballs({
       download: guardedDownload,
-      licenseEvidence,
+      licenseEvidence: activeLicenseEvidence,
       lockedPackages,
     });
+    assertFormalInputsUnchanged(canonicalRoot, inputHashes);
+    const previousAfterReview = preflightPreviousSupplyChainArtifacts({
+      root: canonicalRoot,
+      npmVersion: npmRuntime.npmVersion,
+      artifactDirectory: generationOptions.artifactDirectory,
+      noticePath: generationOptions.noticePath,
+    });
+    if (previousPreflight !== previousAfterReview) {
+      fail("SPDX_ARTIFACT_CONCURRENT_CHANGE", "下载期间旧供应链制品的身份或内容发生变化。");
+    }
     assertFormalInputsUnchanged(canonicalRoot, inputHashes);
     return await generate({
       ...generationOptions,
@@ -272,6 +300,7 @@ export async function generateReviewedSupplyChainArtifacts({
       root: canonicalRoot,
       licenseEvidence,
       tarballInspections: inspections,
+      expectedPreviousPreflight: previousPreflight,
     });
   } catch (error) {
     pendingError = error;
@@ -281,9 +310,12 @@ export async function generateReviewedSupplyChainArtifacts({
       releaseFormalGenerationLock(formalLock);
     } catch {
       if (pendingError?.code) {
+        const proposed = pendingError.preflightFirstFailureCode ?? pendingError.code;
+        const first = typeof proposed === "string" && /^[A-Z][A-Z0-9_]{1,127}$/u.test(proposed)
+          ? proposed : "SPDX_PREFLIGHT_INTERNAL";
         fail(
           "SPDX_FORMAL_GENERATION_LOCK_CLEANUP_AFTER_FAILURE",
-          `${pendingError.code} 后正式生成锁清理失败。`,
+          `${first} 后正式生成锁清理失败。`,
         );
       }
       fail("SPDX_FORMAL_GENERATION_LOCK_CLEANUP", "正式生成完成后锁清理失败。" );

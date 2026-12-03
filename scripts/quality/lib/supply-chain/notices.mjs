@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { canonicalJsonBytes } from "./spdx.mjs";
 import {
+  assertCanonicalPackageLocation,
   buildExpectedSpdxGraph,
   exactPackageIdentity,
 } from "./lockfile.mjs";
@@ -622,31 +623,27 @@ function projectSelfClosureSpdxPackage({
 }
 
 function validateSelfClosureIdentityProjection(package_, record) {
+  try {
+    // 旧 SPDX 不保存 npm alias 声明，只能校验安装路径结构，不能证明历史别名授权。
+    assertCanonicalPackageLocation(package_.packageFileName);
+  } catch {
+    fail(
+      "SUPPLY_CHAIN_NOTICE_CLOSURE",
+      `${record.identity} 的 SPDX packageFileName 不是受控安装路径。`,
+    );
+  }
   let expected;
   try {
     expected = projectSelfClosureSpdxPackage({
       integrity: record.integrity,
-      packageFileName: package_.packageFileName,
+      packageFileName: `node_modules/${package_.name}`,
       resolved: record.resolved,
       versionInfo: package_.versionInfo,
     });
   } catch {
-    try {
-      projectSelfClosureSpdxPackage({
-        integrity: record.integrity,
-        packageFileName: `node_modules/${package_.name}`,
-        resolved: record.resolved,
-        versionInfo: package_.versionInfo,
-      });
-    } catch {
-      fail(
-        "SUPPLY_CHAIN_NOTICE_SOURCE",
-        `${record.identity} 的 NOTICE 来源无法从精确包身份派生。`,
-      );
-    }
     fail(
-      "SUPPLY_CHAIN_NOTICE_CLOSURE",
-      `${record.identity} 的 SPDX packageFileName 无法投影为精确包身份。`,
+      "SUPPLY_CHAIN_NOTICE_SOURCE",
+      `${record.identity} 的 NOTICE 来源无法从精确包身份派生。`,
     );
   }
 
@@ -655,7 +652,6 @@ function validateSelfClosureIdentityProjection(package_, record) {
     || package_.SPDXID !== expected.SPDXID
     || package_.name !== expected.name
     || package_.versionInfo !== expected.versionInfo
-    || package_.packageFileName !== expected.packageFileName
   ) {
     fail(
       "SUPPLY_CHAIN_NOTICE_CLOSURE",
@@ -688,6 +684,7 @@ export function validateSpdxNoticesSelfClosure({ bytes, document }) {
   }
 
   const spdxByIdentity = new Map();
+  const spdxInstallationPaths = new Set();
   for (const package_ of document.packages) {
     if (
       package_ === null
@@ -698,6 +695,10 @@ export function validateSpdxNoticesSelfClosure({ bytes, document }) {
       fail("SUPPLY_CHAIN_NOTICE_CLOSURE", "SPDX package 无法投影为 NOTICE 依赖身份。");
     }
     if (package_.packageFileName === "") continue;
+    if (spdxInstallationPaths.has(package_.packageFileName)) {
+      fail("SUPPLY_CHAIN_NOTICE_CLOSURE", "不同 SPDX 包不能复用同一安装路径。");
+    }
+    spdxInstallationPaths.add(package_.packageFileName);
 
     let identity;
     try {

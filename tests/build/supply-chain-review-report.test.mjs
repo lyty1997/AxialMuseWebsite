@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { NpmIsolationError } from "../../scripts/quality/lib/supply-chain/errors.mjs";
 import {
@@ -7,10 +9,20 @@ import {
   SUPPLY_CHAIN_INPUT_PATHS,
 } from "../../scripts/quality/lib/supply-chain/input-receipt.mjs";
 import {
+  D185_ADDITIONAL_SECTION_IDENTITIES,
+  D185_MIT_GAP_IDENTITIES,
+  D185_MIT_GAP_LIMITATIONS,
+  d185MitGapAdmissionClarification,
+  projectDependencyLicenseEvidence,
+  readAndValidateDependencyLicenseEvidence,
+  validateDependencyLicenseEvidenceGraph,
   validateDependencyLicenseEvidenceObject,
   validatePackageLicenseEvidence,
 } from "../../scripts/quality/lib/supply-chain/license-evidence.mjs";
-import { packageEvidenceSha256FromTarballInspection } from "../../scripts/quality/lib/supply-chain/notices.mjs";
+import {
+  packageEvidenceSha256FromTarballInspection,
+  parseThirdPartyNotices,
+} from "../../scripts/quality/lib/supply-chain/notices.mjs";
 import { EXPECTED_DEPENDENCY_POLICY } from "../../scripts/quality/lib/supply-chain/policy.mjs";
 import {
   createSupplyChainReviewReport,
@@ -20,6 +32,7 @@ import {
 import { canonicalJsonBytes } from "../../scripts/quality/lib/supply-chain/spdx.mjs";
 import {
   emptyDependencyLicenseEvidence,
+  historicalDependencyLicenseEvidence,
   ownerExceptionRecord,
 } from "./supply-chain-license-evidence-fixture.mjs";
 
@@ -203,6 +216,119 @@ function packageFixture(identity, options = {}) {
 }
 
 test("D-077 deterministic supply-chain candidate review report", async (suite) => {
+  await suite.test("binds both exact historical and D-185 evidence partitions", () => {
+    const outer = mkdtempSync("/tmp/axial-muse-d185-evidence-test-");
+    const path = join(outer, "docs/contracts/dependency-license-evidence.json");
+    mkdirSync(join(outer, "docs/contracts"), { recursive: true });
+    const evidence = historicalDependencyLicenseEvidence();
+    const save = (value) => writeFileSync(path, canonicalJsonBytes(value), "utf8");
+    try {
+      save(evidence);
+      assert.deepEqual(readAndValidateDependencyLicenseEvidence(outer), evidence);
+
+      const legacy = clone(evidence);
+      for (const key of ["legalEvidence", "licenseDecisions"]) {
+        for (const [identity, record] of Object.entries(legacy[key])) {
+          if (record.decisionId === "D-185") delete legacy[key][identity];
+        }
+      }
+      save(legacy);
+      expectCode(() => readAndValidateDependencyLicenseEvidence(outer), "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE");
+
+      const incomplete = clone(evidence);
+      delete incomplete.legalEvidence[D185_ADDITIONAL_SECTION_IDENTITIES[0]];
+      save(incomplete);
+      expectCode(() => readAndValidateDependencyLicenseEvidence(outer), "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE");
+      const altered = clone(evidence);
+      altered.legalEvidence[D185_ADDITIONAL_SECTION_IDENTITIES[0]].source.fileRawSha256 = "b".repeat(64);
+      save(altered);
+      expectCode(() => readAndValidateDependencyLicenseEvidence(outer), "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE");
+      const historicalDrift = clone(evidence);
+      delete historicalDrift.legalEvidence["boolbase@1.0.0"];
+      save(historicalDrift);
+      expectCode(() => readAndValidateDependencyLicenseEvidence(outer), "SUPPLY_CHAIN_LICENSE_EVIDENCE_SCOPE");
+      const gapDrift = clone(evidence);
+      gapDrift.legalEvidence[D185_MIT_GAP_IDENTITIES[0]].limitations += " Changed.";
+      save(gapDrift);
+      expectCode(() => readAndValidateDependencyLicenseEvidence(outer), "SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION");
+
+      const nextVersion = clone(evidence);
+      const approvedIdentity = D185_ADDITIONAL_SECTION_IDENTITIES[0];
+      nextVersion.legalEvidence[approvedIdentity.replace("@1.16.22", "@1.16.23")] =
+        nextVersion.legalEvidence[approvedIdentity];
+      delete nextVersion.legalEvidence[approvedIdentity];
+      expectCode(() => validateDependencyLicenseEvidenceObject(nextVersion), "SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION");
+      const wrongKind = clone(evidence);
+      wrongKind.legalEvidence[D185_MIT_GAP_IDENTITIES[0]].evidenceType = "owner-exception";
+      expectCode(() => validateDependencyLicenseEvidenceObject(wrongKind), "SUPPLY_CHAIN_LICENSE_EVIDENCE_DECISION");
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
+  });
+
+  await suite.test("retains Apache and exact MIT section, or explicitly preserves the accepted gap", () => {
+    const evidence = historicalDependencyLicenseEvidence();
+    const additionalIdentity = D185_ADDITIONAL_SECTION_IDENTITIES[0];
+    const gapIdentity = D185_MIT_GAP_IDENTITIES[0];
+    const native = parseThirdPartyNotices(readFileSync(new URL("../../THIRD_PARTY_NOTICES", import.meta.url)))
+      .flatMap((entry) => entry.licenseFiles)
+      .find((file) => file.path === "package/LICENSE"
+        && file.rawSha256 === "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91");
+    assert.ok(native);
+    const packageFor = (identity) => {
+      const record = evidence.legalEvidence[identity];
+      const locked = lockedPackage(identity);
+      locked.resolved = record.resolved;
+      locked.integrity = record.integrity;
+      const files = [legalFile(native.path, native.text)];
+      if (record.evidenceType === "tarball-additional-section") {
+        files.push(legalFile(
+          `supplement/tarball/README.md#bytes-${record.source.startByte}-${record.source.endByte}`,
+          record.source.text,
+        ));
+      }
+      return {
+        locked,
+        inspection: inspectionFor(locked, {
+          licenseDeclared: record.licenseDeclared,
+          inspection: { licenseFiles: files },
+        }),
+      };
+    };
+    const additional = packageFor(additionalIdentity);
+    const gap = packageFor(gapIdentity);
+    const input = reviewInput([additional, gap]);
+    input.licenseEvidence = evidence;
+    const report = createSupplyChainReviewReport(input);
+    assert.deepEqual(report.packages.map((entry) => entry.licensePolicy.classification), [
+      "review-required", "review-required",
+    ]);
+    assert.equal(additional.inspection.licenseFiles.length, 2);
+    assert.equal(gap.inspection.licenseFiles.length, 1);
+    assert.match(d185MitGapAdmissionClarification(evidence.legalEvidence[gapIdentity]), /missing-mit-license-text/u);
+    const invalidGap = clone(evidence.legalEvidence[gapIdentity]);
+    invalidGap.limitations = `${D185_MIT_GAP_LIMITATIONS} Changed.`;
+    expectCode(() => d185MitGapAdmissionClarification(invalidGap), "SUPPLY_CHAIN_LICENSE_OWNER_RISK");
+
+    const licensePackage = (fixture) => ({
+      identity: fixture.locked.identity,
+      integrity: fixture.locked.integrity,
+      resolved: fixture.locked.resolved,
+      licenseDeclared: fixture.inspection.licenseDeclared,
+    });
+    const validate = (fixture, files) => validatePackageLicenseEvidence({
+      package_: licensePackage(fixture), licenseFiles: files, evidence,
+    });
+    expectCode(() => validate(additional, additional.inspection.licenseFiles.slice(0, 1)), "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE");
+    const badNative = clone(additional.inspection.licenseFiles);
+    badNative[0].text += "tampered";
+    expectCode(() => validate(additional, badNative), "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE");
+    const badSection = clone(additional.inspection.licenseFiles);
+    badSection[1].text += "tampered";
+    expectCode(() => validate(additional, badSection), "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE");
+    expectCode(() => validate(gap, [...gap.inspection.licenseFiles, additional.inspection.licenseFiles[1]]), "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE");
+  });
+
   await suite.test("emits a fixed canonical envelope and unsigned UTF-8 identity order", () => {
     const zeta = packageFixture("zeta@1.0.0", { digestByte: 0x22 });
     const alpha = packageFixture("@scope/alpha@2.0.0", {
@@ -297,6 +423,58 @@ test("D-077 deterministic supply-chain candidate review report", async (suite) =
       () => createSupplyChainReviewReport(reviewInput([unadmitted])),
       "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE",
     );
+  });
+
+  await suite.test("projects immutable historical decisions onto the current exact lock graph", () => {
+    const active = packageFixture("boolbase@1.0.0");
+    const historical = packageFixture("@swc/counter@0.1.3");
+    active.inspection.licenseFiles = [];
+    historical.inspection.licenseFiles = [];
+    const input = reviewInput([active]);
+    input.licenseEvidence.legalEvidence[active.locked.identity] = ownerExceptionRecord(active.locked);
+    input.licenseEvidence.legalEvidence[historical.locked.identity] = ownerExceptionRecord(historical.locked);
+    const original = clone(input.licenseEvidence);
+
+    const report = createSupplyChainReviewReport(input);
+    assert.equal(report.packages.length, 1);
+    assert.deepEqual(input.licenseEvidence, original);
+    const activeEvidence = projectDependencyLicenseEvidence({
+      evidence: input.licenseEvidence,
+      lockedPackages: input.lockedPackages,
+    });
+    assert.deepEqual(Object.keys(activeEvidence.legalEvidence), [active.locked.identity]);
+    expectCode(() => validateDependencyLicenseEvidenceGraph({
+      evidence: original,
+      packages: [{
+        ...active.locked,
+        licenseDeclared: active.inspection.licenseDeclared,
+      }],
+    }), "SUPPLY_CHAIN_LICENSE_EVIDENCE_STALE");
+
+    const reentered = clone(input);
+    reentered.lockedPackages.push(historical.locked);
+    reentered.inspections.push(historical.inspection);
+    assert.equal(createSupplyChainReviewReport(reentered).packages.length, 2);
+
+    for (const field of ["integrity", "resolved"]) {
+      const drift = clone(input);
+      drift.lockedPackages[0][field] = `${drift.lockedPackages[0][field]}-changed`;
+      expectCode(() => createSupplyChainReviewReport(drift), "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
+    }
+    const licenseDrift = clone(input);
+    licenseDrift.inspections[0].licenseDeclared = "Apache-2.0";
+    expectCode(() => createSupplyChainReviewReport(licenseDrift), "SUPPLY_CHAIN_LICENSE_EVIDENCE_DRIFT");
+
+    const newer = packageFixture("boolbase@1.0.1");
+    newer.inspection.licenseFiles = [];
+    const newVersion = reviewInput([newer]);
+    newVersion.licenseEvidence = clone(original);
+    expectCode(() => createSupplyChainReviewReport(newVersion), "SUPPLY_CHAIN_LICENSE_EVIDENCE_CLOSURE");
+    expectCode(() => projectDependencyLicenseEvidence({
+      evidence: original,
+      lockedPackages: input.lockedPackages,
+      skip: [active.locked.identity],
+    }), "SUPPLY_CHAIN_LICENSE_EVIDENCE_PROJECTION");
   });
 
   await suite.test("closes supplemental evidence across inspection and persisted file projections", () => {

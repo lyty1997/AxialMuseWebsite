@@ -2,9 +2,16 @@ import { collectLockedPackages, exactPackageIdentity } from "./lockfile.mjs";
 import { fail } from "./errors.mjs";
 import {
   classifyExactPackageLicense,
+  d185MitGapAdmissionClarification,
   ownerExceptionAdmissionClarification,
+  projectDependencyLicenseEvidence,
   validateDependencyLicenseEvidenceGraph,
 } from "./license-evidence.mjs";
+
+export const D185_SWC_OBLIGATION =
+  "Retain applicable Apache-2.0 and MIT license terms, copyright notices and attribution.";
+export const D185_CANIUSE_OBLIGATION =
+  "Credit Ben Briggs as package author where required; preserve upstream data attribution, source https://github.com/browserslist/caniuse-lite, https://creativecommons.org/licenses/by/4.0/, disclaimers and indication of changes as required.";
 
 function compareBytes(left, right) {
   return Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
@@ -76,6 +83,10 @@ export function validateSpdxLicenseClosure({
 
   const classifications = {};
   const licensePackages = [];
+  const activeLicenseEvidence = projectDependencyLicenseEvidence({
+    evidence: licenseEvidence,
+    lockedPackages,
+  });
   for (const package_ of lockedPackages) {
     const spdxPackage = packagesByIdentity.get(package_.identity);
     const licensePackage = {
@@ -86,12 +97,35 @@ export function validateSpdxLicenseClosure({
     };
     licensePackages.push(licensePackage);
     const { classification, licenseConcluded } = classifyExactPackageLicense({
-      evidence: licenseEvidence,
+      evidence: activeLicenseEvidence,
       package_: licensePackage,
       policy,
     });
     const admission = admissions.packages[package_.identity];
-    const legalEvidence = licenseEvidence.legalEvidence[package_.identity] ?? null;
+    const legalEvidence = activeLicenseEvidence.legalEvidence[package_.identity] ?? null;
+    const exactDecision = legalEvidence
+      ?? activeLicenseEvidence.licenseDecisions[package_.identity]
+      ?? null;
+    if (exactDecision?.decisionId === "D-185") {
+      const obligation = package_.identity === "caniuse-lite@1.0.30001829"
+        ? D185_CANIUSE_OBLIGATION
+        : D185_SWC_OBLIGATION;
+      if (admission.decisionId !== "D-185" || !admission.obligations.includes(obligation)) {
+        fail(
+          "SUPPLY_CHAIN_LICENSE_D185_OBLIGATION",
+          `${package_.identity} 的精确许可证决定或义务没有投影到 admissions。`,
+        );
+      }
+      if (
+        legalEvidence?.evidenceType === "mit-text-gap"
+        && admission.licenseClarification !== d185MitGapAdmissionClarification(legalEvidence)
+      ) {
+        fail(
+          "SUPPLY_CHAIN_LICENSE_D185_RISK",
+          `${package_.identity} 的 MIT 正文证据缺口没有精确投影到 admissions。`,
+        );
+      }
+    }
     if (
       legalEvidence?.evidenceType === "owner-exception"
       && (
@@ -124,7 +158,7 @@ export function validateSpdxLicenseClosure({
     };
   }
   validateDependencyLicenseEvidenceGraph({
-    evidence: licenseEvidence,
+    evidence: activeLicenseEvidence,
     packages: licensePackages,
   });
   return classifications;

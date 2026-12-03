@@ -532,6 +532,86 @@ test("D-077 existing SPDX/NOTICE derivable self-closure", async (suite) => {
     validateSpdxNoticesSelfClosure(fixture);
   });
 
+  await suite.test("accepts canonical identities at real npm alias installation paths", () => {
+    const loadable = recordFixture({
+      identity: "@docusaurus/react-loadable@6.0.0",
+      resolved: "https://registry.npmjs.org/@docusaurus/react-loadable/-/react-loadable-6.0.0.tgz",
+    });
+    const helmet = recordFixture({
+      identity: "@slorber/react-helmet-async@1.3.0",
+      resolved: "https://registry.npmjs.org/@slorber/react-helmet-async/-/react-helmet-async-1.3.0.tgz",
+    });
+    const fixture = selfClosureFixture([loadable, helmet], {
+      packageFileNames: {
+        [loadable.identity]: "node_modules/react-loadable",
+        [helmet.identity]: "node_modules/react-helmet-async",
+      },
+    });
+    assert.deepEqual(
+      validateSpdxNoticesSelfClosure(fixture).map(({ identity }) => identity),
+      [loadable.identity, helmet.identity],
+    );
+    fixture.document.packages.find(({ name }) => name === "@slorber/react-helmet-async")
+      .packageFileName = "node_modules/container/node_modules/react-helmet-async";
+    validateSpdxNoticesSelfClosure(fixture);
+    // 旧制品不保存 alias 声明；此通过只证明路径结构，不能声称历史 alias 已认证。
+  });
+
+  await suite.test("rejects canonical identity, source, checksum and purl drift at an alias path", () => {
+    const record = recordFixture({
+      identity: "@docusaurus/react-loadable@6.0.0",
+      resolved: "https://registry.npmjs.org/@docusaurus/react-loadable/-/react-loadable-6.0.0.tgz",
+    });
+    const base = selfClosureFixture([record], {
+      packageFileNames: { [record.identity]: "node_modules/react-loadable" },
+    });
+    for (const [mutate, code] of [
+      [(package_) => { package_.name = "@docusaurus/other"; }, "SUPPLY_CHAIN_NOTICE_CLOSURE"],
+      [(package_) => { package_.versionInfo = "6.0.1"; }, "SUPPLY_CHAIN_NOTICE_CLOSURE"],
+      [(package_) => { package_.SPDXID = "SPDXRef-Package-other-6.0.0"; }, "SUPPLY_CHAIN_NOTICE_CLOSURE"],
+      [(package_) => { package_.downloadLocation += "-other"; }, "SUPPLY_CHAIN_NOTICE_SOURCE"],
+      [(package_) => { package_.checksums[0].checksumValue = "f".repeat(128); }, "SUPPLY_CHAIN_NOTICE_CHECKSUM"],
+      [(package_) => { package_.externalRefs[0].referenceLocator = "pkg:npm/react-loadable@6.0.0"; }, "SUPPLY_CHAIN_NOTICE_CLOSURE"],
+    ]) {
+      const altered = clone(base);
+      mutate(altered.document.packages[1]);
+      expectCode(() => validateSpdxNoticesSelfClosure(altered), code);
+    }
+  });
+
+  await suite.test("rejects duplicate installation paths for aliases and ordinary identities", () => {
+    const loadable = recordFixture({
+      identity: "@docusaurus/react-loadable@6.0.0",
+      resolved: "https://registry.npmjs.org/@docusaurus/react-loadable/-/react-loadable-6.0.0.tgz",
+    });
+    const helmet = recordFixture({
+      identity: "@slorber/react-helmet-async@1.3.0",
+      resolved: "https://registry.npmjs.org/@slorber/react-helmet-async/-/react-helmet-async-1.3.0.tgz",
+    });
+    for (const path of ["node_modules/react-loadable", "node_modules/react-helmet-async"]) {
+      const aliases = selfClosureFixture([loadable, helmet], {
+        packageFileNames: { [loadable.identity]: path, [helmet.identity]: path },
+      });
+      expectCode(() => validateSpdxNoticesSelfClosure(aliases), "SUPPLY_CHAIN_NOTICE_CLOSURE");
+    }
+
+    const ordinary = selfClosureFixture([recordFixture(), alphaRecord()], {
+      packageFileNames: {
+        "zeta@1.2.3": "node_modules/zeta",
+        "@scope/alpha@2.0.0": "node_modules/zeta",
+      },
+    });
+    expectCode(() => validateSpdxNoticesSelfClosure(ordinary), "SUPPLY_CHAIN_NOTICE_CLOSURE");
+
+    // 同一 canonical identity 即便出现不同路径，SPDX 也必须事先折叠为一个条目。
+    const duplicateIdentity = selfClosureFixture([recordFixture()]);
+    duplicateIdentity.document.packages.push({
+      ...clone(duplicateIdentity.document.packages[1]),
+      packageFileName: "node_modules/container/node_modules/zeta",
+    });
+    expectCode(() => validateSpdxNoticesSelfClosure(duplicateIdentity), "SUPPLY_CHAIN_NOTICE_CLOSURE");
+  });
+
   await suite.test("rejects package identity and inventory drift", () => {
     const missing = selfClosureFixture([recordFixture(), alphaRecord()]);
     missing.document.packages.pop();
@@ -578,7 +658,7 @@ test("D-077 existing SPDX/NOTICE derivable self-closure", async (suite) => {
     );
   });
 
-  await suite.test("rejects jointly drifted source, package path and purl projections", () => {
+  await suite.test("rejects source, malformed installation path and purl projections", () => {
     const sourceRecord = recordFixture({
       resolved: "https://registry.npmjs.org/other/-/other-9.9.9.tgz",
     });
@@ -589,11 +669,21 @@ test("D-077 existing SPDX/NOTICE derivable self-closure", async (suite) => {
     );
 
     const path = selfClosureFixture([recordFixture()]);
+    for (const invalidPath of [
+      "node_modules/not-zeta/escape",
+      "node_modules/../zeta",
+      "node_modules/@scope",
+      "node_modules/zeta/node_modules/",
+      "/node_modules/zeta",
+      "node_modules\\zeta",
+    ]) {
+      path.document.packages[1].packageFileName = invalidPath;
+      expectCode(() => validateSpdxNoticesSelfClosure(path), "SUPPLY_CHAIN_NOTICE_CLOSURE");
+    }
+
+    // 语法合法但名称不同的路径可能是 alias；旧 SPDX/NOTICE 不含声明，不能据此排除。
     path.document.packages[1].packageFileName = "node_modules/not-zeta";
-    expectCode(
-      () => validateSpdxNoticesSelfClosure(path),
-      "SUPPLY_CHAIN_NOTICE_CLOSURE",
-    );
+    validateSpdxNoticesSelfClosure(path);
 
     const purl = selfClosureFixture([recordFixture()]);
     purl.document.packages[1].externalRefs[0].referenceLocator = "pkg:npm/other@9.9.9";

@@ -37,7 +37,10 @@ import {
   supplyChainInputReceiptSha256,
 } from "./input-receipt.mjs";
 import { readAndValidateDependencyPolicy } from "./policy.mjs";
-import { readAndValidateDependencyLicenseEvidence } from "./license-evidence.mjs";
+import {
+  projectDependencyLicenseEvidence,
+  readAndValidateDependencyLicenseEvidence,
+} from "./license-evidence.mjs";
 import {
   renderSupplyChainReviewReport,
   validateSupplyChainReviewInspection,
@@ -627,6 +630,10 @@ export async function reviewSupplyChainCandidates({
   const policy = readAndValidateDependencyPolicy(canonicalRoot);
   const licenseEvidence = readAndValidateDependencyLicenseEvidence(canonicalRoot);
   const lockedPackages = collectLockedPackages(lockfile, manifest);
+  const activeLicenseEvidence = projectDependencyLicenseEvidence({
+    evidence: licenseEvidence,
+    lockedPackages,
+  });
   const receipt = createSupplyChainInputReceipt({ inputs: inputHashes, runtime });
   const assertInputsUnchanged = () => assertSupplyChainInputReceiptCurrent({
     code: "SUPPLY_CHAIN_REVIEW_INPUT_DRIFT",
@@ -654,7 +661,7 @@ export async function reviewSupplyChainCandidates({
     assertInputsUnchanged();
     const inspections = await reviewTarballs({
       download: guardedDownload,
-      licenseEvidence,
+      licenseEvidence: activeLicenseEvidence,
       lockedPackages,
       validateInspection: validateSupplyChainReviewInspection,
     });

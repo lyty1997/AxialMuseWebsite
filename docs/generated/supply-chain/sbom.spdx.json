@@ -1,7 +1,7 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-07-20T16:42:17Z",
+    "created": "2026-12-02T14:53:35Z",
     "creators": [
       "Tool: axial-muse-supply-chain-1.0.0",
       "Tool: npm/cli-11.16.0"
@@ -11,7 +11,7 @@
   "documentDescribes": [
     "SPDXRef-Package-axial-muse-website-0.1.0"
   ],
-  "documentNamespace": "https://www.axialmuse.com/spdx/npm/axial-muse-website/dc4b700d64bf9abceaa8366b3dd688872ac40460b8c6f70f2db02d8f236f975b",
+  "documentNamespace": "https://www.axialmuse.com/spdx/npm/axial-muse-website/ed36925f81f6de0e03705beef2f03a0660a3858857facc8dbc285cd53f6a0393",
   "name": "axial-muse-website@0.1.0",
   "packages": [
     {
@@ -3759,18 +3759,18 @@
       "versionInfo": "1.0.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-baseline-browser-mapping-2.10.43",
+      "SPDXID": "SPDXRef-Package-baseline-browser-mapping-2.11.41",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "02362947bf240d6018dc47e3f9c0d3147f6df520a82fb3a84e9d4139bd26415ed2fba0a22f09d6337172c6126d74fb9f0c52b3982485a149dc2a35a024465309"
+          "checksumValue": "ca32ffb190a96e92f4a1cc26ad47b560551e97231c89f701c85e14602043cae6c55d046cde5523a3d5683ca763a051619b32c00063496f5181042409e81e1eca"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.10.43.tgz",
+      "downloadLocation": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.41.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/baseline-browser-mapping@2.10.43",
+          "referenceLocator": "pkg:npm/baseline-browser-mapping@2.11.41",
           "referenceType": "purl"
         }
       ],
@@ -3779,7 +3779,7 @@
       "licenseDeclared": "Apache-2.0",
       "name": "baseline-browser-mapping",
       "packageFileName": "node_modules/baseline-browser-mapping",
-      "versionInfo": "2.10.43"
+      "versionInfo": "2.11.41"
     },
     {
       "SPDXID": "SPDXRef-Package-batch-0.6.1",
@@ -3851,18 +3851,18 @@
       "versionInfo": "2.3.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-body-parser-1.20.6",
+      "SPDXID": "SPDXRef-Package-body-parser-1.20.9",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "a79b40cd2e7b8b9315f5f6450e3f4b788893644b9f6d27b6783a333fe12585e494ab59bbe0246ad63238998343755b3dbd0ced5c52ee93f19de81593770449e6"
+          "checksumValue": "148488431579bbdd58f60bee16adeafed03fa93a8b267dc0851704bf2a33ca1253879381145b6ff36ec074753b45bc9cb78afe05ad7ff7da056b5637cae16c77"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.6.tgz",
+      "downloadLocation": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.9.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/body-parser@1.20.6",
+          "referenceLocator": "pkg:npm/body-parser@1.20.9",
           "referenceType": "purl"
         }
       ],
@@ -3871,7 +3871,7 @@
       "licenseDeclared": "MIT",
       "name": "body-parser",
       "packageFileName": "node_modules/body-parser",
-      "versionInfo": "1.20.6"
+      "versionInfo": "1.20.9"
     },
     {
       "SPDXID": "SPDXRef-Package-bonjour-service-1.4.3",
@@ -3966,18 +3966,18 @@
       "versionInfo": "7.1.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-brace-expansion-1.1.16",
+      "SPDXID": "SPDXRef-Package-brace-expansion-1.1.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "203c38f0adbfda446483d2dd271babbeade557768182ad11118f3d76e12a151b618e53dd5c728c8fb12740e5d5724c73822b229dfde71dfadc13616e7c52d733"
+          "checksumValue": "08a2c34ee4ac374fabd5384cd16933cc123b7673c8eb11067dafc99d56082bd24d040d4dd4dc8fc17547a2bfff34a0ffcb7b03c69efae2c65d2e114aee91fc5d"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.16.tgz",
+      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/brace-expansion@1.1.16",
+          "referenceLocator": "pkg:npm/brace-expansion@1.1.22",
           "referenceType": "purl"
         }
       ],
@@ -3986,7 +3986,7 @@
       "licenseDeclared": "MIT",
       "name": "brace-expansion",
       "packageFileName": "node_modules/brace-expansion",
-      "versionInfo": "1.1.16"
+      "versionInfo": "1.1.22"
     },
     {
       "SPDXID": "SPDXRef-Package-braces-3.0.3",
@@ -4012,18 +4012,18 @@
       "versionInfo": "3.0.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-browserslist-4.28.6",
+      "SPDXID": "SPDXRef-Package-browserslist-4.29.6",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "15005834ad7954cb2584b1e903bfa7fa7d463a5175908776c5c0a0eff8fde5fdb800e17a54360c347e2617117b2ae69376feb6edf69ace93808c5cccadf24e53"
+          "checksumValue": "0a6555210dd155ce47c5811cf57f381afc4afc2f02d701fc4e528088eeee4f117c3c3c2deebf2df5093727d36430e5735f93bf1db2efdf2cf1660f473eb9c8f7"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/browserslist/-/browserslist-4.28.6.tgz",
+      "downloadLocation": "https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/browserslist@4.28.6",
+          "referenceLocator": "pkg:npm/browserslist@4.29.6",
           "referenceType": "purl"
         }
       ],
@@ -4032,7 +4032,7 @@
       "licenseDeclared": "MIT",
       "name": "browserslist",
       "packageFileName": "node_modules/browserslist",
-      "versionInfo": "4.28.6"
+      "versionInfo": "4.29.6"
     },
     {
       "SPDXID": "SPDXRef-Package-buffer-from-1.1.2",
@@ -4380,18 +4380,18 @@
       "versionInfo": "3.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-caniuse-lite-1.0.30001806",
+      "SPDXID": "SPDXRef-Package-caniuse-lite-1.0.30001829",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "ef60aebddf79cdb4983caaba16183c7832519738160dfeff9ada19bfa41efc360d08405d371a00dfead9014d998460a96659ecdc4b2c15abda66899c913e54bb"
+          "checksumValue": "15e56f95a56bdebf9c7472185f2661b5592aae84988d86a837122dc50363bacbab504f88a8e0dac03b1bce4d361c9822d9174a89a186166f8429b5e4bbec884e"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001806.tgz",
+      "downloadLocation": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001829.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/caniuse-lite@1.0.30001806",
+          "referenceLocator": "pkg:npm/caniuse-lite@1.0.30001829",
           "referenceType": "purl"
         }
       ],
@@ -4400,7 +4400,7 @@
       "licenseDeclared": "CC-BY-4.0",
       "name": "caniuse-lite",
       "packageFileName": "node_modules/caniuse-lite",
-      "versionInfo": "1.0.30001806"
+      "versionInfo": "1.0.30001829"
     },
     {
       "SPDXID": "SPDXRef-Package-ccount-2.0.1",
@@ -4909,18 +4909,18 @@
       "versionInfo": "1.1.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-colord-2.9.3",
+      "SPDXID": "SPDXRef-Package-colord-2.14.1",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "8de0b56b15e99dbd3fda79ff6352cfb8b7605c12c7eda0dc1eee0a10a7eac37094857ed9a5f05294f2b2a9713a6ed2201337d6b6b5f7fedc8109a0af5ef3243b"
+          "checksumValue": "a009d175466d22838dcfdcb925910cfce820e26fde608be90afcc564814e3dfada2ea5584e67af7fad7278885c2eaffd117ced18ec05e0edfaa42bb5e3706a1b"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/colord/-/colord-2.9.3.tgz",
+      "downloadLocation": "https://registry.npmjs.org/colord/-/colord-2.14.1.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/colord@2.9.3",
+          "referenceLocator": "pkg:npm/colord@2.14.1",
           "referenceType": "purl"
         }
       ],
@@ -4929,7 +4929,7 @@
       "licenseDeclared": "MIT",
       "name": "colord",
       "packageFileName": "node_modules/colord",
-      "versionInfo": "2.9.3"
+      "versionInfo": "2.14.1"
     },
     {
       "SPDXID": "SPDXRef-Package-colorette-2.0.20",
@@ -5185,18 +5185,18 @@
       "versionInfo": "2.0.18"
     },
     {
-      "SPDXID": "SPDXRef-Package-compression-1.8.1",
+      "SPDXID": "SPDXRef-Package-compression-1.8.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "f6602a18f1cb6a48422de372c4f90ae31568ef8eb343f7332c7d4acbebe48ad32759f599a6cf2bd2a5eec21c22cda80246db6c2f895f1b8a483af6962e900fd3"
+          "checksumValue": "a3cbc8e5113903a11554e77da38d632a9e35689a26f904c43bf071f0c60d8dec4ca3f06fd963a351f66bf9a2f45a7612832994cbacde82ea8b4ec22157480cbd"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/compression/-/compression-1.8.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/compression/-/compression-1.8.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/compression@1.8.1",
+          "referenceLocator": "pkg:npm/compression@1.8.2",
           "referenceType": "purl"
         }
       ],
@@ -5205,7 +5205,7 @@
       "licenseDeclared": "MIT",
       "name": "compression",
       "packageFileName": "node_modules/compression",
-      "versionInfo": "1.8.1"
+      "versionInfo": "1.8.2"
     },
     {
       "SPDXID": "SPDXRef-Package-concat-map-0.0.1",
@@ -5599,18 +5599,18 @@
       "versionInfo": "8.3.6"
     },
     {
-      "SPDXID": "SPDXRef-Package-cross-spawn-7.0.6",
+      "SPDXID": "SPDXRef-Package-cross-spawn-7.1.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "checksumValue": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/cross-spawn@7.0.6",
+          "referenceLocator": "pkg:npm/cross-spawn@7.1.2",
           "referenceType": "purl"
         }
       ],
@@ -5619,7 +5619,7 @@
       "licenseDeclared": "MIT",
       "name": "cross-spawn",
       "packageFileName": "node_modules/cross-spawn",
-      "versionInfo": "7.0.6"
+      "versionInfo": "7.1.2"
     },
     {
       "SPDXID": "SPDXRef-Package-crypto-random-string-4.0.0",
@@ -5919,29 +5919,6 @@
       "name": "cssdb",
       "packageFileName": "node_modules/cssdb",
       "versionInfo": "8.9.0"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-cssesc-3.0.0",
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "fd36ff25c8cad75d67352706a1be4c36db27b4d3356823540e2a41fd39306458720ebac4e3b48ec7fd7cc05d9b6e381cdd9cc248a5b54f99ede446c5a00cff56"
-        }
-      ],
-      "downloadLocation": "https://registry.npmjs.org/cssesc/-/cssesc-3.0.0.tgz",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/cssesc@3.0.0",
-          "referenceType": "purl"
-        }
-      ],
-      "filesAnalyzed": false,
-      "homepage": "NOASSERTION",
-      "licenseDeclared": "MIT",
-      "name": "cssesc",
-      "packageFileName": "node_modules/cssesc",
-      "versionInfo": "3.0.0"
     },
     {
       "SPDXID": "SPDXRef-Package-cssnano-6.1.2",
@@ -8865,18 +8842,18 @@
       "versionInfo": "1.1.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-electron-to-chromium-1.5.393",
+      "SPDXID": "SPDXRef-Package-electron-to-chromium-1.5.497",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "9220c974851ac2e108729f57a0808aa7589360311b820b883eae76e8dd50ee32100de4370aaa0cc7bd74db93c8ffb138f0376dc361ee5ac56363b69f1203719a"
+          "checksumValue": "e8039d6ad0aa9342aa45b62b3b6f997f213a238ba44f4ee519cd2e5c13daa6f220e2f674d2183ef2474ed7d9cbecf55f4b6a500536fdcb376dd5e7e4cf4dafbf"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.393.tgz",
+      "downloadLocation": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.497.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/electron-to-chromium@1.5.393",
+          "referenceLocator": "pkg:npm/electron-to-chromium@1.5.497",
           "referenceType": "purl"
         }
       ],
@@ -8885,7 +8862,7 @@
       "licenseDeclared": "ISC",
       "name": "electron-to-chromium",
       "packageFileName": "node_modules/electron-to-chromium",
-      "versionInfo": "1.5.393"
+      "versionInfo": "1.5.497"
     },
     {
       "SPDXID": "SPDXRef-Package-emnapi.core-1.11.2",
@@ -9900,18 +9877,18 @@
       "versionInfo": "5.1.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-express-4.22.2",
+      "SPDXID": "SPDXRef-Package-express-4.22.3",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "22e2fe125ae8bb666f0851ecd7cfc2233cb6373be8db99d9d7f0f6788665cfb73e4146b201c62888cd81b610a3b3e1011d5a6362372e2c302209681e217dd7d5"
+          "checksumValue": "05d72ce3edea969565c763519fa7e05f651edbf80645a3de6b079b81c94cd044520aa0e903ea301757dd3f08c951300958c4ee01ac630dffa1cdbd3fe1e2afbf"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/express/-/express-4.22.2.tgz",
+      "downloadLocation": "https://registry.npmjs.org/express/-/express-4.22.3.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/express@4.22.2",
+          "referenceLocator": "pkg:npm/express@4.22.3",
           "referenceType": "purl"
         }
       ],
@@ -9920,7 +9897,7 @@
       "licenseDeclared": "MIT",
       "name": "express",
       "packageFileName": "node_modules/express",
-      "versionInfo": "4.22.2"
+      "versionInfo": "4.22.3"
     },
     {
       "SPDXID": "SPDXRef-Package-extend-3.0.2",
@@ -10038,18 +10015,18 @@
       "versionInfo": "2.1.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-fast-uri-3.1.4",
+      "SPDXID": "SPDXRef-Package-fast-uri-3.1.9",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "f099db910e23b83caf62ce26805190aa0e32098b450ed52d9a9d90210ab5d5965ee42150e7072a9b5aea0e0021fd074cc92b819cfccc5222543591b937f02243"
+          "checksumValue": "852ff45addd86b4e37a0a5ecd2c231acca4a4084d784c2c8ad500a2978b8828cc60bdbfb6115959d7219ce334f4ced3633d05dc4b096a8ad7245780dce257225"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/fast-uri@3.1.4",
+          "referenceLocator": "pkg:npm/fast-uri@3.1.9",
           "referenceType": "purl"
         }
       ],
@@ -10058,7 +10035,7 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "fast-uri",
       "packageFileName": "node_modules/fast-uri",
-      "versionInfo": "3.1.4"
+      "versionInfo": "3.1.9"
     },
     {
       "SPDXID": "SPDXRef-Package-fastq-1.20.1",
@@ -10291,18 +10268,18 @@
       "versionInfo": "5.0.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-follow-redirects-1.16.0",
+      "SPDXID": "SPDXRef-Package-follow-redirects-1.16.3",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "cb9acdfee3ac69d153fc97d8c21c514b947b41c7be837cc6f7bf89aed159942f64957fd6e610fb8a22f349c2389d9a944bb0cd51d84f830e3123c5b62ee5e553"
+          "checksumValue": "b68392a2a37a779d568dfd5a38525872856fd5a343f6b8ff0b08cb534573e34a03b92a560dac8278a7b82692f934bd16745be838e088dc1468ebd1da8636d1d4"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.0.tgz",
+      "downloadLocation": "https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.3.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/follow-redirects@1.16.0",
+          "referenceLocator": "pkg:npm/follow-redirects@1.16.3",
           "referenceType": "purl"
         }
       ],
@@ -10311,7 +10288,7 @@
       "licenseDeclared": "MIT",
       "name": "follow-redirects",
       "packageFileName": "node_modules/follow-redirects",
-      "versionInfo": "1.16.0"
+      "versionInfo": "1.16.3"
     },
     {
       "SPDXID": "SPDXRef-Package-form-data-encoder-2.1.4",
@@ -11671,18 +11648,18 @@
       "versionInfo": "1.18.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "SPDXID": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "44acd158d3f1519a9bba4dc10b99865496c19d682bf9d8849e325ec483b2b456c1cc3cbcf056e1fd8bc1af70ec36b9758d801f8d67e901312fd0d3b7e450ee3d"
+          "checksumValue": "5e5b21683d494e987ed48b63d81fa6fb3ad568c2a6758904fb8e7653eb1c1c2b1080bd9e5e98c69624e61cb662f0bcb9ff0f3a202f591ab3984eecd3c9433102"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/http-proxy-middleware/-/http-proxy-middleware-2.0.10.tgz",
+      "downloadLocation": "https://registry.npmjs.org/http-proxy-middleware/-/http-proxy-middleware-2.0.12.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/http-proxy-middleware@2.0.10",
+          "referenceLocator": "pkg:npm/http-proxy-middleware@2.0.12",
           "referenceType": "purl"
         }
       ],
@@ -11691,7 +11668,7 @@
       "licenseDeclared": "MIT",
       "name": "http-proxy-middleware",
       "packageFileName": "node_modules/http-proxy-middleware",
-      "versionInfo": "2.0.10"
+      "versionInfo": "2.0.12"
     },
     {
       "SPDXID": "SPDXRef-Package-http2-wrapper-2.2.1",
@@ -11832,18 +11809,18 @@
       "versionInfo": "5.3.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-image-size-2.0.2",
+      "SPDXID": "SPDXRef-Package-image-size-2.3.0",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "211a972a5697c2048c00cb6937365ad5901ef26f926b5efbd03864f15912b0ff4b4be8870fad9977c1502acf1f6cf89a80113b073a055f6ddcc459f0b21a55eb"
+          "checksumValue": "3a2ad34f9ff26b97044b7ccc2b530730864c23e89b4526cb2e88209fa74a271746236e7b1a35e3993cf6f9ae43cc2497ac8b4626e25bf47e2959854cb5443925"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/image-size/-/image-size-2.0.2.tgz",
+      "downloadLocation": "https://registry.npmjs.org/image-size/-/image-size-2.3.0.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/image-size@2.0.2",
+          "referenceLocator": "pkg:npm/image-size@2.3.0",
           "referenceType": "purl"
         }
       ],
@@ -11852,7 +11829,7 @@
       "licenseDeclared": "MIT",
       "name": "image-size",
       "packageFileName": "node_modules/image-size",
-      "versionInfo": "2.0.2"
+      "versionInfo": "2.3.0"
     },
     {
       "SPDXID": "SPDXRef-Package-import-fresh-3.3.1",
@@ -13074,18 +13051,18 @@
       "versionInfo": "1.21.7"
     },
     {
-      "SPDXID": "SPDXRef-Package-joi-17.13.4",
+      "SPDXID": "SPDXRef-Package-joi-17.13.9",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "d51bae111ea49adf0af08de7216bcf64a8b945009be7af193f26383f08e5b9afb2a3eeb7653988c312d91f485e06688a378bb18ef0a26ab0eb8da787f38c6271"
+          "checksumValue": "9651424f6ad5b5fc20042688ab1b638a6fa21eaae0b2ce0e3621926228861fd8e78d6abdd29a5245f7ea9aa2afc296bc5be61f20bc9057a5f219c7a05d7d93e2"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/joi/-/joi-17.13.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/joi/-/joi-17.13.9.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/joi@17.13.4",
+          "referenceLocator": "pkg:npm/joi@17.13.9",
           "referenceType": "purl"
         }
       ],
@@ -13094,7 +13071,7 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "joi",
       "packageFileName": "node_modules/joi",
-      "versionInfo": "17.13.4"
+      "versionInfo": "17.13.9"
     },
     {
       "SPDXID": "SPDXRef-Package-jridgewell.gen-mapping-0.3.13",
@@ -13258,18 +13235,18 @@
       "versionInfo": "4.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-js-yaml-4.3.0",
+      "SPDXID": "SPDXRef-Package-js-yaml-4.3.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "d6d77bf3c6809e7679aaced5d90211975a308ed6296cab7be3d637c5abaa420c0820617fc575b3d70313101c793b72cade55cb56ea973dd3f18f6068147696f5"
+          "checksumValue": "48534ebd227e0e07fff409fdd38631f828129483c2908a5aa38aa8e7596979edb94c845e8dd1f7ae1478119306a0dc77fd33f73bec335ae893165e2ca9b96dcc"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.0.tgz",
+      "downloadLocation": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/js-yaml@4.3.0",
+          "referenceLocator": "pkg:npm/js-yaml@4.3.2",
           "referenceType": "purl"
         }
       ],
@@ -13278,7 +13255,7 @@
       "licenseDeclared": "MIT",
       "name": "js-yaml",
       "packageFileName": "node_modules/js-yaml",
-      "versionInfo": "4.3.0"
+      "versionInfo": "4.3.2"
     },
     {
       "SPDXID": "SPDXRef-Package-jsesc-3.1.0",
@@ -13994,18 +13971,18 @@
       "versionInfo": "7.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-launch-editor-2.14.1",
+      "SPDXID": "SPDXRef-Package-launch-editor-2.14.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "41606b42c3291fb80fafdeb976c283ff770a5a23684e3a404d07fef97abadcdeac29118cc25557cf8d4ed4865331f65080172d0ff2b966dd3afbf23aa4febe1c"
+          "checksumValue": "3472446f7d0c1810a49995cb670cf6e6ddfb411e1a634dd9ccf61425738968e6bddae5b013123d481414b88ce7058735c640fb7093465fba1cdcd977b2ada441"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/launch-editor/-/launch-editor-2.14.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/launch-editor/-/launch-editor-2.14.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/launch-editor@2.14.1",
+          "referenceLocator": "pkg:npm/launch-editor@2.14.2",
           "referenceType": "purl"
         }
       ],
@@ -14014,7 +13991,7 @@
       "licenseDeclared": "MIT",
       "name": "launch-editor",
       "packageFileName": "node_modules/launch-editor",
-      "versionInfo": "2.14.1"
+      "versionInfo": "2.14.2"
     },
     {
       "SPDXID": "SPDXRef-Package-leichtgewicht.ip-codec-2.0.5",
@@ -16915,18 +16892,18 @@
       "versionInfo": "7.2.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-nanoid-3.3.16",
+      "SPDXID": "SPDXRef-Package-nanoid-3.3.20",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "6f394a4f2349efe2dd188230cbc8a316922a11022f69f6a157b798ca427c0af878d8474978e0e827a814257a5026f7a3d4175d1fc3aa4d764d13f29f6d602ef1"
+          "checksumValue": "b8a760d86dc63422909fd6f260ea716c6aab4f67c63b9291b7927ff1bde9a24f2b4faab119617a871332262118b407fe155c98b83f6145a0ea5f9b8f15827865"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.16.tgz",
+      "downloadLocation": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/nanoid@3.3.16",
+          "referenceLocator": "pkg:npm/nanoid@3.3.20",
           "referenceType": "purl"
         }
       ],
@@ -16935,7 +16912,7 @@
       "licenseDeclared": "MIT",
       "name": "nanoid",
       "packageFileName": "node_modules/nanoid",
-      "versionInfo": "3.3.16"
+      "versionInfo": "3.3.20"
     },
     {
       "SPDXID": "SPDXRef-Package-napi-rs.wasm-runtime-1.0.7",
@@ -17099,18 +17076,18 @@
       "versionInfo": "2.2.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-node-releases-2.0.51",
+      "SPDXID": "SPDXRef-Package-node-releases-2.0.67",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "c11348af0e039952ca4256e038c764331dbb5aba737acda187926d6e2d9b8cf77ee3026cb5622a3f903e96c727a9b9b4c71993e41a60f0b79ce48b44070c7a05"
+          "checksumValue": "aa04994f7f288fe615e2ac8599d3d01064454113f597c6b4c1c70e102adcadd1a5f4a95d665097ac4cfbb8ebe24e188e591d4acaa89061e2eb7fb33dc518b56e"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.51.tgz",
+      "downloadLocation": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/node-releases@2.0.51",
+          "referenceLocator": "pkg:npm/node-releases@2.0.67",
           "referenceType": "purl"
         }
       ],
@@ -17119,7 +17096,7 @@
       "licenseDeclared": "MIT",
       "name": "node-releases",
       "packageFileName": "node_modules/node-releases",
-      "versionInfo": "2.0.51"
+      "versionInfo": "2.0.67"
     },
     {
       "SPDXID": "SPDXRef-Package-nodelib.fs.scandir-2.1.5",
@@ -18640,18 +18617,18 @@
       "versionInfo": "1.0.0-next.29"
     },
     {
-      "SPDXID": "SPDXRef-Package-postcss-8.5.20",
+      "SPDXID": "SPDXRef-Package-postcss-8.5.34",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "956eb5ea5f39b9c2102fe16870c98bee94053ea066c1e8eb08c83e88fc7222696b00d3491bd347abf464c82668a4385df02dcb034dcf1d12438e46c6bbcbefba"
+          "checksumValue": "3f54338f45d766331d6bbe02eea8959c11bdd1428d6f235400e7904415bc5fadd1b08315e7b81ebd1aa39e410b770b59fd2dbfb90164b09866c2e37cc5284b3f"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/postcss/-/postcss-8.5.20.tgz",
+      "downloadLocation": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/postcss@8.5.20",
+          "referenceLocator": "pkg:npm/postcss@8.5.34",
           "referenceType": "purl"
         }
       ],
@@ -18660,7 +18637,7 @@
       "licenseDeclared": "MIT",
       "name": "postcss",
       "packageFileName": "node_modules/postcss",
-      "versionInfo": "8.5.20"
+      "versionInfo": "8.5.34"
     },
     {
       "SPDXID": "SPDXRef-Package-postcss-attribute-case-insensitive-7.0.1",
@@ -20020,18 +19997,18 @@
       "versionInfo": "8.0.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-postcss-selector-parser-6.1.4",
+      "SPDXID": "SPDXRef-Package-postcss-selector-parser-6.1.6",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "6c8a092ce9a308ed52f57758fc3727479849c6fac38abd4f6c60a1af35c6defc34fc53a58b2fdf037766761438e3591a87880abfe4f07241b37b1eb0352e5c9d"
+          "checksumValue": "04af3bfd082d8b70c87204b63da095a2d7852248c816f089062cd90c85528dd945360e09bfe491a9b37624e35bfea4141f8645a9f5d817e8b3835e56d87551bc"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.6.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/postcss-selector-parser@6.1.4",
+          "referenceLocator": "pkg:npm/postcss-selector-parser@6.1.6",
           "referenceType": "purl"
         }
       ],
@@ -20040,21 +20017,21 @@
       "licenseDeclared": "MIT",
       "name": "postcss-selector-parser",
       "packageFileName": "node_modules/postcss-selector-parser",
-      "versionInfo": "6.1.4"
+      "versionInfo": "6.1.6"
     },
     {
-      "SPDXID": "SPDXRef-Package-postcss-selector-parser-7.1.4",
+      "SPDXID": "SPDXRef-Package-postcss-selector-parser-7.2.1",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "1de3fb0f6c3286447e5da2babf85bca1117ad83b33e1f972b9ccc02c9a7ad467241a6e36bb5b1a49227fd1abaf701ab1b378cc44511c3cadf802dff424129d3a"
+          "checksumValue": "1b0c653204d35f02289be79b0bb6a7de4e916890f09254504277e25ec2cf1a272ef05615fe4ffed7ff58636394dbeafddfc1f6b785f44c3c6889ff873f6ae3cd"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/postcss-selector-parser@7.1.4",
+          "referenceLocator": "pkg:npm/postcss-selector-parser@7.2.1",
           "referenceType": "purl"
         }
       ],
@@ -20063,7 +20040,7 @@
       "licenseDeclared": "MIT",
       "name": "postcss-selector-parser",
       "packageFileName": "node_modules/@csstools/postcss-cascade-layers/node_modules/postcss-selector-parser",
-      "versionInfo": "7.1.4"
+      "versionInfo": "7.2.1"
     },
     {
       "SPDXID": "SPDXRef-Package-postcss-sort-media-queries-5.2.0",
@@ -20388,18 +20365,18 @@
       "versionInfo": "1.2.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-proxy-addr-2.0.7",
+      "SPDXID": "SPDXRef-Package-proxy-addr-2.0.8",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "96542c30b4940d43d3e388ddad4fcedfbaa59e27e2b433fe670ae699972848ac8b2afb59c69c95d27dbf6c3fcde2d040019fe024475953b28cadaa0ad7e5d802"
+          "checksumValue": "e679f1d321b2554718eadf519d6700456b704fd1750fc3bdaedd3c86d3ef9dde3d5b522066d98b921bbd59f333423d5c1718c720ee9ca279d43555b993b015c9"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/proxy-addr/-/proxy-addr-2.0.7.tgz",
+      "downloadLocation": "https://registry.npmjs.org/proxy-addr/-/proxy-addr-2.0.8.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/proxy-addr@2.0.7",
+          "referenceLocator": "pkg:npm/proxy-addr@2.0.8",
           "referenceType": "purl"
         }
       ],
@@ -20408,7 +20385,7 @@
       "licenseDeclared": "MIT",
       "name": "proxy-addr",
       "packageFileName": "node_modules/proxy-addr",
-      "versionInfo": "2.0.7"
+      "versionInfo": "2.0.8"
     },
     {
       "SPDXID": "SPDXRef-Package-punycode-2.3.1",
@@ -20503,18 +20480,18 @@
       "versionInfo": "1.1.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-qs-6.15.3",
+      "SPDXID": "SPDXRef-Package-qs-6.16.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "3bd825df30a5e61e5b970d4a194cd02a1039a145d297caf0508339a344b79c25cc9624afcb90f3c7bfc325c23e4b08080aff889de499c21061d684b210703bd4"
+          "checksumValue": "5587670794bbff421e5f305a714b7034068ce9ded8fcf8189cd0bb6c9088ea67aa03f3a09ec41b64cb555bc0edd83d4f1e06c71ad626852a04220bedef167664"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/qs/-/qs-6.15.3.tgz",
+      "downloadLocation": "https://registry.npmjs.org/qs/-/qs-6.16.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/qs@6.15.3",
+          "referenceLocator": "pkg:npm/qs@6.16.2",
           "referenceType": "purl"
         }
       ],
@@ -20523,7 +20500,7 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "qs",
       "packageFileName": "node_modules/qs",
-      "versionInfo": "6.15.3"
+      "versionInfo": "6.16.2"
     },
     {
       "SPDXID": "SPDXRef-Package-queue-microtask-1.2.3",
@@ -22481,18 +22458,18 @@
       "versionInfo": "0.19.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-serialize-javascript-7.0.5",
+      "SPDXID": "SPDXRef-Package-serialize-javascript-7.1.3",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "1782dc07452a525d7312babed676041334872672306f7005d97581f786fe69f86b7a43948a3c28a0062a17245b8d8926d8f00a05a6f1ea862fff10f1362f0807"
+          "checksumValue": "9181277a0a40c56163530ddd49875233dcd5953aecc436ec4a4abfa9ddc1ed56a7ab227e25d0f2eaa572baa54606149fb83feb2d94042ae5ec3b9299142ad561"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/serialize-javascript/-/serialize-javascript-7.0.5.tgz",
+      "downloadLocation": "https://registry.npmjs.org/serialize-javascript/-/serialize-javascript-7.1.3.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/serialize-javascript@7.0.5",
+          "referenceLocator": "pkg:npm/serialize-javascript@7.1.3",
           "referenceType": "purl"
         }
       ],
@@ -22501,7 +22478,7 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "serialize-javascript",
       "packageFileName": "node_modules/serialize-javascript",
-      "versionInfo": "7.0.5"
+      "versionInfo": "7.1.3"
     },
     {
       "SPDXID": "SPDXRef-Package-serve-handler-6.1.7",
@@ -22711,18 +22688,18 @@
       "versionInfo": "3.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-shell-quote-1.10.0",
+      "SPDXID": "SPDXRef-Package-shell-quote-1.12.0",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "c356a238ac0ab9182dc0045e2088fcf69baa83e23b1af5f821b2ebbe68576f342c8f5f99c22e153b7f9f6ba645f754d64a3231a0490a9cc78770b10e0cae595c"
+          "checksumValue": "3dc072a8dc93ff7f05da40cd8b4d3a1c031125a50bb81ceafc53acc37a9d66f5ff180f56fe36a60da46c9201e3b9b1e27ed5cae6c205c4b364beb5d4c1ca1fe9"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/shell-quote/-/shell-quote-1.10.0.tgz",
+      "downloadLocation": "https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/shell-quote@1.10.0",
+          "referenceLocator": "pkg:npm/shell-quote@1.12.0",
           "referenceType": "purl"
         }
       ],
@@ -22731,7 +22708,7 @@
       "licenseDeclared": "MIT",
       "name": "shell-quote",
       "packageFileName": "node_modules/shell-quote",
-      "versionInfo": "1.10.0"
+      "versionInfo": "1.12.0"
     },
     {
       "SPDXID": "SPDXRef-Package-side-channel-1.1.1",
@@ -23286,18 +23263,18 @@
       "versionInfo": "0.7.6"
     },
     {
-      "SPDXID": "SPDXRef-Package-source-map-js-1.2.1",
+      "SPDXID": "SPDXRef-Package-source-map-js-1.3.0",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "51758c2a12cec1529bef6f0852d40f5f17d853ebac7726ed52b2bff2e184f0240cbeb84ea70bf30c1c23d108522fb31073bbc8b084811bc550f3e203431a5f40"
+          "checksumValue": "a5d5157c859c2b490280af37d626ea9190dc2fb23dce58e33aed134059c0f9f890eb2d4262a601ed19133871cee39146320e4ffccbe4ffee13a10ee001800be5"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/source-map-js@1.2.1",
+          "referenceLocator": "pkg:npm/source-map-js@1.3.0",
           "referenceType": "purl"
         }
       ],
@@ -23306,7 +23283,7 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "source-map-js",
       "packageFileName": "node_modules/source-map-js",
-      "versionInfo": "1.2.1"
+      "versionInfo": "1.3.0"
     },
     {
       "SPDXID": "SPDXRef-Package-source-map-support-0.5.21",
@@ -23930,18 +23907,18 @@
       "versionInfo": "2.0.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-svgo-3.3.4",
+      "SPDXID": "SPDXRef-Package-svgo-3.3.5",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "1ac3518ace1ef23c67d98f44373ffc95b27ddc2b2d1bcb2fb4c9ee45a1db885d8b4c9e6d2b4feadedfd444fabd65cef35560499cd9c9308a7a6debcaedb4a636"
+          "checksumValue": "f1240ccddaef59a0fc75e526ae7601f804b2c415605943a2960f80ef99c4ffbe9674ba63e8ba290b088056f93391cab2ffd6fbb76320edf6852e3834651719df"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/svgo/-/svgo-3.3.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/svgo/-/svgo-3.3.5.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/svgo@3.3.4",
+          "referenceLocator": "pkg:npm/svgo@3.3.5",
           "referenceType": "purl"
         }
       ],
@@ -23950,7 +23927,7 @@
       "licenseDeclared": "MIT",
       "name": "svgo",
       "packageFileName": "node_modules/svgo",
-      "versionInfo": "3.3.4"
+      "versionInfo": "3.3.5"
     },
     {
       "SPDXID": "SPDXRef-Package-svgr.babel-plugin-add-jsx-attribute-8.0.0",
@@ -24620,18 +24597,18 @@
       "versionInfo": "0.1.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "53979ababec7b22724b794e4a3b54730d111ff32cd354020f6bf8b0940687afccfff449e114fd9a8ec68aca67578b1619bfac34f532fdca10ff56e6f99e4ac53"
+          "checksumValue": "115c6ba0564ede34decc58cf5dad0cdf038703e556b15cce5032677d30eaad60286dba243bd15101cc0a3e88b7847e602d13c2c4cd7ad1505d26978b889f617a"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html/-/html-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html/-/html-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24640,21 +24617,21 @@
       "licenseDeclared": "Apache-2.0",
       "name": "@swc/html",
       "packageFileName": "node_modules/@swc/html",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-darwin-arm64-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-darwin-arm64-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "66c0be8859cb3873edec3174b41c46a1cb45e3f2f471472e1a89c36af9f01e12121c988342e4fc4ee443f5d0768d2ec3bb5d9963656ede34ee8129ce7da0d6c6"
+          "checksumValue": "9cad1355cafc25cecc1bf2273d399f05510a28d17e98e7faa7dd66fef9258d39e2cde372bad48ec0b74a529cb58fd20a69fa9ca9052b46ced3669313f0e63c6c"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-darwin-arm64/-/html-darwin-arm64-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-darwin-arm64/-/html-darwin-arm64-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-darwin-arm64@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-darwin-arm64@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24663,21 +24640,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-darwin-arm64",
       "packageFileName": "node_modules/@swc/html-darwin-arm64",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-darwin-x64-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-darwin-x64-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "5c183f08ad2c03e15ad0a5334a186700cd78330856a1e300358f0d000b92943a499efe40f9e938c1dede36fae24c7c1a4b5d2137341e485815924792dc8e31e8"
+          "checksumValue": "d7701cb0b5a22c9b7000ed184f3ad8ff9b1e21ce8e9d3c9789e49d57b357bb03e96f670fbfef301699f3b631cb46654db4a4e5962f925767e26fc306102906f7"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-darwin-x64/-/html-darwin-x64-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-darwin-x64/-/html-darwin-x64-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-darwin-x64@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-darwin-x64@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24686,21 +24663,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-darwin-x64",
       "packageFileName": "node_modules/@swc/html-darwin-x64",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-arm-gnueabihf-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-arm-gnueabihf-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "9485c8ea74c47fcc9a6824cde264fb81e2f52fe0a7a124940a3f6b76cd01e56f18fc9737187980c04ae5167d84cadf212e3aaf77bbd9270d68a806e65700deb3"
+          "checksumValue": "5d14f377c2d001494be2fe44c4ea7400c5953523415046187df6e13871dc7ed15b2bf38e591c404f300a5525539b442952b4cffc45558339146f56d69dd68e74"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm-gnueabihf/-/html-linux-arm-gnueabihf-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm-gnueabihf/-/html-linux-arm-gnueabihf-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-arm-gnueabihf@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-arm-gnueabihf@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24709,21 +24686,21 @@
       "licenseDeclared": "Apache-2.0",
       "name": "@swc/html-linux-arm-gnueabihf",
       "packageFileName": "node_modules/@swc/html-linux-arm-gnueabihf",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-arm64-gnu-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-arm64-gnu-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "a415eb5c16f75f9f36d25410fa9a10fc7710c6bb557e8f9826a1d72c217202d901c461bf7365d815c32ee1e0628353397efa6abb0b5b6ffab0ea6ebbade33e91"
+          "checksumValue": "e53360ced5fd5734ca6d71fabe3997741130428cdbd834b3c2db39fb36ee93704a76d56a13b68246709d0b74ddff271cb094bcd6b9bcc91bde89ca7d8e6533d8"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm64-gnu/-/html-linux-arm64-gnu-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm64-gnu/-/html-linux-arm64-gnu-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-arm64-gnu@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-arm64-gnu@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24732,21 +24709,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-arm64-gnu",
       "packageFileName": "node_modules/@swc/html-linux-arm64-gnu",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-arm64-musl-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-arm64-musl-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "bdb6c222c2a164ca28219546fafd0d0d556648aa36d82c9355ce90cbf6e28ee923dbf2c3825c438e032aebca749a7c2163213863a51116d9e232422063c090bb"
+          "checksumValue": "ae1376f97d44943dc3338d7013090e769994059018d42ae89d2f3baedd126e2dc0ae9da99a83fc23b782d528cb6faf4c11deb026caf6b5e26f70b027efc3b177"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm64-musl/-/html-linux-arm64-musl-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-arm64-musl/-/html-linux-arm64-musl-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-arm64-musl@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-arm64-musl@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24755,21 +24732,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-arm64-musl",
       "packageFileName": "node_modules/@swc/html-linux-arm64-musl",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-ppc64-gnu-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-ppc64-gnu-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "e9b52596f9ba23017cbf18660fa825d8e1621e20953269c6a83cb0866452081da6cd237a1c098dccd264df0b910c75082d06bb4766ef039569b74d212ceef5c3"
+          "checksumValue": "f789b54776ecd0fa69c10d15d7d8f8528959fcb59b01188578a6aac418051813b4d601c2b54f59fbcbb0d0fa01d4bd9995831bba9c6705e0279b2b568a15e530"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-ppc64-gnu/-/html-linux-ppc64-gnu-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-ppc64-gnu/-/html-linux-ppc64-gnu-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-ppc64-gnu@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-ppc64-gnu@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24778,21 +24755,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-ppc64-gnu",
       "packageFileName": "node_modules/@swc/html-linux-ppc64-gnu",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-s390x-gnu-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-s390x-gnu-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "de46c203ff088fcc436f382b4d5c90d0eb21711d8fbd88953ae808013401576a99f910327a8cc73dca1d3be162fbb5f4ee9f83f2135f0df162936aeae15738e5"
+          "checksumValue": "ad28d775e741e19805e787141800359c401f2b1c9265dce977872e9ce7203c9375a1c5d5b17243842c26661fa1ed85cf364f0f5f6236bcccda9f082dca63cf6c"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-s390x-gnu/-/html-linux-s390x-gnu-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-s390x-gnu/-/html-linux-s390x-gnu-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-s390x-gnu@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-s390x-gnu@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24801,21 +24778,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-s390x-gnu",
       "packageFileName": "node_modules/@swc/html-linux-s390x-gnu",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-x64-gnu-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-x64-gnu-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "9f92fd2d5056d1a135b5f3069386fa9283b31e8839d46db9c178166d19940c6da2a943b54acef90c5bab1849e333b2a888ac3a8aa4c9534b1797f4bdd92010ef"
+          "checksumValue": "c9a95e90dbed3bbae7341fc02db8356c0e4b285d7c16e9ff45bfbc1245e3f37012542cf1b22ed779ea299786a86d92fd2c4e8d24470b2185bc1a83f660424a7f"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-x64-gnu/-/html-linux-x64-gnu-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-x64-gnu/-/html-linux-x64-gnu-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-x64-gnu@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-x64-gnu@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24824,21 +24801,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-x64-gnu",
       "packageFileName": "node_modules/@swc/html-linux-x64-gnu",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-linux-x64-musl-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-linux-x64-musl-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "3478d4cadf92ae34991aaa25b5070dced667e9298ced790281cac9a0c4e501badc0b85d8fb1bd58b4413a77d6ba0d9e65f81adaac64019d807198e6bd16868ff"
+          "checksumValue": "063c06f63693a27acc6973820403c0cfe6ac2ccd1d42b0deb15d16201606d05aa077b62557c3ae9e2483cfe21718c4a5fba17d1db091ab12e91d03f331bdfa24"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-x64-musl/-/html-linux-x64-musl-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-linux-x64-musl/-/html-linux-x64-musl-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-linux-x64-musl@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-linux-x64-musl@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24847,21 +24824,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-linux-x64-musl",
       "packageFileName": "node_modules/@swc/html-linux-x64-musl",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-win32-arm64-msvc-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-win32-arm64-msvc-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "c74fe6b8b7c114df4ef2898bab19b719a25ef0666b611e0b4f258cc3ea383e3c77b315faf8cb8b9dee5e6e14f68c15400e4b9c0944469c31c2066e77587cfb10"
+          "checksumValue": "b56d58b153ea81960da1936c5ef3605c6162a2e4040c692c23e14d90b09033a128d64b342f9d9466d2c9a23e6fbf5194a664cb66d0dfdcb08a4a4db554d761d4"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-arm64-msvc/-/html-win32-arm64-msvc-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-arm64-msvc/-/html-win32-arm64-msvc-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-win32-arm64-msvc@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-win32-arm64-msvc@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24870,21 +24847,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-win32-arm64-msvc",
       "packageFileName": "node_modules/@swc/html-win32-arm64-msvc",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-win32-ia32-msvc-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-win32-ia32-msvc-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "bde6c4e68bb1c25e2c685626b6352e4aa3fcddf8f778c250832ad7c04164cb4f09e5a02ab74ef2d5dda399eb4603682e168498c0030a2564d4f36f3b329cdfe2"
+          "checksumValue": "1db4b38fd0fa2a64ffb080624aee55810fa95595f7b3860ac0e4859da54afbdcbc229ccc8d4de268e3c4e1defffc50f9df92d3f67cbc8097bb89787da556856f"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-ia32-msvc/-/html-win32-ia32-msvc-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-ia32-msvc/-/html-win32-ia32-msvc-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-win32-ia32-msvc@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-win32-ia32-msvc@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24893,21 +24870,21 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-win32-ia32-msvc",
       "packageFileName": "node_modules/@swc/html-win32-ia32-msvc",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
-      "SPDXID": "SPDXRef-Package-swc.html-win32-x64-msvc-1.15.46",
+      "SPDXID": "SPDXRef-Package-swc.html-win32-x64-msvc-1.16.22",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "581618b343bf2d4359acee5e03b66592891baa0e4da77810da542d907785092144243624f1759a1c853fdca83cf5d76e5543deaf78784d1feda8259d04028ccf"
+          "checksumValue": "1f550b9f01fb56cff70177d9b623bcb2963712117089d9bd7c1b0da6d2922c06469bc23620a324211d1254795a9fa5896053b231e220c975c498027ccf03ecef"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-x64-msvc/-/html-win32-x64-msvc-1.15.46.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@swc/html-win32-x64-msvc/-/html-win32-x64-msvc-1.16.22.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/%40swc/html-win32-x64-msvc@1.15.46",
+          "referenceLocator": "pkg:npm/%40swc/html-win32-x64-msvc@1.16.22",
           "referenceType": "purl"
         }
       ],
@@ -24916,7 +24893,7 @@
       "licenseDeclared": "Apache-2.0 AND MIT",
       "name": "@swc/html-win32-x64-msvc",
       "packageFileName": "node_modules/@swc/html-win32-x64-msvc",
-      "versionInfo": "1.15.46"
+      "versionInfo": "1.16.22"
     },
     {
       "SPDXID": "SPDXRef-Package-swc.types-0.1.27",
@@ -24988,18 +24965,18 @@
       "versionInfo": "2.3.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-terser-5.49.0",
+      "SPDXID": "SPDXRef-Package-terser-5.51.4",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "48d8839d7c874abc557083ad55b50bcdc4e69e2522c1c57b3707728f5b7056e6de4e66e3a1af29ebd28a0e97e476839abee338fc6466d7eca423caaa9dabc7a0"
+          "checksumValue": "54f8b50a40ef0962c6515213a1cb4d046f8d7476d25f038f8c7267437a5d0745e49da95d9c8efac1290014e1b157665d93338fe5dea0a50e5ce7c5ef0e0851bf"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/terser/-/terser-5.49.0.tgz",
+      "downloadLocation": "https://registry.npmjs.org/terser/-/terser-5.51.4.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/terser@5.49.0",
+          "referenceLocator": "pkg:npm/terser@5.51.4",
           "referenceType": "purl"
         }
       ],
@@ -25008,7 +24985,7 @@
       "licenseDeclared": "BSD-2-Clause",
       "name": "terser",
       "packageFileName": "node_modules/terser",
-      "versionInfo": "5.49.0"
+      "versionInfo": "5.51.4"
     },
     {
       "SPDXID": "SPDXRef-Package-terser-webpack-plugin-5.6.1",
@@ -25126,18 +25103,18 @@
       "versionInfo": "1.0.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-tinypool-1.1.1",
+      "SPDXID": "SPDXRef-Package-tinypool-2.1.2",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "65b6bcdacf3b205abd03d5e68e25f9b9903f011583ac1d3738796af95c357d276dd08fb8fcabadc32f013f863fcbf68e44ca3ad45434bc86f98f8e2f4a8e4f92"
+          "checksumValue": "f58a1d7ebc52f60f486c5aff28e8c4e5b01e274a7ad67ddb5ba9aabf2d23b6878a7759135b50b19b4a2e966e8a5f697233d1a5e9621ef2711b63b2d6bf9649c3"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/tinypool/-/tinypool-1.1.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/tinypool/-/tinypool-2.1.2.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/tinypool@1.1.1",
+          "referenceLocator": "pkg:npm/tinypool@2.1.2",
           "referenceType": "purl"
         }
       ],
@@ -25146,7 +25123,7 @@
       "licenseDeclared": "MIT",
       "name": "tinypool",
       "packageFileName": "node_modules/tinypool",
-      "versionInfo": "1.1.1"
+      "versionInfo": "2.1.2"
     },
     {
       "SPDXID": "SPDXRef-Package-to-regex-range-5.0.1",
@@ -26897,18 +26874,18 @@
       "versionInfo": "1.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-update-browserslist-db-1.2.3",
+      "SPDXID": "SPDXRef-Package-update-browserslist-db-1.4.0",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "26cd26f5cc7ea8e803c68d1e32214612e796cedcfe778f8cdeb1a598a3d3f93e084bf8cfe32970dcdc29bba7294d33fc4753000b5905e156dd2eddc045fdb4f7"
+          "checksumValue": "58f26e3a78c8f4558372de1f07e7a3e0ccfca292dac39083719dade38b45674bc8415616cc18564779a48b1b948ff03bfaf63857df80a4e6766182f0760ab8eb"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.2.3.tgz",
+      "downloadLocation": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/update-browserslist-db@1.2.3",
+          "referenceLocator": "pkg:npm/update-browserslist-db@1.4.0",
           "referenceType": "purl"
         }
       ],
@@ -26917,7 +26894,7 @@
       "licenseDeclared": "MIT",
       "name": "update-browserslist-db",
       "packageFileName": "node_modules/update-browserslist-db",
-      "versionInfo": "1.2.3"
+      "versionInfo": "1.4.0"
     },
     {
       "SPDXID": "SPDXRef-Package-update-notifier-6.0.2",
@@ -27679,18 +27656,18 @@
       "versionInfo": "4.10.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "SPDXID": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "bb143a62a19d1388600ca35fee15223d739db645ef0495eb7c41984b1ecfecb0bc86751818aef45fac505d4bd778dc810c372c8905e91b69b71bdbf1a30684b8"
+          "checksumValue": "c8158232f21f526ba1004f2f76a50acc7d2f83d92e58dd0a786e2f067a91a655051d153b94c423922256c55433be8d814dec2a84f84394c078d6b02dda3540f4"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/webpack-dev-middleware/-/webpack-dev-middleware-7.4.5.tgz",
+      "downloadLocation": "https://registry.npmjs.org/webpack-dev-middleware/-/webpack-dev-middleware-7.4.6.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/webpack-dev-middleware@7.4.5",
+          "referenceLocator": "pkg:npm/webpack-dev-middleware@7.4.6",
           "referenceType": "purl"
         }
       ],
@@ -27699,7 +27676,7 @@
       "licenseDeclared": "MIT",
       "name": "webpack-dev-middleware",
       "packageFileName": "node_modules/webpack-dev-middleware",
-      "versionInfo": "7.4.5"
+      "versionInfo": "7.4.6"
     },
     {
       "SPDXID": "SPDXRef-Package-webpack-dev-server-5.2.6",
@@ -27817,18 +27794,18 @@
       "versionInfo": "7.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-websocket-driver-0.7.5",
+      "SPDXID": "SPDXRef-Package-websocket-driver-0.8.3",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "64bdbeddcee4301748442333ea5f2340c1f2195c63f942fec5593be0e99b89c89ba1c6bcac76b5e4bf3a075f44e68875a4bf488bfba3e7882db08ad918ca3acc"
+          "checksumValue": "a7cf945f47761fe80a7db6873a1af6d35b0d43ffaf9a40942d21aa449a79a4ec73386f0a2869dbbb3a83ba1a0faa728d0bfbe033573408e74c2924e36ac0cda4"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/websocket-driver/-/websocket-driver-0.7.5.tgz",
+      "downloadLocation": "https://registry.npmjs.org/websocket-driver/-/websocket-driver-0.8.3.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/websocket-driver@0.7.5",
+          "referenceLocator": "pkg:npm/websocket-driver@0.8.3",
           "referenceType": "purl"
         }
       ],
@@ -27837,21 +27814,21 @@
       "licenseDeclared": "Apache-2.0",
       "name": "websocket-driver",
       "packageFileName": "node_modules/websocket-driver",
-      "versionInfo": "0.7.5"
+      "versionInfo": "0.8.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-websocket-extensions-0.1.4",
+      "SPDXID": "SPDXRef-Package-websocket-extensions-0.3.0",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "3aa79d3c818e7ec0e5a37d5437061b08531268ef66f46ff47da2078f9fdd6450cc16a3d3731e94c2ac8ecb708e11a10e83ff55b0622976a9fad96e4a868292a6"
+          "checksumValue": "04f6107c5cb44132226e771abc16564e71e7d52a49cead5ffb6bbaa8f37a4a7a1a4f028d57953f3ca86075d72619d3d9b8f9d75f0e350188b4bbc06a3a46c46c"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/websocket-extensions/-/websocket-extensions-0.1.4.tgz",
+      "downloadLocation": "https://registry.npmjs.org/websocket-extensions/-/websocket-extensions-0.3.0.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/websocket-extensions@0.1.4",
+          "referenceLocator": "pkg:npm/websocket-extensions@0.3.0",
           "referenceType": "purl"
         }
       ],
@@ -27860,7 +27837,7 @@
       "licenseDeclared": "Apache-2.0",
       "name": "websocket-extensions",
       "packageFileName": "node_modules/websocket-extensions",
-      "versionInfo": "0.1.4"
+      "versionInfo": "0.3.0"
     },
     {
       "SPDXID": "SPDXRef-Package-which-2.0.2",
@@ -27978,18 +27955,18 @@
       "versionInfo": "3.0.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-ws-7.5.13",
+      "SPDXID": "SPDXRef-Package-ws-7.5.14",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "aec288eb10c11557f8affc7c5f20a118ad38411fd71eba31b3f8d47285afb4464cf133d4fd7fee218f41d42b12cd8c2cf5925bffa6db06eedd3e1156d34080a0"
+          "checksumValue": "bbd3a2da743c4999d35007fab292cb285e53caaa06dcd6dbadde1a8ba4a3a383f6e1bc9c0dec2142ab4d3088386c5a67a47fd30f8aa4e08b805614f41c822aba"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/ws/-/ws-7.5.13.tgz",
+      "downloadLocation": "https://registry.npmjs.org/ws/-/ws-7.5.14.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/ws@7.5.13",
+          "referenceLocator": "pkg:npm/ws@7.5.14",
           "referenceType": "purl"
         }
       ],
@@ -27998,21 +27975,21 @@
       "licenseDeclared": "MIT",
       "name": "ws",
       "packageFileName": "node_modules/ws",
-      "versionInfo": "7.5.13"
+      "versionInfo": "7.5.14"
     },
     {
-      "SPDXID": "SPDXRef-Package-ws-8.21.1",
+      "SPDXID": "SPDXRef-Package-ws-8.23.1",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "fb43539d6efb7c537f0e3422ea4fd2abf62f9384a06a3c3bbab5bc57e6ac8d79d1803b3d8321a475bec4ce07e10388285ec44864a136f1fcc85c11c4ce1ba25b"
+          "checksumValue": "d6bcd60d237434e8b7b69c201ec404c63591a0a506b630a427681945a691b738582dba0ccad388f698fd3d4ef20a0637edabaa75de0ec8ba1f6436e47ae6663c"
         }
       ],
-      "downloadLocation": "https://registry.npmjs.org/ws/-/ws-8.21.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/ws@8.21.1",
+          "referenceLocator": "pkg:npm/ws@8.23.1",
           "referenceType": "purl"
         }
       ],
@@ -28021,7 +27998,7 @@
       "licenseDeclared": "MIT",
       "name": "ws",
       "packageFileName": "node_modules/webpack-dev-server/node_modules/ws",
-      "versionInfo": "8.21.1"
+      "versionInfo": "8.23.1"
     },
     {
       "SPDXID": "SPDXRef-Package-wsl-utils-0.1.0",
@@ -28220,7 +28197,7 @@
       "spdxElementId": "SPDXRef-Package-11ty.gray-matter-1.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-accepts-1.3.8"
     },
@@ -28250,7 +28227,7 @@
       "spdxElementId": "SPDXRef-Package-acorn-8.17.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-terser-5.49.0",
+      "relatedSpdxElement": "SPDXRef-Package-terser-5.51.4",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-acorn-8.17.0"
     },
@@ -28765,12 +28742,12 @@
       "spdxElementId": "SPDXRef-Package-arg-5.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-yaml-4.3.0",
+      "relatedSpdxElement": "SPDXRef-Package-js-yaml-4.3.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-argparse-2.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-array-flatten-1.1.1"
     },
@@ -30830,14 +30807,14 @@
       "spdxElementId": "SPDXRef-Package-bail-2.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-brace-expansion-1.1.16",
+      "relatedSpdxElement": "SPDXRef-Package-brace-expansion-1.1.22",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-balanced-match-1.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.28.6",
+      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.29.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-baseline-browser-mapping-2.10.43"
+      "spdxElementId": "SPDXRef-Package-baseline-browser-mapping-2.11.41"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-serve-index-1.9.2",
@@ -30855,9 +30832,9 @@
       "spdxElementId": "SPDXRef-Package-binary-extensions-2.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-body-parser-1.20.6"
+      "spdxElementId": "SPDXRef-Package-body-parser-1.20.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
@@ -30897,7 +30874,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-minimatch-3.1.5",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-brace-expansion-1.1.16"
+      "spdxElementId": "SPDXRef-Package-brace-expansion-1.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-chokidar-3.6.0",
@@ -30912,87 +30889,87 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-autoprefixer-10.5.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-babel.helper-compilation-targets-7.29.7",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-caniuse-api-3.0.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-core-js-compat-3.49.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-preset-advanced-6.1.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-preset-default-6.1.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.faster-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-colormin-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-convert-values-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-merge-rules-6.1.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-params-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-unicode-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-preset-env-10.6.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-reduce-initial-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-stylehacks-6.1.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-5.108.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.2.3",
+      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.4.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-browserslist-4.28.6"
+      "spdxElementId": "SPDXRef-Package-browserslist-4.29.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-source-map-support-0.5.21",
@@ -31010,12 +30987,12 @@
       "spdxElementId": "SPDXRef-Package-bytes-3.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-bytes-3.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-bytes-3.1.2"
     },
@@ -31127,17 +31104,17 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-autoprefixer-10.5.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001806"
+      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001829"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.28.6",
+      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.29.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001806"
+      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001829"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-caniuse-api-3.0.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001806"
+      "spdxElementId": "SPDXRef-Package-caniuse-lite-1.0.30001829"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-mdast-util-directive-3.1.0",
@@ -31337,15 +31314,15 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-colormin-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-colord-2.9.3"
+      "spdxElementId": "SPDXRef-Package-colord-2.14.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-gradients-6.0.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-colord-2.9.3"
+      "spdxElementId": "SPDXRef-Package-colord-2.14.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-colorette-2.0.20"
     },
@@ -31400,7 +31377,7 @@
       "spdxElementId": "SPDXRef-Package-commander-10.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-terser-5.49.0",
+      "relatedSpdxElement": "SPDXRef-Package-terser-5.51.4",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-commander-2.20.3"
     },
@@ -31415,7 +31392,7 @@
       "spdxElementId": "SPDXRef-Package-commander-5.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-commander-7.2.0"
     },
@@ -31435,17 +31412,17 @@
       "spdxElementId": "SPDXRef-Package-common-path-prefix-3.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-compressible-2.0.18"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-compression-1.8.1"
+      "spdxElementId": "SPDXRef-Package-compression-1.8.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-brace-expansion-1.1.16",
+      "relatedSpdxElement": "SPDXRef-Package-brace-expansion-1.1.22",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-concat-map-0.0.1"
     },
@@ -31475,17 +31452,17 @@
       "spdxElementId": "SPDXRef-Package-content-disposition-0.5.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-content-disposition-0.5.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-content-type-1.0.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-content-type-1.0.5"
     },
@@ -31495,12 +31472,12 @@
       "spdxElementId": "SPDXRef-Package-convert-source-map-2.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-cookie-0.7.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-cookie-signature-1.0.7"
     },
@@ -31557,7 +31534,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-execa-5.1.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-cross-spawn-7.0.6"
+      "spdxElementId": "SPDXRef-Package-cross-spawn-7.1.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-unique-string-3.0.0",
@@ -31605,7 +31582,7 @@
       "spdxElementId": "SPDXRef-Package-css-select-5.2.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-css-select-5.2.2"
     },
@@ -31615,7 +31592,7 @@
       "spdxElementId": "SPDXRef-Package-css-tree-2.2.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-css-tree-2.3.1"
     },
@@ -31635,7 +31612,7 @@
       "spdxElementId": "SPDXRef-Package-css-what-6.2.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-css-what-6.2.2"
     },
@@ -31643,16 +31620,6 @@
       "relatedSpdxElement": "SPDXRef-Package-postcss-preset-env-10.6.1",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-cssdb-8.9.0"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-6.1.4",
-      "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-cssesc-3.0.0"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-7.1.4",
-      "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-cssesc-3.0.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-minimizer-webpack-plugin-5.0.1",
@@ -31710,7 +31677,7 @@
       "spdxElementId": "SPDXRef-Package-cssnano-utils-4.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-csso-5.0.5"
     },
@@ -32610,17 +32577,17 @@
       "spdxElementId": "SPDXRef-Package-debounce-1.2.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-debug-2.6.9"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-debug-2.6.9"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-debug-2.6.9"
     },
@@ -32755,12 +32722,12 @@
       "spdxElementId": "SPDXRef-Package-depd-1.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-depd-2.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-depd-2.0.0"
     },
@@ -32780,7 +32747,12 @@
       "spdxElementId": "SPDXRef-Package-dequal-2.0.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
+      "relationshipType": "DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-destroy-1.2.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-destroy-1.2.0"
     },
@@ -33830,9 +33802,9 @@
       "spdxElementId": "SPDXRef-Package-ee-first-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.28.6",
+      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.29.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-electron-to-chromium-1.5.393"
+      "spdxElementId": "SPDXRef-Package-electron-to-chromium-1.5.497"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-napi-rs.wasm-runtime-1.0.7",
@@ -33875,7 +33847,7 @@
       "spdxElementId": "SPDXRef-Package-emoticon-4.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-encodeurl-2.0.0"
     },
@@ -33960,7 +33932,7 @@
       "spdxElementId": "SPDXRef-Package-es-define-property-1.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-qs-6.15.3",
+      "relatedSpdxElement": "SPDXRef-Package-qs-6.16.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-es-define-property-1.0.1"
     },
@@ -34055,7 +34027,7 @@
       "spdxElementId": "SPDXRef-Package-escalade-3.2.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.2.3",
+      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.4.0",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-escalade-3.2.0"
     },
@@ -34075,7 +34047,7 @@
       "spdxElementId": "SPDXRef-Package-escape-html-1.0.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-escape-html-1.0.3"
     },
@@ -34230,7 +34202,7 @@
       "spdxElementId": "SPDXRef-Package-eta-2.2.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-etag-1.8.1"
     },
@@ -34272,7 +34244,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-express-4.22.2"
+      "spdxElementId": "SPDXRef-Package-express-4.22.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-unified-11.0.5",
@@ -34327,7 +34299,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-ajv-8.20.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-fast-uri-3.1.4"
+      "spdxElementId": "SPDXRef-Package-fast-uri-3.1.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-nodelib.fs.walk-1.2.8",
@@ -34375,7 +34347,7 @@
       "spdxElementId": "SPDXRef-Package-fill-range-7.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-finalhandler-1.3.2"
     },
@@ -34402,7 +34374,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-http-proxy-1.18.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-follow-redirects-1.16.0"
+      "spdxElementId": "SPDXRef-Package-follow-redirects-1.16.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-got-12.6.1",
@@ -34415,7 +34387,7 @@
       "spdxElementId": "SPDXRef-Package-format-0.2.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-proxy-addr-2.0.7",
+      "relatedSpdxElement": "SPDXRef-Package-proxy-addr-2.0.8",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-forwarded-0.2.0"
     },
@@ -34425,7 +34397,7 @@
       "spdxElementId": "SPDXRef-Package-fraction.js-5.3.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-fresh-0.5.2"
     },
@@ -34710,7 +34682,7 @@
       "spdxElementId": "SPDXRef-Package-hapi.hoek-9.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.4",
+      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-hapi.hoek-9.3.0"
     },
@@ -34720,7 +34692,7 @@
       "spdxElementId": "SPDXRef-Package-hapi.hoek-9.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.4",
+      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-hapi.topo-5.1.0"
     },
@@ -34895,12 +34867,12 @@
       "spdxElementId": "SPDXRef-Package-http-errors-1.8.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-http-errors-2.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-http-errors-2.0.1"
     },
@@ -34915,19 +34887,19 @@
       "spdxElementId": "SPDXRef-Package-http-errors-2.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.7.5",
+      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.8.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-http-parser-js-0.5.10"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-http-proxy-1.18.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-http-proxy-middleware-2.0.10"
+      "spdxElementId": "SPDXRef-Package-http-proxy-middleware-2.0.12"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-got-12.6.1",
@@ -34950,7 +34922,7 @@
       "spdxElementId": "SPDXRef-Package-hyperdyperid-1.2.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-iconv-lite-0.4.24"
     },
@@ -34987,7 +34959,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.mdx-loader-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-image-size-2.0.2"
+      "spdxElementId": "SPDXRef-Package-image-size-2.3.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cosmiconfig-8.3.6",
@@ -35065,7 +35037,7 @@
       "spdxElementId": "SPDXRef-Package-invariant-2.2.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-proxy-addr-2.0.7",
+      "relatedSpdxElement": "SPDXRef-Package-proxy-addr-2.0.8",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-ipaddr.js-1.9.1"
     },
@@ -35160,7 +35132,7 @@
       "spdxElementId": "SPDXRef-Package-is-glob-4.0.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-is-glob-4.0.3"
     },
@@ -35215,7 +35187,7 @@
       "spdxElementId": "SPDXRef-Package-is-path-inside-3.0.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-is-plain-obj-3.0.0"
     },
@@ -35327,12 +35299,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.types-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-joi-17.13.4"
+      "spdxElementId": "SPDXRef-Package-joi-17.13.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.utils-validation-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-joi-17.13.4"
+      "spdxElementId": "SPDXRef-Package-joi-17.13.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-babel.generator-7.29.7",
@@ -35360,7 +35332,7 @@
       "spdxElementId": "SPDXRef-Package-jridgewell.resolve-uri-3.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-terser-5.49.0",
+      "relatedSpdxElement": "SPDXRef-Package-terser-5.51.4",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-jridgewell.source-map-0.3.11"
     },
@@ -35422,27 +35394,27 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-11ty.gray-matter-1.0.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.0"
+      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cosmiconfig-8.3.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.0"
+      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.plugin-content-docs-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.0"
+      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.utils-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.0"
+      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.utils-validation-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.0"
+      "spdxElementId": "SPDXRef-Package-js-yaml-4.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-babel.generator-7.29.7",
@@ -35757,7 +35729,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-launch-editor-2.14.1"
+      "spdxElementId": "SPDXRef-Package-launch-editor-2.14.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-dns-packet-5.6.1",
@@ -36290,12 +36262,12 @@
       "spdxElementId": "SPDXRef-Package-media-typer-0.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-memfs-4.64.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-merge-descriptors-1.0.3"
     },
@@ -36330,7 +36302,7 @@
       "spdxElementId": "SPDXRef-Package-merge2-1.4.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-methods-1.1.2"
     },
@@ -37140,7 +37112,7 @@
       "spdxElementId": "SPDXRef-Package-micromatch-4.0.8"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-micromatch-4.0.8"
     },
@@ -37200,7 +37172,7 @@
       "spdxElementId": "SPDXRef-Package-mime-types-2.1.35"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-mime-types-3.0.2"
     },
@@ -37320,9 +37292,9 @@
       "spdxElementId": "SPDXRef-Package-multicast-dns-7.2.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.20",
+      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.34",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-nanoid-3.3.16"
+      "spdxElementId": "SPDXRef-Package-nanoid-3.3.20"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-rspack.binding-wasm32-wasi-1.7.12",
@@ -37335,7 +37307,7 @@
       "spdxElementId": "SPDXRef-Package-negotiator-0.6.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-negotiator-0.6.4"
     },
@@ -37365,9 +37337,9 @@
       "spdxElementId": "SPDXRef-Package-node-emoji-2.2.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.28.6",
+      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.29.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-node-releases-2.0.51"
+      "spdxElementId": "SPDXRef-Package-node-releases-2.0.67"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-nodelib.fs.walk-1.2.8",
@@ -37485,12 +37457,12 @@
       "spdxElementId": "SPDXRef-Package-obuf-1.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-on-finished-2.4.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-on-finished-2.4.1"
     },
@@ -37505,12 +37477,12 @@
       "spdxElementId": "SPDXRef-Package-on-finished-2.4.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-on-finished-2.4.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-on-headers-1.1.0"
     },
@@ -37640,7 +37612,7 @@
       "spdxElementId": "SPDXRef-Package-parse5-htmlparser2-tree-adapter-7.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-parseurl-1.3.3"
     },
@@ -37675,7 +37647,7 @@
       "spdxElementId": "SPDXRef-Package-path-is-inside-1.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.0.6",
+      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.1.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-path-key-3.1.1"
     },
@@ -37690,7 +37662,7 @@
       "spdxElementId": "SPDXRef-Package-path-parse-1.0.7"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-path-to-regexp-0.1.13"
     },
@@ -37895,12 +37867,12 @@
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-launch-editor-2.14.1",
+      "relatedSpdxElement": "SPDXRef-Package-launch-editor-2.14.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.20",
+      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.34",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
@@ -37910,12 +37882,12 @@
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.2.3",
+      "relatedSpdxElement": "SPDXRef-Package-update-browserslist-db-1.4.0",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-picocolors-1.1.1"
     },
@@ -37977,607 +37949,607 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-css-loader-6.11.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-minimizer-webpack-plugin-5.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.bundler-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.cssnano-preset-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.theme-classic-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-rtlcss-4.3.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-autoprefixer-10.5.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-blank-pseudo-7.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-declaration-sorter-7.4.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-has-pseudo-7.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-prefers-color-scheme-10.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-6.1.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-preset-advanced-6.1.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-preset-default-6.1.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cssnano-utils-4.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-alpha-function-1.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-cascade-layers-5.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-color-function-4.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-color-function-display-p3-linear-1.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-color-mix-function-3.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-color-mix-variadic-function-arguments-1.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-content-alt-text-2.0.8",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-contrast-color-function-2.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-exponential-functions-2.0.9",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-font-format-keywords-4.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-gamut-mapping-2.0.11",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-gradients-interpolation-method-5.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-hwb-function-4.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-ic-unit-4.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-initial-2.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-is-pseudo-class-5.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-light-dark-function-2.0.11",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-logical-float-and-clear-3.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-logical-overflow-2.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-logical-overscroll-behavior-2.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-logical-resize-3.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-logical-viewport-units-3.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-media-minmax-2.0.9",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-media-queries-aspect-ratio-number-values-3.0.5",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-nested-calc-4.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-normalize-display-values-4.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-oklab-function-4.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-position-area-property-1.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-progressive-custom-properties-4.2.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-property-rule-prelude-list-1.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-random-function-2.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-relative-color-syntax-3.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-scope-pseudo-class-4.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-sign-functions-1.1.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-stepped-value-functions-4.0.9",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-syntax-descriptor-syntax-production-1.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-system-ui-font-family-1.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-text-decoration-shorthand-4.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-trigonometric-functions-4.0.9",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-unset-value-4.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.utilities-2.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-icss-utils-5.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-attribute-case-insensitive-7.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-calc-9.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-clamp-4.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-color-functional-notation-7.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-color-hex-alpha-10.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-color-rebeccapurple-10.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-colormin-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-convert-values-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-custom-media-11.0.6",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-custom-properties-14.0.6",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-custom-selectors-8.0.5",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-dir-pseudo-class-9.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-comments-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-duplicates-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-empty-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-overridden-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-unused-6.0.5",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-double-position-gradients-6.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-focus-visible-10.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-focus-within-9.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-font-variant-5.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-gap-properties-6.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-image-set-function-7.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-lab-function-7.0.12",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-loader-7.3.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-logical-8.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-merge-idents-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-merge-longhand-6.0.5",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-merge-rules-6.1.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-font-values-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-gradients-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-params-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-selectors-6.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-extract-imports-3.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-local-by-default-4.2.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-scope-3.2.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-values-4.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-nesting-13.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-charset-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-display-values-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-positions-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-repeat-style-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-string-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-timing-functions-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-unicode-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-url-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-normalize-whitespace-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-opacity-percentage-3.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-ordered-values-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-overflow-shorthand-6.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-page-break-3.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-place-10.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-preset-env-10.6.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-pseudo-class-any-link-10.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-reduce-idents-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-reduce-initial-6.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-reduce-transforms-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-replace-overflow-wrap-4.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-selector-not-8.0.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-sort-media-queries-5.2.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-svgo-6.0.3",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-unique-selectors-6.0.4",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-zindex-6.0.2",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-stylehacks-6.1.1",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-8.5.20"
+      "spdxElementId": "SPDXRef-Package-postcss-8.5.34"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-preset-env-10.6.1",
@@ -38877,117 +38849,117 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-calc-9.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-discard-unused-6.0.5",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-merge-rules-6.1.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-minify-selectors-6.0.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-unique-selectors-6.0.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-stylehacks-6.1.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-6.1.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-blank-pseudo-7.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-has-pseudo-7.0.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-cascade-layers-5.0.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-is-pseudo-class-5.0.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.postcss-scope-pseudo-class-4.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-attribute-case-insensitive-7.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-custom-selectors-8.0.5",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-dir-pseudo-class-9.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-focus-visible-10.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-focus-within-9.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-local-by-default-4.2.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-modules-scope-3.2.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-nesting-13.0.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-pseudo-class-any-link-10.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-selector-not-8.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.selector-resolve-nested-3.1.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-csstools.selector-specificity-5.0.0",
       "relationshipType": "PREREQUISITE_FOR",
-      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.1.4"
+      "spdxElementId": "SPDXRef-Package-postcss-selector-parser-7.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.cssnano-preset-3.10.2",
@@ -39295,9 +39267,9 @@
       "spdxElementId": "SPDXRef-Package-proto-list-1.2.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-proxy-addr-2.0.7"
+      "spdxElementId": "SPDXRef-Package-proxy-addr-2.0.8"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-uri-js-4.4.1",
@@ -39335,14 +39307,14 @@
       "spdxElementId": "SPDXRef-Package-pvutils-1.1.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-qs-6.15.3"
+      "spdxElementId": "SPDXRef-Package-qs-6.16.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-qs-6.15.3"
+      "spdxElementId": "SPDXRef-Package-qs-6.16.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-run-parallel-1.2.0",
@@ -39360,7 +39332,7 @@
       "spdxElementId": "SPDXRef-Package-range-parser-1.2.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-range-parser-1.2.1"
     },
@@ -39370,12 +39342,12 @@
       "spdxElementId": "SPDXRef-Package-range-parser-1.2.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-range-parser-1.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-raw-body-2.5.3"
     },
@@ -40015,7 +39987,7 @@
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.2.1"
     },
@@ -40025,7 +39997,7 @@
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.2.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.2.1"
     },
@@ -40035,7 +40007,7 @@
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.2.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.7.5",
+      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.8.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-safe-buffer-5.2.1"
     },
@@ -40050,7 +40022,7 @@
       "spdxElementId": "SPDXRef-Package-sax-1.6.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.4",
+      "relatedSpdxElement": "SPDXRef-Package-svgo-3.3.5",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-sax-1.6.0"
     },
@@ -40125,7 +40097,7 @@
       "spdxElementId": "SPDXRef-Package-schema-utils-4.3.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-schema-utils-4.3.3"
     },
@@ -40240,7 +40212,7 @@
       "spdxElementId": "SPDXRef-Package-semver-diff-4.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-send-0.19.2"
     },
@@ -40252,12 +40224,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-copy-webpack-plugin-11.0.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-serialize-javascript-7.0.5"
+      "spdxElementId": "SPDXRef-Package-serialize-javascript-7.1.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-minimizer-webpack-plugin-5.0.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-serialize-javascript-7.0.5"
+      "spdxElementId": "SPDXRef-Package-serialize-javascript-7.1.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.core-3.10.2",
@@ -40270,7 +40242,7 @@
       "spdxElementId": "SPDXRef-Package-serve-index-1.9.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-serve-static-1.16.3"
     },
@@ -40280,7 +40252,7 @@
       "spdxElementId": "SPDXRef-Package-set-function-length-1.2.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-setprototypeof-1.2.0"
     },
@@ -40305,7 +40277,7 @@
       "spdxElementId": "SPDXRef-Package-shallowequal-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.0.6",
+      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.1.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-shebang-command-2.0.0"
     },
@@ -40315,12 +40287,12 @@
       "spdxElementId": "SPDXRef-Package-shebang-regex-3.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-launch-editor-2.14.1",
+      "relatedSpdxElement": "SPDXRef-Package-launch-editor-2.14.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-shell-quote-1.10.0"
+      "spdxElementId": "SPDXRef-Package-shell-quote-1.12.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-qs-6.15.3",
+      "relatedSpdxElement": "SPDXRef-Package-qs-6.16.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-side-channel-1.1.1"
     },
@@ -40345,17 +40317,17 @@
       "spdxElementId": "SPDXRef-Package-side-channel-weakmap-1.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.4",
+      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-sideway.address-4.1.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.4",
+      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-sideway.formula-3.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.4",
+      "relatedSpdxElement": "SPDXRef-Package-joi-17.13.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-sideway.pinpoint-2.0.0"
     },
@@ -40472,20 +40444,20 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-css-tree-2.2.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-source-map-js-1.2.1"
+      "spdxElementId": "SPDXRef-Package-source-map-js-1.3.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-css-tree-2.3.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-source-map-js-1.2.1"
+      "spdxElementId": "SPDXRef-Package-source-map-js-1.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.20",
+      "relatedSpdxElement": "SPDXRef-Package-postcss-8.5.34",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-source-map-js-1.2.1"
+      "spdxElementId": "SPDXRef-Package-source-map-js-1.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-terser-5.49.0",
+      "relatedSpdxElement": "SPDXRef-Package-terser-5.51.4",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-source-map-support-0.5.21"
     },
@@ -40530,7 +40502,7 @@
       "spdxElementId": "SPDXRef-Package-statuses-1.5.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-statuses-2.0.2"
     },
@@ -40697,12 +40669,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-postcss-svgo-6.0.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-svgo-3.3.4"
+      "spdxElementId": "SPDXRef-Package-svgo-3.3.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-svgr.plugin-svgo-8.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-svgo-3.3.4"
+      "spdxElementId": "SPDXRef-Package-svgo-3.3.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-svgr.babel-preset-8.1.0",
@@ -40880,7 +40852,7 @@
       "spdxElementId": "SPDXRef-Package-swc.counter-0.1.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-swc.counter-0.1.3"
     },
@@ -40892,67 +40864,67 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.faster-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-darwin-arm64-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-darwin-arm64-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-darwin-x64-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-darwin-x64-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm-gnueabihf-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm-gnueabihf-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm64-gnu-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm64-gnu-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm64-musl-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-arm64-musl-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-ppc64-gnu-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-ppc64-gnu-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-s390x-gnu-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-s390x-gnu-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-x64-gnu-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-x64-gnu-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-linux-x64-musl-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-linux-x64-musl-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-win32-arm64-msvc-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-win32-arm64-msvc-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-win32-ia32-msvc-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-win32-ia32-msvc-1.16.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.15.46",
+      "relatedSpdxElement": "SPDXRef-Package-swc.html-1.16.22",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-swc.html-win32-x64-msvc-1.15.46"
+      "spdxElementId": "SPDXRef-Package-swc.html-win32-x64-msvc-1.16.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-swc.core-1.15.46",
@@ -40987,22 +40959,22 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-html-minifier-terser-6.1.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-terser-5.49.0"
+      "spdxElementId": "SPDXRef-Package-terser-5.51.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-html-minifier-terser-7.2.0",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-terser-5.49.0"
+      "spdxElementId": "SPDXRef-Package-terser-5.51.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-minimizer-webpack-plugin-5.6.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-terser-5.49.0"
+      "spdxElementId": "SPDXRef-Package-terser-5.51.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-terser-webpack-plugin-5.6.1",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-terser-5.49.0"
+      "spdxElementId": "SPDXRef-Package-terser-5.51.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.bundler-3.10.2",
@@ -41077,7 +41049,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.core-3.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-tinypool-1.1.1"
+      "spdxElementId": "SPDXRef-Package-tinypool-2.1.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-fill-range-7.1.1",
@@ -41530,12 +41502,12 @@
       "spdxElementId": "SPDXRef-Package-type-fest-2.19.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-type-is-1.6.18"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-type-is-1.6.18"
     },
@@ -41710,7 +41682,7 @@
       "spdxElementId": "SPDXRef-Package-types.estree-jsx-1.0.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-types.express-4.17.25"
     },
@@ -41865,7 +41837,7 @@
       "spdxElementId": "SPDXRef-Package-types.http-errors-2.0.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.10",
+      "relatedSpdxElement": "SPDXRef-Package-http-proxy-middleware-2.0.12",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-types.http-proxy-1.17.17"
     },
@@ -42660,7 +42632,7 @@
       "spdxElementId": "SPDXRef-Package-universalify-2.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.6",
+      "relatedSpdxElement": "SPDXRef-Package-body-parser-1.20.9",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-unpipe-1.0.0"
     },
@@ -42675,9 +42647,9 @@
       "spdxElementId": "SPDXRef-Package-unpipe-1.0.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.28.6",
+      "relatedSpdxElement": "SPDXRef-Package-browserslist-4.29.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-update-browserslist-db-1.2.3"
+      "spdxElementId": "SPDXRef-Package-update-browserslist-db-1.4.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.core-3.10.2",
@@ -42705,12 +42677,12 @@
       "spdxElementId": "SPDXRef-Package-url-loader-4.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-6.1.4",
+      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-6.1.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-util-deprecate-1.0.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-7.1.4",
+      "relatedSpdxElement": "SPDXRef-Package-postcss-selector-parser-7.2.1",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-util-deprecate-1.0.2"
     },
@@ -42765,7 +42737,7 @@
       "spdxElementId": "SPDXRef-Package-utility-types-3.11.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-utils-merge-1.0.1"
     },
@@ -42780,12 +42752,12 @@
       "spdxElementId": "SPDXRef-Package-value-equal-1.0.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.1",
+      "relatedSpdxElement": "SPDXRef-Package-compression-1.8.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-vary-1.1.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-express-4.22.2",
+      "relatedSpdxElement": "SPDXRef-Package-express-4.22.3",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-vary-1.1.2"
     },
@@ -43160,7 +43132,7 @@
       "spdxElementId": "SPDXRef-Package-webpack-5.108.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.5",
+      "relatedSpdxElement": "SPDXRef-Package-webpack-dev-middleware-7.4.6",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-webpack-5.108.4"
     },
@@ -43242,7 +43214,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-webpack-dev-middleware-7.4.5"
+      "spdxElementId": "SPDXRef-Package-webpack-dev-middleware-7.4.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-docusaurus.core-3.10.2",
@@ -43272,20 +43244,20 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-faye-websocket-0.11.4",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-websocket-driver-0.7.5"
+      "spdxElementId": "SPDXRef-Package-websocket-driver-0.8.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-sockjs-0.3.24",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-websocket-driver-0.7.5"
+      "spdxElementId": "SPDXRef-Package-websocket-driver-0.8.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.7.5",
+      "relatedSpdxElement": "SPDXRef-Package-websocket-driver-0.8.3",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-websocket-extensions-0.1.4"
+      "spdxElementId": "SPDXRef-Package-websocket-extensions-0.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.0.6",
+      "relatedSpdxElement": "SPDXRef-Package-cross-spawn-7.1.2",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-which-2.0.2"
     },
@@ -43327,12 +43299,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-bundle-analyzer-4.10.2",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-ws-7.5.13"
+      "spdxElementId": "SPDXRef-Package-ws-7.5.14"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-webpack-dev-server-5.2.6",
       "relationshipType": "DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-ws-8.21.1"
+      "spdxElementId": "SPDXRef-Package-ws-8.23.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-open-10.2.0",

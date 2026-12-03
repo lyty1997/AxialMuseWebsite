@@ -12,6 +12,7 @@ import {
 } from "./lockfile.mjs";
 import {
   readAndValidateDependencyLicenseEvidence,
+  projectDependencyLicenseEvidence,
   validateDependencyLicenseEvidenceGraph,
   validatePackageLicenseEvidence,
 } from "./license-evidence.mjs";
@@ -81,6 +82,10 @@ export function validateSupplyChainClosure({
     manifest,
     admissions,
   });
+  const activeLicenseEvidence = projectDependencyLicenseEvidence({
+    evidence: licenseEvidence,
+    lockedPackages,
+  });
   const parsedNotices = parseThirdPartyNotices(noticeBytes);
   const licenseEvidencePackages = parsedNotices.map((record) => ({
     identity: record.identity,
@@ -89,12 +94,12 @@ export function validateSupplyChainClosure({
     resolved: record.resolved,
   }));
   validateDependencyLicenseEvidenceGraph({
-    evidence: licenseEvidence,
+    evidence: activeLicenseEvidence,
     packages: licenseEvidencePackages,
   });
   for (const [index, record] of parsedNotices.entries()) {
     validatePackageLicenseEvidence({
-      evidence: licenseEvidence,
+      evidence: activeLicenseEvidence,
       licenseFiles: record.licenseFiles,
       package_: licenseEvidencePackages[index],
     });
@@ -113,7 +118,7 @@ export function validateSupplyChainClosure({
     document: canonical.document,
     lockedPackages,
     admissions,
-    licenseEvidence,
+    licenseEvidence: activeLicenseEvidence,
     policy,
   });
   const notices = validateNoticesClosure({

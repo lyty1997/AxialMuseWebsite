@@ -144,6 +144,11 @@ function packageNameFromPath(packagePath) {
   return packageName;
 }
 
+// 历史 SPDX 只保留安装路径，不能由路径末段反推出真实包身份。
+export function assertCanonicalPackageLocation(packagePath) {
+  packageNameFromPath(packagePath);
+}
+
 function lockedPackageName(packagePath, entry) {
   const locationName = packageNameFromPath(packagePath);
   if (entry.name === undefined) return locationName;
@@ -151,6 +156,24 @@ function lockedPackageName(packagePath, entry) {
     fail("NPM_LOCK_PACKAGE_NAME", `package-lock.json#packages.${packagePath}.name 不是合法包名。`);
   }
   return entry.name;
+}
+
+// 调用方先完成完整 lock 校验；npm 按安装位置名而不是 canonical name 选择更新。
+export function assertUpdateLockTargets(lockfile, targets) {
+  const selected = new Set(targets);
+  const found = new Set();
+  for (const [packagePath, entry] of Object.entries(lockfile.packages)) {
+    if (packagePath === "") continue;
+    const locationName = packageNameFromPath(packagePath);
+    const canonicalName = lockedPackageName(packagePath, entry);
+    if (locationName !== canonicalName && (selected.has(locationName) || selected.has(canonicalName))) {
+      fail("NPM_UPDATE_ALIAS", "update-lock 不接受锁图中的别名目标。" );
+    }
+    if (selected.has(locationName)) found.add(locationName);
+  }
+  if (found.size !== selected.size) {
+    fail("NPM_UPDATE_TARGET_MISSING", "update-lock 目标必须均存在于原锁图。" );
+  }
 }
 
 function validateResolved(resolved, packagePath, packageName, version) {
@@ -285,7 +308,7 @@ export function validateLockfileObject(lockfile, manifest, { allowOverrideDrift 
       if (!allowOverrideDrift && entry.version !== ROOT_DEPENDENCY_OVERRIDES[packageName]) {
         fail(
           "NPM_LOCK_OVERRIDE_DRIFT",
-          `package-lock.json 中 ${packageName} 没有闭合到 D-082 精确覆盖版本。`,
+          `package-lock.json 中 ${packageName} 没有闭合到批准的精确覆盖版本。`,
         );
       }
       overrideCounts[packageName] += 1;
@@ -297,7 +320,7 @@ export function validateLockfileObject(lockfile, manifest, { allowOverrideDrift 
 
   for (const [name, count] of enforceRootOverrides ? Object.entries(overrideCounts) : []) {
     if (count === 0) {
-      fail("NPM_LOCK_OVERRIDE_MISSING", `package-lock.json 未消费 D-082 覆盖 ${name}。`);
+      fail("NPM_LOCK_OVERRIDE_MISSING", `package-lock.json 未消费批准的覆盖 ${name}。`);
     }
   }
 
