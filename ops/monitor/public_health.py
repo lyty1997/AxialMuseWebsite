@@ -20,6 +20,7 @@ from xml.etree import ElementTree
 
 HOSTS = ("axialmuse.com", "www.axialmuse.com")
 ORIGIN = "https://www.axialmuse.com"
+SITE_ICP_NUMBER = "沪ICP备2026029086号-1"
 LIMIT = 16 * 1024 * 1024
 QUERY = "?axial=one%20two&repeat=1&repeat=2"
 SECURITY = {
@@ -146,27 +147,56 @@ class Page(HTMLParser):
         super().__init__()
         self.canonicals = []
         self.noindex = False
-        self.icp = False
+        self.footer_count = 0
+        self.footer_depth = 0
+        self.footer_anchor = None
+        self.icp_links = []
+        self.invalid_footer = False
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "footer":
+            self.footer_count += 1
+            self.footer_depth += 1
         if tag == "link" and "canonical" in attrs.get("rel", "").lower().split():
             self.canonicals.append(attrs.get("href"))
         if tag == "meta" and (attrs.get("name", "").lower() == "robots"
                               or "bot" in attrs.get("name", "").lower()):
             directives = re.split(r"[\s,]+", attrs.get("content", "").lower())
             self.noindex |= bool({"noindex", "none"} & set(directives))
-        if tag == "a" and attrs.get("href") in ("https://beian.miit.gov.cn/", "https://beian.miit.gov.cn"):
-            self.icp = True
+        if tag == "a" and self.footer_depth:
+            if self.footer_anchor is not None:
+                self.invalid_footer = True
+            hrefs = [value for name, value in attributes if name == "href"]
+            if len(hrefs) > 1:
+                self.invalid_footer = True
+            self.footer_anchor = {"href": hrefs[0] if len(hrefs) == 1 else None, "text": []}
+
+    def handle_data(self, data):
+        if self.footer_anchor is not None:
+            self.footer_anchor["text"].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.footer_anchor is not None:
+            if self.footer_anchor["href"] in ("https://beian.miit.gov.cn/", "https://beian.miit.gov.cn"):
+                self.icp_links.append("".join(self.footer_anchor["text"]).strip())
+            self.footer_anchor = None
+        if tag == "footer":
+            if self.footer_depth == 0 or self.footer_anchor is not None:
+                self.invalid_footer = True
+            else:
+                self.footer_depth -= 1
 
 
 def check_page(body, path):
     text = body.decode("utf-8")
     page = Page()
     page.feed(text)
+    page.close()
     require(page.canonicals == [ORIGIN + path], "HEALTH_CANONICAL")
     require(not page.noindex, "HEALTH_NOINDEX")
-    require(page.icp and "沪ICP备2026029086号" in text, "HEALTH_ICP")
+    require(not page.invalid_footer and page.footer_count == 1 and page.footer_depth == 0
+            and page.footer_anchor is None and page.icp_links == [SITE_ICP_NUMBER], "HEALTH_ICP")
 
 
 def check_robots(body):

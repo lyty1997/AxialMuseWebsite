@@ -73,10 +73,11 @@ const REQUIRED_HOME_LINKS = Object.freeze([
   Object.freeze({href: "mailto:lyzimin@outlook.com", label: "EMAIL lyzimin@outlook.com ↗"}),
   Object.freeze({href: "https://github.com/lyty1997", label: "GITHUB github.com/lyty1997 ↗"}),
 ]);
+const SITE_ICP_NUMBER = "沪ICP备2026029086号-1";
 const REQUIRED_FOOTER_LINKS = Object.freeze([
   Object.freeze({
     href: "https://beian.miit.gov.cn/",
-    label: "沪ICP备2026029086号",
+    label: SITE_ICP_NUMBER,
   }),
 ]);
 const UNAPPROVED_ACTION_LABEL = /^(?:(?:(?:在线|立即|开始|免费)(?:体验|试用|演示))|(?:(?:体验|试用)(?:产品|项目|服务)?)|(?:(?:查看|观看|播放)(?:演示|视频))|(?:上传(?:文件|资料)?)|(?:登录(?:账户|账号)?)|(?:(?:view|watch|play)(?:[ \t]+(?:demo|video)))|(?:(?:start|try)[ \t]+(?:demo|experience|trial))|(?:demo|experience|login|upload|video|trial|watch))$/iu;
@@ -2264,7 +2265,7 @@ function assertGlobalChrome(html: string, sourcePath: string): void {
   );
   const footer = extractUniqueElementInnerHtml(body, "footer", sourcePath);
   const footerText = visibleFragmentText(footer, sourcePath);
-  assertVisibleValues(footerText, ["2026 Axial Muse", "沪ICP备2026029086号"], sourcePath);
+  assertVisibleValues(footerText, ["2026 Axial Muse", SITE_ICP_NUMBER], sourcePath);
   const footerAnchors = extractAnchors(footer, sourcePath);
   assertExactAnchors(
     footerAnchors,

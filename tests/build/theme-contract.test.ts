@@ -192,7 +192,7 @@ test("D-176 首页不重复项目/文章入口且页脚不重复 GitHub", () => 
   assert.equal(/\b(?:ProjectList|WritingList|heroActions)\b/u.test(home), false);
   assert.equal(/to="\/(?:projects|writing)\/"/u.test(home), false);
   assert.equal(/label: "GitHub"/u.test(config), false);
-  assert.match(config, /label: "沪ICP备2026029086号"/u);
+  assert.match(config, /label: "沪ICP备2026029086号-1"/u);
 });
 
 test("D-173 正文保持自然字距，品牌标签使用局部字距且不引入远程资源", () => {

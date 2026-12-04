@@ -738,7 +738,7 @@ function artifactGlobalChrome(): string {
 
 function artifactFooterHtml(): string {
   return "<footer><p>2026 Axial Muse</p>"
-    + '<a href="https://beian.miit.gov.cn/">沪ICP备2026029086号</a>'
+    + '<a href="https://beian.miit.gov.cn/">沪ICP备2026029086号-1</a>'
     + "</footer>";
 }
 
@@ -2689,8 +2689,8 @@ test("I-14 production artifact 固定 zh-CN、单一 H1、全站导航页脚与�
     {
       code: "CONTENT_ARTIFACT_NAVIGATION",
       mutate: (input: string) => input.replace(
-        '<a href="https://beian.miit.gov.cn/">沪ICP备2026029086号</a>',
-        '<a href="https://github.com/lyty1997">GitHub</a><a href="https://beian.miit.gov.cn/">沪ICP备2026029086号</a>',
+        '<a href="https://beian.miit.gov.cn/">沪ICP备2026029086号-1</a>',
+        '<a href="https://github.com/lyty1997">GitHub</a><a href="https://beian.miit.gov.cn/">沪ICP备2026029086号-1</a>',
       ),
     },
     {
@@ -3124,6 +3124,44 @@ test("I-14 production artifact 对 navbar 与 footer 链接集合精确闭包", 
           fixture.generatedFilesDirectory,
         ),
         assertBuildError("CONTENT_ARTIFACT_NAVIGATION"),
+      );
+    });
+  }
+});
+
+test("I-14 production artifact 要求页脚备案链接使用完整服务号", async () => {
+  const full = "沪ICP备2026029086号-1";
+  const link = `<a href="https://beian.miit.gov.cn/">${full}</a>`;
+  const mutations = [
+    {
+      code: "CONTENT_ARTIFACT_DISPLAY_PROJECTION",
+      mutate: (input: string) => input.replace(full, "沪ICP备2026029086号"),
+    },
+    {
+      code: "CONTENT_ARTIFACT_DISPLAY_PROJECTION",
+      mutate: (input: string) => input.replace(full, "沪ICP备2026029086号-99"),
+    },
+    {
+      code: "CONTENT_ARTIFACT_NAVIGATION",
+      mutate: (input: string) => input.replace(
+        link,
+        `<span>${full}</span><a href="https://beian.miit.gov.cn/">备案查询</a>`,
+      ),
+    },
+  ];
+  for (const mutation of mutations) {
+    await withFixture(async (repositoryRoot) => {
+      const content = await loadFixtureContent({repositoryRoot, mode: "production"});
+      const fixture = createArtifactFixture(repositoryRoot, content);
+      await invokeArtifactCheck(content, fixture.buildDirectory, fixture.generatedFilesDirectory);
+      const rootPath = resolve(fixture.buildDirectory, "index.html");
+      const input = readFileSync(rootPath, "utf8");
+      const output = mutation.mutate(input);
+      assert.notEqual(output, input);
+      writeFileSync(rootPath, output, {encoding: "utf8", mode: 0o600});
+      await assert.rejects(
+        () => invokeArtifactCheck(content, fixture.buildDirectory, fixture.generatedFilesDirectory),
+        assertBuildError(mutation.code),
       );
     });
   }
