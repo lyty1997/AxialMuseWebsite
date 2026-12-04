@@ -4,6 +4,10 @@
 
 条目格式：`时间戳 / 主题 / 完成内容 / 遗留项`。
 
+## 2026-12-04 — #20 与 #15 限定范围验收
+
+- 按[结项决定](architecture/open-decisions.md#2026-12-04--20-与-15-限定范围结项)，核对已有阶段及运行证据后，[#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) 和 [#15](https://github.com/lyty1997/AxialMuseWebsite/issues/15) 均以 `completed` 关闭。真实新机及系统盘恢复、正式证书与公网恢复和 RTO/RPO 仍未验证；一次性异机副本不自动更新。本轮只读首页 HTTPS 返回 200、证书校验通过，未重新运行 workflow、部署或改写生产。
+
 ## 2026-12-04 — #20 受控监测演练交付与验证
 
 - [PR #108](https://github.com/lyty1997/AxialMuseWebsite/pull/108) 已交付；维护者确认收到[受控失败演练](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/47274646836)对应的邮件，[后续手工检查](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/47275485902)通过。验收证据和剩余事项见 [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20)；本次模拟不证明生产服务器实际宕机或真实新机恢复。
