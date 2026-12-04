@@ -4,6 +4,10 @@
 
 条目格式：`时间戳 / 主题 / 完成内容 / 遗留项`。
 
+## 2026-12-04 — #20 受控监测演练交付与验证
+
+- [PR #108](https://github.com/lyty1997/AxialMuseWebsite/pull/108) 已交付；维护者确认收到[受控失败演练](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/47274646836)对应的邮件，[后续手工检查](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/47275485902)通过。验收证据和剩余事项见 [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20)；本次模拟不证明生产服务器实际宕机或真实新机恢复。
+
 ## 2026-12-04 — #20 一次性异机副本与恢复缺口
 
 - **只读复核**：当前生产 `54b2acbdb9019cd6a52c4a1cb317d6af70602c7c` 的最新成功周回执绑定备份约 3.8 KB，约 67.7 小时前创建；在生命周期、备份和部署锁内重新核验，与当前账本及四条历史完全一致。四份服务器备份仍处于生产状态所在文件系统。本机与生产实例的机器及启动身份不同；没有据此推断物理基础设施完全独立。
@@ -14,6 +18,10 @@
 - **网络故障对照**：在独立 Docker 网络命名空间中使用与当前生产同源的公网监测和真实生产基线，正常状态 79 项通过；仅阻断该容器到站点 IPv4 的 TCP 443 后 62 项失败、DNS 检查通过；撤销规则后 79 项再次通过。生产认证身份和独立首页 HTTPS 在对照后未变。本项未运行 GitHub workflow 或验证邮件，只能证明监测端网络故障模拟能够触发本地检查，不证明生产服务器实际宕机。
 - **通知演练本地候选**：维护者接受将监测端受控故障及对应失败邮件作为本项证据，具体边界见[决定记录](architecture/open-decisions.md#2026-12-04--20-监测端受控故障的验收口径)。候选默认关闭，仅托管 Linux runner 的手工 daily 才能请求；基线、目标 IPv4、实际拒绝、规则清除、公网恢复和前后认证证据均通过时才将回执中的模拟状态标为 `verified`，其他路径为 `inconclusive`。使用真实公网监测的容器对照再次得到 79 项通过、62 项受控失败、79 项恢复；首次测试因精简镜像缺省 CA 路径而在加规则前失败，显式挂载并使用开发机系统 CA 文件后重试通过，没有关闭证书验证。完整监测入口组合实测使用真实公网及容器规则、合成 TAT：82 项中 62 项按预期失败、退出码为 1，脱敏回执标记 `verified`；三次服务器读取仅为合成数据。完整运维回归 553 项中 547 项通过、6 项默认跳过；Git 发布、实际 GitHub 手工运行、对应邮件和独立成功检查尚未验收。
 - **通知与未完成**：只读筛查既有维护失败运行及可用回执，未找到可复用的同次公网故障到邮件证据；已确认的通知仍属于 TAT 或维护资源故障。[#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) 继续开放，同次公网监测故障通知、新机导入、正式证书及公网恢复、4 小时 RTO 与既定 RPO 仍待独立证据。无新增第三方服务或访客数据处理；本轮决定和验收记录尚未提交。
+
+## 2026-12-04 — #19 生产部署与验收
+
+- [PR #107](https://github.com/lyty1997/AxialMuseWebsite/pull/107) 已交付，部署、页面和公网检查按既定范围验收，[#19](https://github.com/lyty1997/AxialMuseWebsite/issues/19) 已关闭。备案服务信息由维护者确认，未独立取得工信部查询结果；真实恢复和 RTO/RPO 继续由 [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) 跟踪。
 
 ## 2026-12-04 — #19 备案服务号与页脚位置修复候选
 
@@ -76,6 +84,10 @@
 - **候选预审未通过**：正式预审因 `SUPPLY_CHAIN_TARBALL_LICENSE` 停止。受控逐包诊断覆盖候选 1,221 个身份，其中 11 个因缺独立许可证文件无法完成包审查，23 个新版本许可证分类阻断，62 个旧精确身份为 review-required，1,125 个为 preferred；除上述缺证错误外未发现下载或完整性错误。成功检查的包中 `@swc/core@1.16.22` 和 `core-js@3.51.0` 存在安装生命周期脚本，均未执行。受限诊断文件为 `/tmp/axialmuse-dependabot-20261202-zX7T4NXv/diagnostic-license-inventory.json`，不替代正式报告。
 - **后续门禁**：11 个缺证身份包括 Algolia 1.19.13 三包、DocSearch 4.7.1 三包、`glob-to-regex.js@1.3.1`、`regenerate-unicode-properties@10.3.0`、`regenerate@1.5.0`、`regexpu-core@6.5.5` 和 `svg-parser@2.1.0`。其中前六个及 regenerate 三包已找到精确官方源码提交和许可证文本；`glob-to-regex.js` 与 `svg-parser` 对应源码未发现完整独立许可证文本。23 个阻断身份是 22 个 `@swc/core-*` / `@swc/html-*` 1.16.22 平台包及 `caniuse-lite@1.0.30001829`。这些事实不构成新例外或许可证批准；尚未形成正式候选预审、运行全图 audit、获得最终准入或进行双端点安装和构建。`tinypool` 私有线程状态静态形态相容仍须实际多线程验证。
 - **许可证补充事实**：Algolia 与 DocSearch 的 npm `gitHead` 和官方发布标签分别指向 [autocomplete 精确提交的许可证](https://github.com/algolia/autocomplete/blob/a765c13c914fea1ccff4b5dd36299f2c383f6b31/LICENSE)和 [DocSearch 精确提交的许可证](https://github.com/algolia/docsearch/blob/42eb3c5f6c4edff131932cd7fd814b11320c6311/LICENSE)。22 个 SWC 复合许可证 tarball 逐个校验 SRI：16 个包的 README 含版权行及完整 MIT 文本，6 个不含，分别为 core/html 各自的 `linux-ppc64-gnu`、`linux-s390x-gnu`、`win32-ia32-msvc`；逐包摘要及区段在 `/tmp/axialmuse-swc-license-evidence-20261202.json`。公开 provenance 声明的产物摘要与 lock 一致，但签名和透明日志未验证；不能据此认定发布源码身份已认证。最小已修复版本 `@swc/html@1.15.47` 的 Linux x64 平台包也声明复合许可证，因此缩小更新范围不能保证完全避免新许可证审查。
+
+## 2026-12-02 15:09 — #42 服务器例行维护验收与交接
+
+- 例行维护和相关监测按当时范围验收，恢复输入已交接 [#43](https://github.com/lyty1997/AxialMuseWebsite/issues/43)，[#42](https://github.com/lyty1997/AxialMuseWebsite/issues/42) 已关闭。自然调度延迟和同盘备份边界保留；真实新机恢复及 RTO/RPO 继续由 [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) 跟踪。
 
 ## 2026-12-02 14:46 — #88 自然监测复验与关闭
 

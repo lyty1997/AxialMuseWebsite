@@ -486,11 +486,13 @@ schema 标记区分尚未启用与已启用；启用标记丢失、只完成一�
 
 维护者接受[监测端模拟作为通知验收证据](../architecture/open-decisions.md#2026-12-04--20-监测端受控故障的验收口径)。候选只在 GitHub 托管 Linux runner 上由 `workflow_dispatch` 显式选择，限定 `main` 和 `daily`；缺省关闭，定时任务与普通手工检查不注入故障。演练不修改生产网络、服务器或云规则，并沿用现有维护 workflow、认证快照、公网检查及失败邮件通道。
 
-该 workflow 使用的标准 `ubuntu-24.04` 托管 runner 由 GitHub 为任务提供新虚拟机，Linux 虚拟机支持免密 `sudo`，参见 [GitHub 托管运行器说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)。实际运行时 `/usr/sbin/iptables` 是否存在及规则是否允许执行仍需现场验证，不能据本机容器推定。GitHub 手工运行通知面向触发者，并取决于其通知设置，参见[工作流通知说明](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)；失败运行不等于维护者已收到邮件。
+该 workflow 使用的标准 `ubuntu-24.04` 托管 runner 由 GitHub 为任务提供新虚拟机，Linux 虚拟机支持免密 `sudo`，参见 [GitHub 托管运行器说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)。本轮实际演练已验证该次 runner 的 `/usr/sbin/iptables` 和规则可执行；后续镜像可能变化，仍须逐次检查，不能据本机容器或历史运行推定。GitHub 手工运行通知面向触发者，并取决于其通知设置，参见[工作流通知说明](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)；失败运行不等于维护者已收到邮件。
 
 已有认证基线与前置服务器快照通过后，先对当前基线执行完整公网检查；仅在站点两个固定主机名的 IPv4 解析与基线摘要一致、无 IPv6 地址且检查全通过时，在本次 runner 临时插入仅匹配这些 IPv4 和 TCP 443 的拒绝规则。规则附本次运行及尝试标识，检查生效并记录实际公网检查失败后立即按精确规则移除，再完整检查公网恢复，最后由现有链路重新读取并核验服务器快照。目标解析变化、规则安装或清除失败、前后检查不健康、预期首页失败缺失或服务器证据漂移均使演练无效；不把其他失败误标为公网故障已验收。进程正常退出或可处理异常时清除规则，无法处理的强制终止以托管 runner 生命周期结束作为边界，不能声称清理必然完成。
 
-每次选中的演练只要能够生成共享回执，均明确标注模拟、运行 ID、尝试及 `verified` 或 `inconclusive`；只有前后公网检查健康、实际受控检查中首页失败且 DNS 通过、服务器前后认证证据一致时才可标记 `verified`。工作流仍以真实检查失败退出并上传脱敏回执；只有人工确认收到同一次运行的失败邮件，且随后有独立成功检查，才可勾选 #20 对应项。演练建立或清理失败的其他通知不计入通过。本地候选须覆盖默认关闭、非手工或非 daily 请求拒绝、解析漂移、安装和清除异常、误报、前后故障及受控网络命名空间的真实三阶段对照；实际 GitHub runner、邮件和独立恢复检查仍需另行授权并取得证据。
+每次选中的演练只要能够生成共享回执，均明确标注模拟、运行 ID、尝试及 `verified` 或 `inconclusive`；只有前后公网检查健康、实际受控检查中首页失败且 DNS 通过、服务器前后认证证据一致时才可标记 `verified`。工作流仍以真实检查失败退出并上传脱敏回执；只有人工确认收到同一次运行的失败邮件，且随后有独立成功检查，才可勾选 #20 对应项。演练建立或清理失败的其他通知不计入通过。本地候选须覆盖默认关闭、非手工或非 daily 请求拒绝、解析漂移、安装和清除异常、误报、前后故障及受控网络命名空间的真实三阶段对照；后续实际演练仍须取得授权，GitHub runner、邮件和独立恢复检查须分别取得证据。
+
+2026-12-04 的受控演练及后续恢复检查已完成，维护者确认收到对应失败邮件；证据与剩余事项见 [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20)。该模拟不证明生产服务器实际宕机，手工检查不证明自然定时成功。
 
 ### 2026-12-04 / #43 首启隔离的本地对照
 
