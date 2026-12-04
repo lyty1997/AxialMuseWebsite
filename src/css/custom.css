@@ -107,6 +107,10 @@ a {
   border-top: 1px solid var(--am-line);
 }
 
+.footer__col {
+  text-align: center;
+}
+
 .footer__title {
   color: var(--am-ink);
   font-size: 1rem;
@@ -121,6 +125,7 @@ a {
   max-width: 100%;
   overflow-wrap: anywhere;
   word-break: break-word;
+  margin-inline: auto;
 }
 
 .theme-doc-markdown {

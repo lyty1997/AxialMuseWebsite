@@ -27,7 +27,8 @@ class Fixture:
         self.pages = ["/", "/projects/", "/writing/"]
         self.bodies = {path: (
             '<!doctype html><html><head><link rel="canonical" href="' + ORIGIN + path
-            + '"></head><body><a href="https://beian.miit.gov.cn/">沪ICP备2026029086号</a></body></html>'
+            + '"></head><body><footer><a href="https://beian.miit.gov.cn/">沪ICP备2026029086号-1</a>'
+            + '</footer></body></html>'
         ).encode() for path in self.pages}
         self.bodies["/sitemap.xml"] = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                       + ''.join('<url><loc>' + ORIGIN + path + '</loc></url>' for path in self.pages)
@@ -148,11 +149,38 @@ class PublicHealthTests(unittest.TestCase):
         for changed, code in (
             (original.replace(b'</head>', b'<meta name="robots" content="noindex"></head>'), "HEALTH_NOINDEX"),
             (original.replace(ORIGIN.encode(), b'https://outside.invalid'), "HEALTH_CANONICAL"),
-            (original.replace('沪ICP备2026029086号'.encode(), b'unknown'), "HEALTH_ICP"),
+            (original.replace('沪ICP备2026029086号-1'.encode(), b'unknown'), "HEALTH_ICP"),
         ):
             self.fixture.bodies["/"] = changed
             self.fixture.baseline["files"]["/"] = digest(changed)
             self.assert_code(self.run_sample(), code)
+
+    def test_icp_requires_full_service_number_on_the_footer_link(self):
+        original = self.fixture.bodies["/"]
+        link = '<a href="https://beian.miit.gov.cn/">沪ICP备2026029086号-1</a>'.encode()
+        cases = (
+            original.replace('沪ICP备2026029086号-1'.encode(), '沪ICP备2026029086号'.encode()),
+            original.replace('沪ICP备2026029086号-1'.encode(), '沪ICP备2026029086号-99'.encode()),
+            original.replace(link, '<a href="https://beian.miit.gov.cn/">备案查询</a>'
+                             '<span>沪ICP备2026029086号-1</span>'.encode()),
+            original.replace(b'<footer>' + link + b'</footer>', link + b'<footer></footer>'),
+            original.replace(link, link + link),
+        )
+        for changed in cases:
+            with self.subTest(changed=changed):
+                self.assertNotEqual(changed, original)
+                self.fixture.bodies["/"] = changed
+                self.fixture.baseline["files"]["/"] = digest(changed)
+                self.assert_code(self.run_sample(), "HEALTH_ICP")
+
+    def test_icp_accepts_nested_text_and_html_character_references(self):
+        original = self.fixture.bodies["/"]
+        changed = original.replace('沪ICP备2026029086号-1'.encode(),
+                                   '<span>沪ICP备2026029086号&#45;1</span>'.encode())
+        self.assertNotEqual(changed, original)
+        self.fixture.bodies["/"] = changed
+        self.fixture.baseline["files"]["/"] = digest(changed)
+        self.assertEqual(self.run_sample()["status"], "passed")
 
     def test_redirect_wrong_target_duplicate_location_and_lost_query(self):
         for locations in ([('Location', 'https://outside.invalid/')],

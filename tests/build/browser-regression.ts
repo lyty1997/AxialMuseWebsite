@@ -1245,6 +1245,39 @@ async function probeNoHydrationStaticContent(
   }
 }
 
+async function assertIcpFooterPlacement(connection: DevToolsConnection): Promise<void> {
+  const placement = await evaluate<Readonly<{
+    centered: boolean;
+    count: number;
+    text: string | null;
+    visible: boolean;
+  }>>(connection, `(() => {
+    const links = [...document.querySelectorAll('footer a[href="https://beian.miit.gov.cn/"]')];
+    if (links.length !== 1) return {centered: false, count: links.length, text: null, visible: false};
+    const link = links[0];
+    const rectangle = link.getBoundingClientRect();
+    const visibleAncestors = [];
+    for (let element = link; element; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      visibleAncestors.push(!element.hidden && style.display !== "none"
+        && style.visibility !== "hidden" && Number(style.opacity) > 0);
+    }
+    return {
+      centered: Math.abs((rectangle.left + rectangle.right) / 2
+        - document.documentElement.clientWidth / 2) <= 2,
+      count: links.length,
+      text: link.textContent.trim(),
+      visible: rectangle.width > 0 && rectangle.height > 0 && visibleAncestors.every(Boolean),
+    };
+  })()`);
+  assert.deepEqual(placement, {
+    centered: true,
+    count: 1,
+    text: "沪ICP备2026029086号-1",
+    visible: true,
+  }, "备案服务号须在页面底部居中显示并链接工信部");
+}
+
 async function closeBrowser(
   browserConnection: DevToolsConnection | undefined,
   pageConnection: DevToolsConnection | undefined,
@@ -1336,6 +1369,7 @@ export async function runThemeBrowserRegression({
         DETAIL_SNAPSHOT_EXPRESSION,
       );
       assertDetailSnapshot(snapshot, viewport.width);
+      await assertIcpFooterPlacement(connection);
       assertObservationClean(observation);
       const screenshot = await captureScreenshot(connection);
       fixedViewports.push(Object.freeze({
@@ -1815,6 +1849,7 @@ export async function runThemeBrowserRegression({
         false,
         `320px 页面发生横向溢出：${route}`,
       );
+      await assertIcpFooterPlacement(connection);
       assertObservationClean(observation);
     }
 
@@ -1824,6 +1859,7 @@ export async function runThemeBrowserRegression({
       probes: Object.freeze([
         "320px-overflow",
         "failed-project-image-layout",
+        "footer-icp-placement",
         "h4-only-empty-toc",
         "hydration-ready",
         "keyboard-details",

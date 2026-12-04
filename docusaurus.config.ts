@@ -70,7 +70,7 @@ const config: Config = {
           title: "Axial Muse",
           items: [
             {
-              label: "沪ICP备2026029086号",
+              label: "沪ICP备2026029086号-1",
               href: "https://beian.miit.gov.cn/",
             },
           ],
