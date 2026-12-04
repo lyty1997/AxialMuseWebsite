@@ -39,7 +39,7 @@
 | M0-P 生产准备 | 加固腾讯云轻量服务器，配置 Nginx、TAT 自动发布和生产清单 | IP/hosts 受控测试、payload/301 同版本发布、逐规则冒烟、只追加 URL 暴露账本、历史 source/target 收敛与 fallback/forward-only 恢复验证通过 | [#18](https://github.com/lyty1997/AxialMuseWebsite/issues/18) |
 | M0-L 域名上线 | 配置 DNSPod、HTTPS、DNSSEC、备案页脚和搜索引擎抓取基础 | 上线验收全部通过并观察 24 小时 | [#19](https://github.com/lyty1997/AxialMuseWebsite/issues/19) |
 | M0-S 项目展示 | 登记公开仓库与真实视觉证据；视频作为可选增强，不阻塞首版 | 项目说明、源码链接和图片通过事实、隐私、版权及桌面/移动检查 | [#17](https://github.com/lyty1997/AxialMuseWebsite/issues/17) |
-| M0-O 运行维护 | 增加定时冒烟、链接、TLS 和 DNS 检查 | 告警路径与恢复演练通过 | [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) |
+| M0-O 运行维护 | 增加定时冒烟、链接、TLS 和 DNS 检查 | 告警与限定范围恢复验收；真实新机恢复及 RTO/RPO 未验证 | [#20](https://github.com/lyty1997/AxialMuseWebsite/issues/20) |
 
 首批内容方向：
 
