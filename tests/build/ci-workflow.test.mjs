@@ -14,6 +14,7 @@ import test from "node:test";
 import {
   checkCiWorkflow,
   checkCiWorkflowSource,
+  checkMaintenanceDrillSource,
   checkWorkflowContextPrivacy,
   CiWorkflowError,
 } from "../../scripts/quality/lib/ci-workflow.mjs";
@@ -230,6 +231,20 @@ test("CODE-020 repository workflow file set is closed and maintenance is immutab
       ),
     );
   });
+});
+
+test("monitor network drill remains opt-in and is excluded from scheduled runs", () => {
+  assert.deepEqual(checkMaintenanceDrillSource(MAINTENANCE), {ok: true});
+  for (const [search, replacement] of [
+    ["        default: false\n", "        default: true\n"],
+    ["github.event_name == 'workflow_dispatch' && inputs.network_drill", "inputs.network_drill"],
+    ["inputs.network_drill && '1' || '0'", "inputs.network_drill && '0' || '1'"],
+    ["test_network_drill", "test_missing_drill"],
+  ]) {
+    const changed = replaceOnce(MAINTENANCE, search, replacement);
+    assert.throws(() => checkMaintenanceDrillSource(changed),
+      (error) => error instanceof CiWorkflowError && error.code === "CI_WORKFLOW_NETWORK_DRILL");
+  }
 });
 
 test("#34 main runs remain live while other CI runs can cancel", () => {

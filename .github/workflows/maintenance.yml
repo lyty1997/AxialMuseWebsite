@@ -16,6 +16,11 @@ on:
           - daily
           - weekly
           - monthly
+      network_drill:
+        description: 监测端 HTTPS 受控故障（仅 daily）
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +49,7 @@ jobs:
             test_bounded_process test_web_urls test_public_health test_internal_links \
             test_monitor_server_evidence test_dns_health test_bound_probe test_periodic \
             test_tat_transport test_tat_read_only_workflow test_maintenance_runner test_workflow_context test_gh_private_logs \
-            test_resource_drill test_resource_alerts test_resource_incident \
+            test_resource_drill test_resource_alerts test_resource_incident test_network_drill \
             test_release_retirement test_retirement_references test_local_resources \
             test_log_retention test_ledger_backup test_local_maintenance test_local_maintenance_integration \
             test_retirement_commands test_release_commands test_fetch_artifact \
@@ -58,6 +63,7 @@ jobs:
     environment: maintenance
     env:
       MONITOR_PERIOD: ${{ github.event_name == 'workflow_dispatch' && inputs.period || github.event.schedule == '17 0 * * *' && 'daily' || github.event.schedule == '37 0 * * 1' && 'weekly' || github.event.schedule == '57 0 1 * *' && 'monthly' || 'invalid' }}
+      MONITOR_NETWORK_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.network_drill && '1' || '0' }}
 
     steps:
       - name: Checkout exact main with full history

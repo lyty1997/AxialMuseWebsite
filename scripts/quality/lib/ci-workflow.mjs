@@ -29,7 +29,7 @@ permissions:
 `;
 
 // 定时 workflow 的触发、权限和固定接线按完整字节冻结，修改时须同步审查契约摘要。
-const MAINTENANCE_SHA256 = "4b2c699c739168e9c78d2058d348863f17db3ff7cd901ec073b53146f73e82ed";
+const MAINTENANCE_SHA256 = "508945a719a5b22d890af6156a85c32b691bd1e54091aa7d9f58a8d25f6252bf";
 const MAINTENANCE_HELPER_SHA256 = "d78087f3c4b92df7061443c6a0c712b81936e40ee8a77cb8d18f5ba24b2c31a9";
 const TAT_READ_ONLY_SHA256 = "8b8da0edb1cccf43b017554b35ab456abf99f2b5cff8f132f56faf612e04c3b8";
 
@@ -450,6 +450,22 @@ export function checkWorkflowContextPrivacy(sources) {
   return Object.freeze({ok: true});
 }
 
+export function checkMaintenanceDrillSource(source) {
+  if (typeof source !== "string") fail("CI_WORKFLOW_NETWORK_DRILL");
+  const dispatch = source.indexOf("\n  workflow_dispatch:\n");
+  const permissions = source.indexOf("\npermissions:\n");
+  const declaration = "      network_drill:\n        description: 监测端 HTTPS 受控故障（仅 daily）\n"
+    + "        type: boolean\n        required: false\n        default: false\n";
+  const declarationAt = source.indexOf(declaration);
+  const guarded = "      MONITOR_NETWORK_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.network_drill && '1' || '0' }}";
+  if (dispatch < 0 || declarationAt <= dispatch || permissions <= declarationAt
+      || source.split(declaration).length !== 2 || source.split(guarded).length !== 2
+      || source.split("inputs.network_drill").length !== 2 || !source.includes("test_network_drill")) {
+    fail("CI_WORKFLOW_NETWORK_DRILL");
+  }
+  return Object.freeze({ok: true});
+}
+
 function splitWorkflow(source) {
   if (
     typeof source !== "string"
@@ -630,6 +646,7 @@ export function checkCiWorkflow(root) {
     if (createHash("sha256").update(maintenanceSource).digest("hex") !== MAINTENANCE_SHA256) {
       fail("CI_WORKFLOW_MAINTENANCE");
     }
+    checkMaintenanceDrillSource(maintenanceSource);
     const inventoryMetadata = lstatSync(inventory);
     if (realpathSync(inventory) !== inventory || inventoryMetadata.isSymbolicLink()
         || !inventoryMetadata.isFile() || inventoryMetadata.nlink !== 1) {

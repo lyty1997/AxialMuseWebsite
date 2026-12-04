@@ -7,9 +7,13 @@ import secrets
 import shutil
 import time
 import re
+from functools import partial
 from pathlib import Path
 
-from ops.monitor.bound_probe import evidence_time, validate_evidence
+from ops.monitor.bound_probe import evidence_time, run_bound_sample, validate_evidence
+from ops.monitor.network_drill import (
+    MODE as NETWORK_DRILL_MODE, NetworkDrill, identifiers, requested, validate_context, validate_public_evidence,
+)
 from ops.monitor.periodic import run_period
 from ops.monitor.public_health import HealthError, canonical, digest, require, utc, validate_baseline, write_receipt
 from ops.monitor.tat_transport import COMMAND_SHA256, TatTransport, decode_json
@@ -145,6 +149,9 @@ def public_receipt(receipt):
                 and receipt["failedCount"] == sum(check.get("status") == "failed" for check in result["checks"])
                 and type(receipt.get("checkCount")) is int and receipt["checkCount"] == len(result["checks"]),
                 "MONITOR_RECEIPT_DIAGNOSTIC")
+    if "networkDrill" in receipt:
+        validate_public_evidence(receipt["networkDrill"], receipt)
+        result["networkDrill"] = dict(receipt["networkDrill"])
     return result
 
 
@@ -177,9 +184,16 @@ def main(arguments=None):
     output = Path(args.output)
     observations = Observations()
     source = None
+    drill = None
+    drill_option = os.environ.pop("MONITOR_NETWORK_DRILL", None)
+    drill_marker = drill_option not in (None, "", "0")
+    run_id, run_attempt = identifiers(os.environ)
     try:
         root = Path(args.root)
         require(root.is_absolute() and root.resolve() == root and output.is_absolute(), "MONITOR_PATH")
+        if requested(drill_option):
+            run_id, run_attempt = validate_context(os.environ, args.period)
+            drill = NetworkDrill(run_id, run_attempt)
         policy_raw = os.environ.pop("MONITOR_POLICY_JSON", "")
         require(0 < len(policy_raw.encode()) <= 16384, "MONITOR_POLICY")
         policy = decode_json(policy_raw)
@@ -201,20 +215,30 @@ def main(arguments=None):
             require(0 < len(raw.encode()) <= 16384, "MONITOR_EXPIRY")
             value = decode_json(raw)
             write_receipt(expiry, value)
-        receipt = run_maintenance(args.period, transport, policy, root=root, node=node,
+        runner = run_period if drill is None else partial(run_period, probe_runner=partial(run_bound_sample,
+                                                                                           probe=drill.probe))
+        receipt = run_maintenance(args.period, transport, policy, root=root, node=node, runner=runner,
                                   expiry=expiry, monthly_output=monthly_output, observations=observations)
     except Exception as error:
         receipt = failure(args.period, error)
     observations.merge(receipt)
     receipt["workflowSourceSha"] = source
+    if drill_marker:
+        receipt["networkDrill"] = (drill.evidence(receipt) if drill is not None else {
+            "schema": 1, "mode": NETWORK_DRILL_MODE, "status": "inconclusive",
+            "runId": run_id, "runAttempt": run_attempt,
+        })
     try:
         write_receipt(output, public_receipt(receipt))
         report_drills(receipt)
     except Exception:
         print(json.dumps({"status": "failed", "code": "MONITOR_RECEIPT_WRITE"}))
         return 1
-    print(json.dumps({"status": receipt["status"], "period": args.period,
-                      "checkCount": receipt["checkCount"], "failedCount": receipt["failedCount"]}))
+    summary = {"status": receipt["status"], "period": args.period,
+               "checkCount": receipt["checkCount"], "failedCount": receipt["failedCount"]}
+    if drill_marker:
+        summary["networkDrill"] = receipt["networkDrill"]["status"]
+    print(json.dumps(summary))
     return 0 if receipt["status"] == "passed" else 1
 
 
