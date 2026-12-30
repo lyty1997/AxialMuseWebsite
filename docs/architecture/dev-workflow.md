@@ -1,7 +1,7 @@
 # 跨机协同开发预览工作流
 
 状态：active
-最近更新：2026-10-28
+最近更新：2026-12-29
 适用范围：Windows 机器与 Linux 托管机之间的本地开发预览闭环（编码会话可以在任意一端发起，托管固定在 Linux 一端）。本工作流只覆盖“改代码 → 本地渲染验证 → 再改”的迭代环节；生产目标已于 2026-07-12 确认为腾讯云轻量应用服务器，见 [域名与生产发布设计](../operations/domain-deployment.md)，两条链路独立运行。
 
 ## 背景与目标
@@ -172,6 +172,8 @@ deactivate Preview
 
 
 ## 从开发预览晋级到生产
+
+> [私有写作与内容分支](../operations/authoring-release.md)尚未启用。共享开发预览不接收私稿。网页的一次确认不适用于日常开发、人工晋级或代理执行的 Git 操作。若另一条路径已更新同篇文章，按[同篇源码审核](../engineering/authoring-import.md#网页已经合入新版时)核对试合并后的图文及其相对最新 `main` 的变化。下列分支选择、授权与检查不变。
 
 2026-11-05 的 [#61 分层候选](open-decisions.md#2026-11-05--61-修订方案-a本地实施授权)只改变 CI 负载，不改变下述 Git 授权与晋级流程。dev push 只有主 Node 完整集成；生产 PR 仍须核对 `Website quality gates`（含图表）与 `Minimum Node compatibility` 都绑定当前 merge ref 并成功。main 上这两个名称分别承担图表与最低 Node 验收，随后独立 producer 完整重验精确 SHA；不能把 main 图表 job 误认成第二次主 Node 站点测试。本地候选尚未推送，真实调度待授权后验证。
 

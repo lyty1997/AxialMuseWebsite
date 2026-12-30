@@ -5,6 +5,18 @@
 ## 文档索引
 
 - [项目进度](progress.md)
+- [私有写作空间与项目专栏 · 界面截图与逐图说明](product/authoring-workspace.md)
+  - [写作空间详细设计 · 同篇冲突与两次发布](engineering/authoring-spec.md)
+    - [私稿编辑、请求合同与保存事务](engineering/authoring-drafts.md)
+    - [直接修改源码、手动导入 Markdown 与单作者登录](engineering/authoring-import.md)
+    - [目录、导读和站点构建](engineering/authoring-projection.md)
+  - [对抗式审查 · 两种合入顺序的实测与取舍](engineering/authoring-review.md)
+  - [系统架构、数据与私网边界](architecture/authoring-workspace.md)
+  - [勾选发布、Git 与上线核验](operations/authoring-release.md)
+  - [七篇草稿迁移、实施顺序与验收](engineering/authoring-plan.md)
+  - [第一阶段隔离验证、依赖治理与交接](engineering/authoring-stage-one.md)
+    - [主站四个依赖的上游兼容性与写作端许可评审](engineering/authoring-dependency-review.md)
+    - [主站依赖路线评审 · Docusaurus 3、4 与双端点要求](engineering/main-site-upstream-review.md)
 - [架构概览](architecture/overview.md)
 - [历史 M0 技术选型决策（已被替代）](architecture/technology-selection.md)
 - [主站目标架构](architecture/main-site-target-architecture.md)
@@ -43,6 +55,16 @@
 - [精确依赖准入记录](contracts/dependency-admissions.json)
 
 ## 当前阶段
+
+- 2026-12-30 / [主站依赖路线已选 B](engineering/main-site-upstream-review.md)。保留 Docusaurus 3.10.2 和原锁，跟进 4.x 稳定版，具体版本和迁移方案另审。准入门禁不变。[写作空间第一阶段](engineering/authoring-stage-one.md#依赖准入前可以继续的工作)可继续做隔离验证。
+
+- 2026-12-30 / [写作空间第一阶段](engineering/authoring-stage-one.md)保留 webpack 和 TypeScript，已在[原生 HTTP 与 HTTPS 对照](engineering/authoring-stage-one.md#原生-http-与-https-对照)中移除 Fastify。增量包的许可正文缺口从 27 个降至 1 个，再降至 0 个。主站原锁与准入规则未变。剩余阻断见[集中评审](engineering/authoring-dependency-review.md)。
+
+- 2026-12-30 / [四项精简决定已纳入详细设计](architecture/open-decisions.md#2026-12-30-写作空间精简与同篇冲突处理)。先看[同一篇文章从两处修改](engineering/authoring-spec.md#同一篇文章从两处修改)，再看[确认与冻结](operations/authoring-release.md#确认与冻结)及[部署接管](operations/authoring-release.md#后续提交接管部署)。[第二轮复审](engineering/authoring-review.md)保留反例和实测依据。尚未实施。
+
+- 2026-12-29 / [写作方式修订](architecture/open-decisions.md#2026-12-29-写作方式修订)。可直接改项目源码，或在网页手动导入 Markdown。见[操作示例](product/authoring-workspace.md#把本地稿带回网页)和[详细设计](engineering/authoring-spec.md)。仅设计，尚未实施。
+
+- 2026-12-29 / [写作空间四项工程方向已确认](architecture/open-decisions.md#2026-12-29-写作空间方案确认与界面评审)。[界面评审稿](product/authoring-workspace.md)按六个场景说明操作，[对抗式审查](engineering/authoring-review.md)记录精简取舍和启用条件。仅设计，现有站点、权限与发布流程均未改变。
 
 - 2026-12-04 / #20、#15：按用户要求以已验证的维护、告警与有限恢复能力结项；真实新机恢复和 RTO/RPO 仍未验证，见[验收记录](progress.md#2026-12-04--20-与-15-限定范围验收)。
 

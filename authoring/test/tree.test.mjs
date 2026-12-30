@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture} from './fixture.mjs';
+import {flatten} from '../tree.mjs';
+
+test('树条件、移动、后建节点恢复和新建回滚',t=>{
+  const {db,req}=fixture(t,false);
+  const read=()=>req('GET','',null,null,null,'p/tree');
+  const post=(command,tag=read().headers.etag)=>req('POST','',command,tag,undefined,'p/tree').body;
+  const pos={parentId:null,beforeId:null};
+  const create=(title,parentId=null)=>post({op:'create',title,...pos,parentId}).nodeId;
+  const a=create('甲'),b=create('乙',a);
+  const fromRev=read().body.treeRev;
+  const c=create('丙');
+  const doc=()=>req('GET','',null,null,null,'p/docs/'+b);
+  const original=doc();
+  const move={op:'move',nodeId:b,...pos,beforeId:a};
+  const old=read().headers.etag;
+  assert.throws(()=>post({...move,parentId:b,beforeId:null}),{status:422});
+  assert.throws(()=>post({...move,beforeId:'missing'}),{status:422});
+  assert.throws(()=>post(move,original.headers.etag),{status:412});
+  assert.throws(()=>post({...move,nodeId:a,parentId:b,beforeId:null}),{status:422});
+  assert.throws(()=>create('不应留下','bad'),{status:422});
+  assert.equal(db.prepare('SELECT count(*) AS n FROM documents').get().n,3);
+  post(move);
+  assert.throws(()=>post(move,old),{status:412});
+  assert.deepEqual([...flatten(read().body.children).keys()],[b,a,c]);
+  const restore=placements=>req('POST','/restore',{expectedTag:read().headers.etag,fromRev,placements},null,undefined,'p/tree');
+  assert.throws(()=>restore([]),{status:422});
+  restore([{nodeId:c,...pos}]);
+  assert.deepEqual([...flatten(read().body.children).keys()],[a,b,c]);
+  assert.deepEqual(doc(),original);
+  assert.equal(req('GET','',null,null,null,'p/outline').body.documents.find(x=>x.nodeId===b).title,'乙');
+  assert.throws(()=>req('GET','',null,null,null,'q/docs/'+a),{status:404});
+  assert.equal(post({op:'setLabel',value:'新标题',nodeId:b}).changed,true);
+  assert.equal(post({op:'setLabel',value:null,nodeId:b}).changed,true);
+  assert.deepEqual(doc(),original);
+});

@@ -1,0 +1,189 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {request,address,draftFor,Outline} from './api';
+import {fieldRange,setField} from '../text.mjs';
+import {Draft} from '../save.mjs';
+import {Editor} from './editor';
+import {Project} from './sidebar';
+import {Compare,History,Import,Dialog} from './dialogs';
+
+function Login({enter}:{enter:()=>void}){
+  const [message,say]=useState('');
+  return <div className="login"><form onSubmit={async e=>{
+    e.preventDefault();const form=e.currentTarget;
+    const password=new FormData(form).get('password');form.reset();
+    try{await request('/session','POST',{password});enter()}catch(e){say(String(e))}
+  }}><strong>Axial Muse</strong><h1>私有写作空间</h1><label>作者口令<input required type="password" minLength={12} name="password" autoComplete="current-password" autoFocus/></label>
+  <button className="primary">登录</button><p role="alert">{message}</p></form></div>
+}
+
+const labels:Record<string,string>={dirty:'未保存',saved:'私稿已保存',saving:'保存中…',retry:'连接中断 · 重试',invalid:'保存失败 · 重试',conflict:'版本冲突 · 对照'};
+type Group={id:string,title:string,tree:Outline};
+function Workspace(){
+  const [ready,enter]=useState(false);
+  const [groups,groupsTo]=useState<Group[]>([]);
+  const [selected,choose]=useState({p:'',n:''});
+  const {p,n}=selected;
+  const [drawer,expand]=useState(false);
+  const [dialog,panel]=useState('');
+  const [error,report]=useState('');
+  const [source,toggle]=useState(false);
+  const [version,bump]=useState(0);
+  const [count,redraw]=useState(0);
+  const drafts=useRef(new Map<string,Draft>()).current;
+  const reading=useRef(0),loading=useRef(0);
+  const menu=useRef<HTMLButtonElement>(null);
+  const sidebar=useRef<HTMLElement>(null);
+  function closeDrawer(){
+    expand(false);
+    menu.current?.focus();
+  }
+  useEffect(()=>{
+    if(drawer)sidebar.current?.querySelector<HTMLButtonElement>('.entry.selected .name, .row .name')?.focus();
+  },[drawer]);
+  const channel=useRef<BroadcastChannel|null>(null);
+  const draft=drafts.get(n);
+  const path=address(p,n);
+  const active=groups.find(g=>g.id===p);
+  const notify=()=>redraw(x=>x+1);
+  const dirty=(id:string)=>drafts.has(id)&&drafts.get(id)?.state!=='saved';
+  const unsaved=()=>Array.from(drafts.keys()).some(dirty);
+  function lock(){
+    reading.current++;loading.current++;enter(false);panel('');report('');groupsTo([]);expand(false);
+    for(const d of drafts.values())clearTimeout(d.timer);
+  }
+  async function refresh(){
+    const id=++reading.current;
+    try{
+      const projects:{id:string,title:string}[]=(await request('/projects')).body;
+      const list=await Promise.all(projects.map(async x=>({...x,tree:(await request('/projects/'+x.id+'/outline')).body})));
+      if(id===reading.current)groupsTo(list);
+    }catch(e){if(id===reading.current)report(String(e))}
+  }
+  async function open(project:string,node:string){
+    if(draft?.ime){report('请先完成当前输入');return}
+    if(draft?.state==='dirty')void draft.flush();
+    if(dialog)return;
+    const seq=++loading.current;
+    try{
+      const route=address(project,node);
+      const previous=drafts.get(node);
+      const latest=await request(route);
+      if(seq!==loading.current || draft?.ime)return;
+      if(!previous || (previous.state==='saved' && latest.body.rev>previous.base.rev)){
+        drafts.set(node,draftFor(route,latest,notify));
+      }
+      choose({p:project,n:node});expand(false);report('');
+      if(drawer)menu.current?.focus();
+    }catch(e){if(seq===loading.current)report(String(e))}
+  }
+  useEffect(()=>{
+    const otherTabs=new BroadcastChannel('author-session');
+    otherTabs.onmessage=lock;
+    channel.current=otherTabs;
+    const hide=()=>{document.documentElement.classList.add('conceal')};
+    const show=()=>{document.documentElement.classList.remove('conceal')};
+    const check=()=>request('/session').then(()=>enter(true)).catch(lock).finally(show);
+    const resume=(event:PageTransitionEvent)=>{if(event.persisted)void check()};
+    window.addEventListener('locked',lock);
+    window.addEventListener('pagehide',hide);
+    window.addEventListener('pageshow',resume);
+    void check();
+    return ()=>{otherTabs.close();window.removeEventListener('locked',lock);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
+  },[]);
+  useEffect(()=>{
+    if(!ready)return;
+    void refresh();
+    if(n)void open(p,n);
+    for(const d of drafts.values())if(['dirty','retry'].includes(d.state))void d.flush();
+  },[ready]);
+  useEffect(()=>{
+    if(!ready)return;
+    const sync=()=>{
+      if(document.hidden){
+        for(const d of drafts.values())if(d.state==='dirty')void d.flush();
+      } else {
+        void refresh();
+        if(n && !dialog && !dirty(n))void open(p,n);
+      }
+    };
+    const retry=()=>{for(const d of drafts.values())if(d.state==='retry')void d.flush()};
+    const timer=setInterval(()=>{if(!document.hidden)void request('/session').catch(()=>{})},60000);
+    window.addEventListener('online',retry);
+    document.addEventListener('visibilitychange',sync);
+    return ()=>{clearInterval(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',sync)};
+  },[ready,n,dialog]);
+  useEffect(()=>{
+    if(!unsaved())return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[count]);
+  useEffect(()=>{
+    if(draft?.state==='conflict' && !dialog)panel('conflict');
+  },[draft?.state,n]);
+  useEffect(()=>{
+    if(ready && draft?.state==='saved')void refresh();
+  },[draft?.base.rev,n]);
+  if(!ready)return <Login enter={()=>enter(true)}/>;
+  async function logout(){
+    if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
+    try{await request('/session','DELETE');channel.current?.postMessage('logout');drafts.clear();choose({p:'',n:''});lock()}
+    catch(e){report(String(e))}
+  }
+  const updated=()=>{bump(x=>x+1);panel(draft?.state==='conflict'?'conflict':'');void refresh()};
+  const props={draft:draft!,path,close:()=>panel(''),updated};
+  const title=draft && fieldRange(draft.value.source,'title');
+  const summary=draft && fieldRange(draft.value.source,'summary');
+  function metadata(key:string,value:string){
+    if(draft)draft.edit({source:setField(draft.value.source,key,value)});
+  }
+  const disabled=draft?.state!=='saved' || !!draft?.ime;
+  return <div className="workspace" onKeyDown={e=>{if(e.key==='Escape'&&drawer&&!document.querySelector('dialog[open]'))closeDrawer()}}>
+    {drawer&&<button className="shade" aria-label="关闭目录" onClick={closeDrawer}/>}
+    <aside ref={sidebar} id="project-list" className={drawer?'open':''}>
+      <div className="brand"><svg width="29" height="29" viewBox="0 0 32 32"><path fill="#173d5e" d="M2 8L14 13V30L2 25Z"/><path fill="#4e7896" d="M30 8L18 13V30L30 25Z"/><path fill="#af5e28" d="M16 1L21 5L16 9L11 5Z"/></svg>Axial Muse</div>
+      <div className="caption">项目专栏</div>
+      <nav>{groups.map(g=><Project key={g.id} title={g.title} tree={g.tree} current={n} dirty={dirty} refresh={refresh} open={id=>open(g.id,id)} report={report}/>)}</nav>
+      <button disabled={!draft || disabled} onClick={()=>{expand(false);panel('import')}}>⇩　导入文章</button>
+      <footer><span className="avatar">A</span><div>我的写作空间<br/><small>私网 · 单作者</small></div><button onClick={logout}>退出</button></footer>
+    </aside>
+    <article>
+      <header><button className="menu" ref={menu} aria-expanded={drawer} aria-controls="project-list" onClick={()=>expand(true)} aria-label="项目目录">☰</button>
+        <span className="crumb">{active?.title}　›　写作</span>
+        {draft&&<><button className={'status '+draft.state} onClick={()=>draft.state==='conflict'?panel('conflict'):draft.flush()}>{labels[draft.state]}</button>
+          <button disabled={disabled} onClick={()=>panel('history')}>历史</button>
+          <button className="primary" disabled={disabled} onClick={()=>panel('import')}>导入文章</button></>}
+      </header>
+      {error && <div role="alert">{error} <button onClick={()=>{report('');void refresh()}}>刷新目录</button></div>}
+      {!draft ? <div className="paper"><small>私有草稿</small><h1>开始写作</h1><p>从项目目录打开文章，或者新建一篇私稿。</p>
+        {groups.map(g=><button className="create" key={g.id} onClick={async()=>{
+          const title=prompt('文档标题')?.trim();
+          if(!title)return;
+          try{
+            const r=await request('/projects/'+g.id+'/tree','POST',{op:'create',title,parentId:null,beforeId:null},g.tree.treeTag);
+            await refresh();await open(g.id,r.body.nodeId);
+          }catch(e){report(String(e))}
+        }}>＋　{g.title}</button>)}</div> :
+      <><div className="scroll" key={n}><div className="paper">
+        <div className="meta"><b>▣ 私有草稿</b>　{active?.title}　第 {draft.base.rev} 版</div>
+        {!source && (title?<textarea className="title" rows={1} aria-label="文章标题" value={title.text} placeholder="未命名"
+          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.composing(false)}
+          onChange={e=>metadata('title',e.target.value.replace(/[\r\n]/g,' '))}/>:<button onClick={()=>toggle(true)}>请检查源码中的标题</button>)}
+        {['invalid','retry'].includes(draft.state)&&<p role="alert">{draft.error}</p>}
+        <Editor draft={draft} base={path} source={source} version={version}/>
+      </div></div>
+      <footer><button aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
+        <button onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
+      {dialog==='meta' && <Dialog title="文档属性" close={props.close}>
+        <label>摘要<textarea disabled={!summary} value={summary?.text??''}
+          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.composing(false)}
+          onChange={e=>metadata('summary',e.target.value.replace(/[\r\n]/g,' '))}/></label>
+        <p>项目 · {active?.title}</p><small>{draft.value.articleId}</small></Dialog>}
+      {dialog==='history'&&<History {...props}/>}
+      {dialog==='conflict'&&<Compare {...props}/>}
+      {dialog==='import'&&<Import {...props}/>}</>}
+    </article>
+  </div>
+}
+createRoot(document.querySelector('main')!).render(<Workspace/>);

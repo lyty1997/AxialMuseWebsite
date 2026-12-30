@@ -1,0 +1,7 @@
+{
+  "compilerOptions":{
+    "strict":true,"noEmit":true,"target":"ES2023","module":"ESNext","moduleResolution":"bundler",
+    "allowJs":true,"checkJs":false,"jsx":"react-jsx","skipLibCheck":true,"lib":["ES2024","DOM","DOM.Iterable"]
+  },
+  "include":["client"]
+}

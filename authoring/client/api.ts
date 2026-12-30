@@ -1,0 +1,47 @@
+import {Draft} from '../save.mjs';
+let csrf='';
+export type Data={source:string,sourceName:string|null,assets:Record<string,string>,nodeId:string,articleId:string,rev:number};
+export type Node={nodeId:string,label:string|null,intro:string|null,children:Node[]};
+export type Outline={projectId:string,children:Node[],treeTag:string,treeRev:number,documents:{nodeId:string,title:string,rev:number}[]};
+export type Version={rev:number,savedAt:string,restoredFrom:number|null};
+export type Snapshot={body:Data,tag:string};
+export class Failure extends Error {
+  constructor(readonly status:number,message:string){super(message)}
+}
+const messages:Record<string,string>={
+  MANAGED_FIELD:'不能修改文章身份、所属项目或发布信息',
+  INVALID_ANCHOR:'目标位置已改变',INVALID_PARENT:'不能移动到自身或后代',
+  REVISION_CONFLICT:'已有新版，请重新对照',IMAGE_FORMAT:'图片类型与内容不符',
+  IMAGE_NAME:'请检查文件名和图片格式',SESSION_REQUIRED:'登录已过期',LOGIN_LIMIT:'请稍后再登录',
+  LOGIN_FAILED:'登录失败',REQUEST_LIMIT:'文件过大',IMAGE_LIMIT:'图片超过限制',
+  INVALID_TREE:'请为后建文档指定位置',CSRF_REQUIRED:'请重新登录'
+};
+export async function request(path:string, method='GET',data?:unknown, tag?:string,id?:string) {
+  const headers:Record<string,string>={};
+  if(method!=='GET') {
+    if(csrf) headers['X-CSRF-Token']=csrf;
+    if(tag) headers['If-Match']=tag;
+    headers['Idempotency-Key']=id??crypto.randomUUID();
+    if(data instanceof File){
+      headers['Content-Type']=data.type;
+      headers['X-File-Name']=encodeURIComponent(data.name);
+      headers['X-File-Size']=String(data.size);
+    }else if(data) headers['Content-Type']='application/json';
+  }
+  const response=await fetch('/api/v1'+path,{method,headers,cache:'no-store',
+    body:data instanceof File?data:JSON.stringify(data),signal:AbortSignal.timeout(30000)});
+  const body=response.status===204?{}:await response.json();
+  if(!response.ok){
+    if(response.status===401 || body.code==='CSRF_REQUIRED')window.dispatchEvent(new Event('locked'));
+    throw new Failure(response.status,messages[body.code]??'请求失败，请重新核对后重试');
+  }
+  if(path==='/session')csrf=body.csrf??'';
+  return {body,tag:response.headers.get('etag')??''};
+}
+export function draftFor(path:string,s:Snapshot,notify:()=>void) {
+  return new Draft(s.body,s.tag,async({value,id,tag}:{value:Data,id:string,tag:string})=>{
+    const {source,sourceName,assets}=value;
+    return (await request(path,'PUT',{source,sourceName,assets},tag,id)).body;
+  },notify);
+}
+export const address=(p:string,n:string)=>'/projects/'+p+'/docs/'+n;
