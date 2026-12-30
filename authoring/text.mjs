@@ -1,6 +1,24 @@
 // 编辑器统一显示 LF。每次只映射命中的 UTF-16 区间，保留其余行的原换行。
 export const normalize = text => text.replace(/\r\n?/g, '\n');
 
+// 历史仅保存换行样式，不复制整篇正文。撤销、重做时文本仍以编辑器的变更为准。
+export function lineEndings(raw) {
+  return (raw.match(/\r\n?|\n/g)??[]).map(s=>s==='\r\n'?'b':s==='\r'?'r':'n').join('');
+}
+
+export function restoreEndings(text,styles) {
+  let i=0;
+  const result=text.replace(/\r\n?|\n/g,()=>{
+    const style=styles[i++];
+    if(style==='b')return '\r\n';
+    if(style==='r')return '\r';
+    if(style==='n')return '\n';
+    throw new RangeError('撤销时换行记录不完整');
+  });
+  if(i!==styles.length)throw new RangeError('撤销时换行记录不匹配');
+  return result;
+}
+
 export function applyEdits(raw, changes) {
   let start = 0, cursor = 0, normalized = 0;
   const output = [];
@@ -46,14 +64,18 @@ export function fieldRange(raw, key) {
   const match = matches[0];
   const value = match[1].trimEnd();
   const from = match.index + match[0].length - match[1].length;
-  if (/^(?:[>|&*!]|.*\s#)/.test(value) || /^[ \t]/m.test(header.slice(from+match[1].length).replace(/^(?:\r\n?|\n)/,'').split(/[\r\n]/)[0])) return null;
+  if (/^[ \t]/.test(header.slice(from+match[1].length).replace(/^(?:\r\n?|\n)/,'').split(/[\r\n]/)[0])) return null;
   let text = value;
   if (value.startsWith('"')) {
     try { text=JSON.parse(value); } catch {return null;}
   } else if (value.startsWith("'")) {
     if (!/^'(?:[^']|'')*'$/.test(value)) return null;
     text=value.slice(1,-1).replaceAll("''","'");
+  } else if (!/^[\p{L}_][^:#[\]{}]*$/u.test(value) || /^(true|false|null)$/i.test(value)) {
+    // 只开放明确的单行字符串。数组、数字、日期和注释保留给源码视图。
+    return null;
   }
+  if(/[\r\n]/.test(text) || !text.isWellFormed())return null;
   return {from,to:from+value.length,text,quote:value[0]};
 }
 

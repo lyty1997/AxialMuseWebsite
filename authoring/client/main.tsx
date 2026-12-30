@@ -149,7 +149,7 @@ function Workspace(){
   const title=draft && fieldRange(draft.value.source,'title');
   const summary=draft && fieldRange(draft.value.source,'summary');
   function metadata(key:string,value:string){
-    if(draft)draft.edit({source:setField(draft.value.source,key,value)});
+    if(draft)draft.edit({source:setField(draft.compositionSource??draft.value.source,key,value)});
   }
   const disabled=draft?.state!=='saved' || !!draft?.ime;
   return <div className="workspace" onKeyDown={e=>{if(e.key==='Escape'&&drawer&&!document.querySelector('dialog[open]'))closeDrawer()}}>
@@ -181,16 +181,16 @@ function Workspace(){
       <><div className="scroll" key={n}><div className="paper">
         <div className="meta"><b>▣ 私有草稿</b>　{active?.title}　第 {draft.base.rev} 版</div>
         {!source && (title?<textarea className="title" rows={1} aria-label="文章标题" value={title.text} placeholder="未命名"
-          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.composing(false)}
+          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('title',e.target.value.replace(/[\r\n]/g,' '))}/>:<button onClick={()=>toggle(true)}>请检查源码中的标题</button>)}
         {['invalid','retry'].includes(draft.state)&&<p role="alert">{draft.error}</p>}
         <Editor draft={draft} base={path} source={source} version={version}/>
       </div></div>
-      <footer><button aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
+      <footer><button disabled={draft.ime} aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
         <button onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
       {dialog==='meta' && <Dialog title="文档属性" close={props.close}>
         <label>摘要<textarea disabled={!summary} value={summary?.text??''}
-          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.composing(false)}
+          onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('summary',e.target.value.replace(/[\r\n]/g,' '))}/></label>
         <p>项目 · {active?.title}</p><small>{draft.value.articleId}</small></Dialog>}
       {dialog==='history'&&<History {...props}/>}

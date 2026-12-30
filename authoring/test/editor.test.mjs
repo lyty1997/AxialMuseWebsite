@@ -6,6 +6,26 @@ import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 
+test('CodeMirror 跨段粘贴、撤销、重做与反向选区还原',async()=>{
+  const {EditorState}=await import('@codemirror/state');
+  const {history,undo,redo}=await import('@codemirror/commands');
+  const {originalText}=await import('../client/line-history.ts');
+  const {normalize}=await import('../text.mjs');
+  const raw="\uFEFF---\r\ntitle: '甲'\n---\r\n一😺\r二\n三\r\n";
+  const doc=normalize(raw),from=doc.indexOf('一'),to=doc.indexOf('三');
+  const original=originalText(raw);
+  let state=EditorState.create({doc,selection:{anchor:to,head:from},extensions:[original.raw,original.remember,history()]});
+  const dispatch=tr=>{state=tr.state};
+  dispatch(state.update({...state.replaceSelection('新\n段'),userEvent:'input.paste'}));
+  const after=raw.replace('一😺\r二\n','新\r\n段');
+  assert.equal(state.field(original.raw),after);
+  assert.ok(undo({state,dispatch}));
+  assert.deepEqual(Buffer.from(state.field(original.raw)),Buffer.from(raw));
+  assert.deepEqual([state.selection.main.anchor,state.selection.main.head],[to,from]);
+  assert.ok(redo({state,dispatch}));
+  assert.equal(state.field(original.raw),after);
+});
+
 test('作者端编译失败后关闭编译器，重试成功也不写构建目录',async t=>{
   const proto=webpack.Compiler.prototype;
   const closed=t.mock.method(proto,'close');

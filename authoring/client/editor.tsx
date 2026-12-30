@@ -1,14 +1,14 @@
 import React, {useLayoutEffect,useRef} from 'react';
-import {EditorState,Compartment,StateField,Annotation} from '@codemirror/state';
+import {EditorState,Compartment,StateField} from '@codemirror/state';
 import {EditorView,Decoration,WidgetType,keymap,drawSelection} from '@codemirror/view';
 import {history,historyKeymap,defaultKeymap,indentWithTab} from '@codemirror/commands';
 import {markdown,markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
-import {applyEdits,normalize,splitSource} from '../text.mjs';
+import {normalize,splitSource} from '../text.mjs';
+import {fromPanel,originalText} from './line-history';
 import type {Draft} from '../save.mjs';
 import type {EditorSelection} from '@codemirror/state';
 const positions=new WeakMap<Draft,{text:string,selection:EditorSelection}>();
-const fromPanel=Annotation.define<boolean>();
 
 class Picture extends WidgetType {
   constructor(readonly src:string,readonly label:string){super()}
@@ -101,23 +101,22 @@ export function Editor({draft,base,source,version}:Props) {
   const mode=useRef(new Compartment());
   useLayoutEffect(()=>{
     const raw=draft.value.source;
+    const original=originalText(raw);
     const start=source?0:normalize(splitSource(raw)?.header??'').length;
     const restored=positions.get(draft);
     const selection=restored && restored.text===normalize(raw)?restored.selection:{anchor:start};
     const view=new EditorView({parent:element.current!,state:EditorState.create({
       doc:normalize(raw),selection,extensions:[
-        history(),drawSelection(),keymap.of([...historyKeymap,...defaultKeymap,indentWithTab]),
+        original.raw,original.remember,history(),drawSelection(),keymap.of([...historyKeymap,...defaultKeymap,indentWithTab]),
         EditorView.contentAttributes.of({'aria-label':'文章正文',spellcheck:'false'}),
         markdown({base:markdownLanguage}),EditorView.lineWrapping,mode.current.of([]),
         EditorView.domEventHandlers({
           compositionstart(){draft.composing(true)},
-          compositionend(){queueMicrotask(()=>draft.composing(false))}
+          compositionend(){draft.finishComposition()}
         }),
         EditorView.updateListener.of(update=>{
           if(!update.docChanged || update.transactions.some(t=>t.annotation(fromPanel)))return;
-          const changes:{from:number,to:number,insert:string}[]=[];
-          update.changes.iterChanges((from,to,_b,_e,s)=>changes.push({from,to,insert:s.toString()}));
-          draft.edit({source:applyEdits(draft.value.source,changes)});
+          draft.edit({source:update.state.field(original.raw)});
         })
       ]})});
     instance.current=view;
@@ -133,8 +132,10 @@ export function Editor({draft,base,source,version}:Props) {
       let i=0,j=0;
       const old=view.state.doc.toString();
       while(i<Math.min(raw.length,old.length)&&raw[i]===old[i]) i++;
+      if(i>0 && !old.slice(0,i).isWellFormed())i--;
       while(j<Math.min(raw.length,old.length)-i&&raw.at(-1-j)===old.at(-1-j)) j++;
-      view.dispatch({annotations:fromPanel.of(true),changes:{from:i,to:old.length-j,insert:raw.slice(i,raw.length-j)}});
+      if(j>0 && !old.slice(-j).isWellFormed())j--;
+      view.dispatch({annotations:fromPanel.of(draft.value.source),changes:{from:i,to:old.length-j,insert:raw.slice(i,raw.length-j)}});
     }
     view.dispatch({effects:mode.current.reconfigure(source?[]:rendered(base,draft.value.assets))});
   },[source,draft,version,draft.value.assets,splitSource(draft.value.source)?.header]);

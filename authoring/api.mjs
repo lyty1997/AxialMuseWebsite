@@ -50,7 +50,7 @@ export function api({origin, account, clock, storage}) {
         try {
           metadata=(await decodeFrontMatter({fileContent:input.source,filePath:'draft.md',sourcePath:'draft.md'})).frontMatter;
         } catch(e) {
-          if(e.code!=='CONTENT_FRONTMATTER_PARSE')throw e;
+          if(!['CONTENT_FRONTMATTER_PARSE','CONTENT_FRONTMATTER_SHAPE'].includes(e.code))throw e;
           // 尚未写完的卷首允许保留为私稿，不以原文字段替换数据库身份。
           metadata=null;
         }

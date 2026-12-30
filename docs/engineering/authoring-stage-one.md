@@ -14,6 +14,14 @@
 - 第二轮审查交换查询、登录、退出和回执的完成顺序。发现首次查询也能迟于新登录，已区分失效请求，阻止旧结果开关新视图。退出时取消计时，冻结未送达稿，丢弃已存副本。重登沿用原稿条件。运行 `node --test authoring/test/{auth,http}.test.mjs` 8/8。供 #113 继承的缓冲测试位于 [auth.test.mjs](../../authoring/test/auth.test.mjs)。
 - Linux 私有副本复用 D-187 原锁依赖，仅用文本框替身替换缺失的编辑器模块。类型检查和 `node --test authoring/test/service.test.mjs` 2/2 通过。Chrome 1366 与 390 像素独立标签页，延迟第二页查询，第一页退出后放行，旧版重新挂载私有视图，修复后保持登录页。核对后退和重登，页面外部请求 0。持久化恢复事件为合成输入，未证实实际命中往返缓存。完整构建待复验 [页面回归](../../authoring/test/page-check.mjs) 的 `/sample?logout`，该路线使用同源内嵌页。
 
+### #112 Markdown 保真
+
+实施前，公开样稿副本以 UTF-16 区间编辑，未编辑区比较 UTF-8 字节。跨段替换再反向插入原文时，编辑器只传回 LF，丢失原位置的 CR 与 CRLF。随 [CodeMirror 撤销事件](https://github.com/codemirror/commands/blob/main/src/history.ts) 保存跨行变化前的换行序列。页面切换保留同一编辑状态。组合结束可能是[完成或取消](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event)，最后一次输入稳定前维持组词保护。
+
+- 首轮核对 D-187 的 `decodeFrontMatter`，布尔、数组、数字和日期不能按可编辑标题处理。复杂字段保留源码，日期导致的非普通对象可作为未完成私稿原样保存。合成 HTTPS 复核 2/2。跨段替换再撤销的 81 组换行和插入组合逐字一致。单次长文替换含断言 14 毫秒，仅为本机算法样本。
+- 次轮复核组词结束、取消、再次开始与切换。标题按组词前原文定位，防止取消后改写引号。属性变更避开拆分表情的代理对。运行 `node --test authoring/test/{text,save,auth}.test.mjs` 11/11。Chrome 1366、820、390 像素使用合成事件和正文替身，标题取消保持第 1 版，组词时拒绝切稿，完成后到第 2 版，切回文字正确。#113 沿用每稿的组词与暂停状态。
+- [编辑器撤销用例](../../authoring/test/editor.test.mjs)与 [line-history.ts](../../authoring/client/line-history.ts) 需已有 CodeMirror 环境。Linux 隔离副本 `node node_modules/typescript/bin/tsc -p authoring` 因缺少模块及其上下文类型未通过。未完成真实编辑器跨段选择、粘贴、撤销、中文输入法、长文光标和延迟验收。
+
 ## 开发与交接
 
 工作台代码在 [authoring](../../authoring/) 下，独立于公开站点。当前根锁不能直接运行工作台。[最新增量锁](#原生-http-与-https-对照)未安装，构建实验只用隔离环境中已有的包。未进行最终准入、真实账号初始化、私稿迁移、分支写入或部署。下表记录分项核查，不能代替完整验收。

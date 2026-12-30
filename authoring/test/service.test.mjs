@@ -71,6 +71,11 @@ test('原生 HTTPS 与工作线程的创建、竞争写入、图片读取和登�
   const secondImage=await send(other+'/assets','POST',bytes,{'content-type':'image/gif','x-file-name':'a.gif','x-file-size':String(bytes.length)});
   assert.notEqual(secondImage.json().assetId,a);
   assert.equal((await send(other+'/assets/'+secondImage.json().assetId)).statusCode,404);
+  const complex='---\ntitle: 2026-01-01\n---\n保留源码';
+  const raw=await send(other,'PUT',{source:complex,sourceName:null,assets:{}},{'if-match':untouched.headers.etag});
+  assert.equal(raw.statusCode,200);
+  assert.ok(raw.json().issues.some(x=>x.field==='frontMatter'));
+  assert.equal((await send(other)).json().source,complex);
   assert.equal((await send(url+'/history')).json().length,2);
   const logout=await send('/session','DELETE');
   assert.equal(logout.statusCode,204);

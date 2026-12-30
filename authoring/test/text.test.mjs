@@ -1,7 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalize,applyEdits,splitSource,setField,fieldRange} from '../text.mjs';
+import {normalize,applyEdits,splitSource,setField,fieldRange,lineEndings,restoreEndings} from '../text.mjs';
+import {Draft} from '../save.mjs';
+
+test('跨段替换和撤销保留混合行尾、BOM、选区外字节',()=>{
+  const raw="\uFEFF---\r\ntitle: '甲'\n---\r\n一😺\r二\n三\r\n";
+  const text=normalize(raw),from=text.indexOf('一'),to=text.indexOf('三'),insert='新\n段';
+  const after=applyEdits(raw,[{from,to,insert}]);
+  assert.deepEqual(Buffer.from(after),Buffer.from(raw.replace('一😺\r二\n','新\r\n段')));
+  const back=applyEdits(after,[{from,to:from+insert.length,insert:text.slice(from,to)}]);
+  assert.notEqual(back,raw);
+  assert.deepEqual(Buffer.from(restoreEndings(back,lineEndings(raw))),Buffer.from(raw));
+  assert.equal(restoreEndings(normalize(after),lineEndings(after)),after);
+  assert.throws(()=>restoreEndings('甲\n乙',''),RangeError);
+  assert.throws(()=>restoreEndings('甲','n'),RangeError);
+});
+
+test('取消组词后不发请求，新一轮组词不被前一轮结束打断',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const sent=[];
+  const d=new Draft({source:'甲',nodeId:'n'},'v1',s=>{
+    sent.push(s.value.source);
+    return {nodeId:'n',rev:2,nextMatch:'v2'};
+  },()=>{});
+  d.composing(true);
+  d.edit({source:'甲zh'});d.finishComposition();d.edit({source:'甲'});
+  t.mock.timers.tick(2000);
+  assert.equal(d.state,'saved');
+  d.composing(true);d.edit({source:'甲z'});d.finishComposition();
+  d.composing(true);d.edit({source:'甲zh'});
+  t.mock.timers.tick(6000);await d.flush();
+  assert.equal(d.ime,true);
+  assert.deepEqual(sent,[]);
+  d.finishComposition();d.edit({source:'甲中'});
+  t.mock.timers.tick(1);await d.flush();
+  assert.deepEqual(sent,['甲中']);
+});
 
 test('混合换行、表情、中文和四反引号保持原始区间',()=>{
   const sample = readFileSync(new URL('../../site-content/writing/ai-coding-scaffold-engineering-loop/index.md',import.meta.url),'utf8');
@@ -27,6 +62,10 @@ test('字段只改指定行，未知布局保留源码',()=>{
   assert.equal(splitSource('---\n标题'),null);
   assert.equal(setField('---\ntitle: ABC\n---','title','ABC'),'---\ntitle: ABC\n---');
   assert.equal(fieldRange('---\ntitle: ABC\n"title": B\n---','title'),null);
+  for(const value of ['true','[a, b]','null','2026-01-01','a: b','42','"跨\\n行"']){
+    assert.equal(fieldRange('---\ntitle: '+value+'\n---\n正文','title'),null);
+  }
+  assert.equal(fieldRange("---\ntitle: '甲 # 乙'\n---\n正文",'title').text,'甲 # 乙');
   for(const line of ['title: |\n  X','title: a\ntitle: b','title: "未完成']) {
     assert.equal(fieldRange('---\n'+line+'\n---','title'),null);
   }

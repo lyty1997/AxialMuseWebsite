@@ -10,12 +10,29 @@ export class Draft {
     this.state='saved';
   }
   composing(active) {
+    clearTimeout(this.endTimer);
+    this.compositionSource=active?this.value.source:undefined;
     this.ime=active;
-    if (!active && this.state==='dirty') this.schedule();
+    if(active)clearTimeout(this.timer);
+    if(!active && this.state==='dirty'){
+      if(this.value.source===this.base.source && this.value.assets===this.base.assets && this.value.sourceName===this.base.sourceName){
+        this.state='saved';
+        this.since=null;
+      }else this.schedule();
+    }
+    this.notify();
+  }
+  finishComposition() {
+    // compositionend 与最后的 input 可能相邻到达。新一轮组词会取消旧的结束回调。
+    clearTimeout(this.endTimer);
+    this.endTimer=setTimeout(()=>this.composing(false),0);
   }
   pause() {
     this.paused=true;
     clearTimeout(this.timer);
+    clearTimeout(this.endTimer);
+    this.ime=false;
+    this.compositionSource=undefined;
   }
   resume() {
     this.paused=false;

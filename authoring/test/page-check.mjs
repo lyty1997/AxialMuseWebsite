@@ -119,6 +119,14 @@ async function run(){
   const title=find('.title');
   if(!title || title.value!=='坐标为什么偏了？')throw Error();
   const input=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
+  const original=title.value;
+  title.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  input.call(title,'临时拼音');
+  title.dispatchEvent(new Event('input',{bubbles:true}));
+  title.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+  input.call(title,original);
+  title.dispatchEvent(new Event('input',{bubbles:true}));
+  await wait('cancel-ime',()=>find('.status.saved') && !find('[aria-pressed]').disabled && find('.meta')?.textContent.includes('1 版'));
   title.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
   input.call(title,'裁掉页眉，高亮框为什么偏了？');
   title.dispatchEvent(new Event('input',{bubbles:true}));

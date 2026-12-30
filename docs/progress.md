@@ -6,6 +6,8 @@
 
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
 
+- [#111 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52740560315) 成功。#112 处理跨段撤销换行、复杂元数据及组词边界，专项 11/11。完整写作端类型检查与 CodeMirror 实测仍受依赖限制，详见[分项交接](engineering/authoring-stage-one.md#112-markdown-保真)。
+
 - [基线 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52739365265) 成功。#111 修复账号命令对编译器的提前加载及退出后迟到查询恢复私稿。合成专项 8/8，带编辑器替身的 HTTPS 2/2 与 Chrome 双页回归通过。保留真实缓存命中和完整工作台复验，见[交接记录](engineering/authoring-stage-one.md#111-登录和私有视图)。
 
 - 按[开发与同步决定](architecture/open-decisions.md#2026-12-30-写作空间第一阶段-linux-接手)从 dev@9c501d5 接收 67 项。交接包、解包清单、工作区及索引逐项核对，普通推送至 [bb9d5d1](https://github.com/lyty1997/AxialMuseWebsite/commit/bb9d5d19449a412e536de1fe4a43a2d9e1cd4cb2)。首次推送因 GH007 被拒，仅对本轮未发布提交沿用原 dev 隐私邮箱，复查树相同并重过钩子。
