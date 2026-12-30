@@ -75,7 +75,7 @@ export function treeStore(db,requireVersion) {
     let created;
     if(restore) {
       fields(input,['expectedTag','fromRev','placements']);
-      check(Number.isSafeInteger(input.fromRev) && Array.isArray(input.placements));
+      check(Number.isSafeInteger(input.fromRev) && input.fromRev>0 && Array.isArray(input.placements));
       tree.children=read(p,input.fromRev).children;
       for(const placement of input.placements) {
         fields(placement,['nodeId','parentId','beforeId']);

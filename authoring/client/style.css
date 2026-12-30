@@ -59,6 +59,8 @@ label{display:block;font-weight:550;margin:15px 0}
 label :is(input:not([type=checkbox]),textarea,select){display:block;border:1px solid #c5cfd3;width:100%;margin-top:7px}
 textarea{min-height:110px}
 dialog{width:min(930px,94vw);max-height:90dvh;color:inherit}
+dialog fieldset{border:0;margin:0;padding:0;min-width:0}
+dialog select{max-width:100%}
 dialog::backdrop{background:#142e4566}
 dialog header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
 dialog footer{justify-content:flex-end}

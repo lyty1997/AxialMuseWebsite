@@ -39,7 +39,10 @@ function Workspace(){
     menu.current?.focus();
   }
   useEffect(()=>{
-    if(drawer)sidebar.current?.querySelector<HTMLButtonElement>('.entry.selected .name, .row .name')?.focus();
+    if(drawer){
+      const list=sidebar.current;
+      (list?.querySelector<HTMLButtonElement>('.entry.selected .name')??list?.querySelector<HTMLButtonElement>('.row .name'))?.focus();
+    }
   },[drawer]);
   const channel=useRef<BroadcastChannel|null>(null);
   const draft=drafts.get(n);
@@ -66,19 +69,22 @@ function Workspace(){
       if(id===reading.current)groupsTo(list);
     }catch(e){if(id===reading.current)report(String(e))}
   }
-  async function open(project:string,node:string){
+  async function open(project:string,node:string,refreshOnly=false){
     if(draft?.ime){report('请先完成当前输入');return}
-    if(draft?.state==='dirty')void draft.flush();
+    if(!refreshOnly && draft?.state==='dirty')void draft.flush();
     if(dialog)return;
-    const seq=++loading.current;
+    const seq=refreshOnly?loading.current:++loading.current;
     try{
       const route=address(project,node);
-      const previous=drafts.get(node);
       const latest=await request(route);
       if(seq!==loading.current || draft?.ime)return;
+      const previous=drafts.get(node);
       if(!previous || (previous.state==='saved' && latest.body.rev>previous.base.rev)){
         drafts.set(node,draftFor(route,latest,notify));
+        if(refreshOnly)notify();
       }
+      // 回到前台只更新已读缓冲，不替作者选稿或在管理目录时收起抽屉。
+      if(refreshOnly)return;
       choose({p:project,n:node});expand(false);report('');
       if(drawer)menu.current?.focus();
     }catch(e){if(seq===loading.current)report(String(e))}
@@ -87,7 +93,7 @@ function Workspace(){
   useLayoutEffect(()=>{if(dialog)loading.current++},[dialog]);
   useEffect(()=>{
     if(ready && !dialog && draft?.state==='saved' && !draft.ime && latestRev && latestRev>draft.base.rev){
-      void open(p,n);
+      void open(p,n,true);
     }
   },[ready,dialog,n,draft?.state,draft?.ime,latestRev,draft?.base.rev]);
   useEffect(()=>{
@@ -115,7 +121,7 @@ function Workspace(){
   useEffect(()=>{
     if(!ready)return;
     void refresh();
-    if(n)void open(p,n);
+    if(n)void open(p,n,true);
     for(const d of drafts.values())d.resume();
   },[ready]);
   useEffect(()=>{
@@ -125,7 +131,7 @@ function Workspace(){
         for(const d of drafts.values())if(d.state==='dirty')void d.flush();
       } else {
         void refresh();
-        if(n && !dialog && !dirty(n))void open(p,n);
+        if(n && !dialog && !dirty(n))void open(p,n,true);
       }
     };
     const retry=()=>{for(const d of drafts.values())if(d.state==='retry')void d.flush()};

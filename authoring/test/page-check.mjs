@@ -137,6 +137,108 @@ async function versionImages(){
   if(await color('first')!==0 || await color('last')!==0)throw Error();
   await log('passed');
 }
+async function treeMovement(){
+  // 首个项目和新建稿都来自本次内存样本。以相同树内容分别执行拖放和键盘命令。
+  const base='/api/v1/projects/docrestore/';
+  const csrf=(await (await fetch('/api/v1/session')).json()).csrf;
+  async function api(path,body,tag){
+    const response=await fetch(base+path,body?{method:'POST',body:JSON.stringify(body),
+      headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'Idempotency-Key':crypto.randomUUID(),
+        ...(tag?{'If-Match':tag}:{})}}:{});
+    if(!response.ok)throw Error();
+    return response.json();
+  }
+  const tree=()=>api('outline');
+  const create=async(title,parentId=null)=>(await api('tree',{op:'create',title,parentId,beforeId:null},(await tree()).treeTag)).nodeId;
+  const a=(await tree()).children.at(-1).nodeId;
+  const a1=await create('甲的子稿',a),b=await create('乙'),b1=await create('乙的子稿',b),c=await create('丙');
+  const original=await tree();
+  const snapshot=async()=>JSON.stringify(await Promise.all([a,a1,b,b1,c].map(id=>api('docs/'+id))));
+  const docs=await snapshot(),address=location.href;
+  const shape=nodes=>nodes.map(n=>[n.nodeId,shape(n.children)]);
+  const expected=structuredClone(original.children);
+  const [moved]=expected.splice(-2,1);
+  expected.at(-2).children.push(moved);
+  const entry=name=>[...document.querySelectorAll('.project:first-child .entry')].find(e=>e.querySelector('.name').title===name);
+  const current=()=>find('.entry.selected .name');
+  const drawer=()=>{if(innerWidth<=820 && !find('aside.open'))find('.menu').click()};
+  document.dispatchEvent(new Event('visibilitychange'));
+  drawer();
+  (await wait('loaded-children',()=>entry('乙')?.querySelector('.name'))).click();
+  await wait('target',()=>find('.title')?.value==='乙');
+  const real=window.fetch.bind(window);
+  const commands=[];
+  let release;
+  window.fetch=async(url,options)=>{
+    if(options?.method==='PUT')await new Promise(done=>{release=done});
+    if(url===base+'tree' && options?.method==='POST')commands.push(JSON.parse(options.body));
+    return real(url,options);
+  };
+  const title=find('.title');
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(title,'暂未送达');
+  title.dispatchEvent(new Event('input',{bubbles:true}));
+  find('.status').click();
+  await wait('holding-input',()=>release);
+  drawer();
+  await wait('menu-ready',()=>innerWidth>820 || find('aside.open'));
+  const parent=()=>entry('坐标为什么偏了？');
+  const key=direction=>current().dispatchEvent(new KeyboardEvent('keydown',{key:'Arrow'+direction,altKey:true,bubbles:true,cancelable:true}));
+  for(const method of ['drag','keyboard']){
+    const before=await tree();
+    if(JSON.stringify(before.children)!==JSON.stringify(original.children))throw Error();
+    parent().querySelector('[aria-expanded=true]')?.click();
+    await wait('closed-parent',()=>parent().querySelector('[aria-expanded=false]'));
+    current().focus();
+    if(method==='drag'){
+      const dataTransfer=new DataTransfer();
+      current().parentElement.dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
+      parent().dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,shiftKey:true}));
+    }else key('Right');
+    await wait(method+'-moved',()=>current()?.closest('ul')===entry('甲的子稿')?.closest('ul') && current());
+    if(document.activeElement!==current() || !current().textContent.includes('●') || find('.title')!==title
+      || title.value!=='暂未送达' || location.href!==address || await snapshot()!==docs)throw Error();
+    const after=await tree();
+    if(after.treeRev!==before.treeRev+1 || JSON.stringify(shape(after.children))!==JSON.stringify(shape(expected)))throw Error();
+    if(method==='drag'){
+      await api('tree/restore',{fromRev:original.treeRev,expectedTag:after.treeTag,placements:[]});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }else key('Left');
+    await wait('move-back',()=>current()?.closest('ul')===entry('丙')?.closest('ul'));
+  }
+  if(commands.length!==3 || JSON.stringify(commands[0])!==JSON.stringify(commands[1])
+    || JSON.stringify((await tree()).children)!==JSON.stringify(original.children))throw Error();
+  window.fetch=real;
+  release();
+  await wait('input-saved',()=>find('.status.saved') && find('.meta')?.textContent.includes('2 版'));
+  if(!(await api('docs/'+b)).source.includes('暂未送达'))throw Error();
+  // 打开管理菜单后，其他页面先改了别名。刷新摘要不能替换表单原有条件。
+  await wait('saved-title',()=>current()?.title==='暂未送达');
+  current().parentElement.querySelector('button:last-child').click();
+  const field=await wait('edit-label',()=>find('.project dialog form input'));
+  field.value='过期别名';
+  const {treeTag}=await tree();
+  const change=await api('tree',{op:'setLabel',nodeId:b,value:'另一页的别名'},treeTag);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await wait('peer-label',()=>current()?.title==='另一页的别名');
+  field.form.requestSubmit();
+  await wait('stale-label',()=>find('.project dialog [role=alert]')?.textContent);
+  if((await tree()).treeTag!==change.nextMatch || current().title!=='另一页的别名')throw Error();
+  button('关闭').click();
+  await wait('close-menu',()=>!find('dialog'));
+  current().parentElement.querySelector('button:last-child').click();
+  const reset=await wait('reset-label',()=>find('.project dialog form input'));
+  if(reset.value!=='另一页的别名')throw Error();
+  reset.value='';
+  reset.form.requestSubmit();
+  await wait('default-label',()=>!find('dialog') && current()?.title==='暂未送达');
+  if(innerWidth<=820){
+    if(!find('aside.open'))throw Error();
+    current().focus();
+    current().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    await wait('return-focus',()=>!find('aside.open') && document.activeElement===find('.menu'));
+  }
+  await log('passed');
+}
 async function run(){
   await log('viewport '+innerWidth+' '+innerHeight);
   await delay(500);
@@ -150,6 +252,10 @@ async function run(){
   window.prompt=()=> '坐标为什么偏了？';
   make.click();
   window.prompt=old;
+  if(location.search==='?tree'){
+    await wait('draft',()=>find('.title'));
+    return treeMovement();
+  }
   if(location.search==='?images'){
     await wait('draft',()=>find('.title'));
     return versionImages();
