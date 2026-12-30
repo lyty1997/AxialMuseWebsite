@@ -6,6 +6,8 @@
 
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
 
+- [#113 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52742446649) 成功。#114 保存与恢复的中断和盘满试验、历史同名图、受管字段及回执复核完成。见[分项交接](engineering/authoring-stage-one.md#114-版本与配图)。
+
 - [#112 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52741571961) 成功。#113 修复保存重入和迟到回执，15 项通过，双页对照覆盖响应丢失和错误操作 ID。见[分项交接](engineering/authoring-stage-one.md#113-条件保存)。
 
 - [#111 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52740560315) 成功。#112 处理跨段撤销换行、复杂元数据及组词边界，专项 11/11。完整写作端类型检查与 CodeMirror 实测仍受依赖限制，详见[分项交接](engineering/authoring-stage-one.md#112-markdown-保真)。

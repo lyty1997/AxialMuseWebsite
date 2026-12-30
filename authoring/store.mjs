@@ -16,6 +16,15 @@ function canonical(key,value) {
   return value;
 }
 
+function validateManaged(doc,metadata) {
+  if(metadata) {
+    check((metadata.articleId===undefined || metadata.articleId===doc.article)
+      && (metadata.classification?.project===undefined || metadata.classification.project===doc.project)
+      && (metadata.publicationStatus===undefined || metadata.publicationStatus==='draft')
+      && !['publishedAt','updatedAt'].some(k=>Object.hasOwn(metadata,k)),422,'MANAGED_FIELD');
+  }
+}
+
 function requireVersion(condition,current,rev,target='document') {
   check(condition!==undefined,428,'CONDITION_REQUIRED');
   check(typeof condition==='string' && /^"[a-z0-9._-]+"$/i.test(condition),400,'INVALID_CONDITION');
@@ -53,7 +62,7 @@ export function openStore(path, projects) {
     return rev;
   }
 
-  function documentCommand({method,headers,input,image,metadata},doc,suffix,saved) {
+  function documentCommand({method,headers,input,image,metadata,restoringSource},doc,suffix,saved) {
     if(suffix==='/assets' && method==='POST') return images.put(doc,image);
     const asset=/^\/assets\/([a-z0-9-]+)$/.exec(suffix);
     if(asset && method==='GET') return images.read(doc,asset[1]);
@@ -71,6 +80,8 @@ export function openStore(path, projects) {
       check(validRev(input.fromRev));
       const old=version(input.fromRev);
       missing(old);
+      check(metadata!==null && (restoringSource===undefined || restoringSource===old.source),422,'MANAGED_FIELD');
+      validateManaged(doc,metadata);
       images.validate(doc,JSON.parse(old.assets));
       const rev=append(doc,old.source,doc.name,old.assets,saved,old.rev);
       return {body:{nodeId:doc.id,rev,changed:true,restoredFrom:old.rev,nextMatch:docTag(doc.id,rev),savedAt:saved,issues:[]}};
@@ -91,12 +102,7 @@ export function openStore(path, projects) {
     fields(input,['source','sourceName','assets']);
     requireVersion(headers['if-match'],tag,doc.head);
     const {source,sourceName:name,assets}=input;
-    if(metadata) {
-      check((metadata.articleId===undefined || metadata.articleId===doc.article)
-        && (metadata.classification?.project===undefined || metadata.classification.project===doc.project)
-        && (metadata.publicationStatus===undefined || metadata.publicationStatus==='draft')
-        && !['publishedAt','updatedAt'].some(k=>Object.hasOwn(metadata,k)),422,'MANAGED_FIELD');
-    }
+    validateManaged(doc,metadata);
     check(typeof source==='string' && source.isWellFormed() && !source.includes('\0'));
     check(name===null || (typeof name==='string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) && name.length<=100));
     images.validate(doc,assets);

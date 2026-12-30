@@ -3,39 +3,95 @@ import assert from 'node:assert/strict';
 import {fixture} from './fixture.mjs';
 import {prepareImage} from '../assets.mjs';
 import {DatabaseSync} from 'node:sqlite';
+import {Draft} from '../save.mjs';
 
-test('SQLite 达到页数上限，恢复失败不移动指针或留下回执，重新打开后可重试',t=>{
-  const {req,save,db,restart}=fixture(t);
-  const long='旧稿'.repeat(24000);
-  const old=save(long,req().headers.etag,'long');
-  const latest=save('短稿',old.body.nextMatch,'short');
-  const restore=()=>req('POST','/restore',{expectedTag:latest.body.nextMatch,fromRev:old.body.rev},undefined,'restore');
-  // 仅限制下一次写事务所用的本地连接，实际失败来自 SQLite。
-  const exec=DatabaseSync.prototype.exec;
-  const limited=t.mock.method(DatabaseSync.prototype,'exec',function(sql){
-    if(sql==='BEGIN IMMEDIATE')exec.call(this,'PRAGMA max_page_count=1');
-    return exec.call(this,sql);
+test('恢复只采用所选版本的原文和图片，错回执不得改变当前私稿',()=>{
+  const current={nodeId:'n',articleId:'a',sourceName:'new-name',rev:20,source:'乙',assets:{'a.gif':'b'}};
+  const old={...current,sourceName:'old-name',source:'甲',assets:{'a.gif':'a'},rev:19};
+  const receipt={nodeId:'n',rev:21,nextMatch:'"r21"',changed:true,restoredFrom:19};
+  const d=new Draft(current,'"r20"',()=>{},()=>{});
+  for(const diff of [{nodeId:'m'},{rev:22},{restoredFrom:18},{changed:false},{nextMatch:'"r20"'}]){
+    assert.throws(()=>d.restored(old,'"r20"',{...receipt,...diff}),/不符/);
+    assert.equal(d.base,current);
+    assert.equal(d.tag,'"r20"');
+  }
+  d.restored(old,'"r20"',receipt);
+  assert.deepEqual(d.value,{...old,rev:21,sourceName:current.sourceName});
+  assert.equal(d.tag,'"r21"');
+});
+
+function upload(req,color) {
+  const data=Buffer.from('47494638396101000100800000'+color+'ffffff2c00000000010001000002024401003b','hex');
+  const image=prepareImage({'content-type':'image/gif','x-file-name':'a.gif','x-file-size':String(data.length)},data);
+  const id=req('POST','/assets',{digest:image.digest,name:image.name},undefined,undefined,undefined,image).body.assetId;
+  return {id,data};
+}
+
+for(const command of ['save','restore'])for(const failure of ['full','interrupt']){
+  test(`${command} 遇到 ${failure} 后重开，正文、图片与回执同进退`,t=>{
+    const {req,save,db,restart}=fixture(t);
+    const a=upload(req,'000000'),b=upload(req,'ff0000');
+    const long='长文'.repeat(24000);
+    const restoring=command==='restore';
+    const old=save(restoring?long:'甲',req().headers.etag,'first',{'a.gif':a.id});
+    if(restoring)save('乙',old.body.nextMatch,'second',{'a.gif':b.id});
+    const original=req(),versions=req('GET','/history').body;
+    const read=id=>req('GET','/assets/'+id).body;
+    const attempt=()=>restoring
+      ?req('POST','/restore',{expectedTag:original.headers.etag,fromRev:19},undefined,'attempt')
+      :save(long,original.headers.etag,'attempt',{'a.gif':b.id});
+    const receipts=()=>db.prepare("SELECT count(*) AS n FROM operations WHERE op='attempt'").get().n;
+    if(failure==='full'){
+      // 仅限制写连接。必须由真实 SQLite 返回 SQLITE_FULL，不占满宿主机。
+      const exec=DatabaseSync.prototype.exec;
+      const limit=t.mock.method(DatabaseSync.prototype,'exec',function(sql){
+        if(sql==='BEGIN IMMEDIATE')exec.call(this,'PRAGMA max_page_count=1');
+        return exec.call(this,sql);
+      });
+      try{assert.throws(attempt,{errcode:13})}finally{limit.mock.restore()}
+    }else{
+      db.exec("CREATE TRIGGER stop BEFORE INSERT ON operations BEGIN SELECT RAISE(ABORT,'stop'); END");
+      assert.throws(attempt,/stop/);
+      db.exec('DROP TRIGGER stop');
+    }
+    restart();
+    assert.deepEqual(req(),original);
+    assert.deepEqual(req('GET','/history').body,versions);
+    assert.equal(receipts(),0);
+    assert.deepEqual(read(a.id),a.data);
+    if(restoring)assert.deepEqual(read(b.id),b.data);
+    else assert.throws(()=>read(b.id),{status:404});
+    const accepted=attempt();
+    restart();
+    assert.deepEqual(attempt(),accepted);
+    assert.equal(receipts(),1);
+    assert.equal(req().body.rev,original.body.rev+1);
+    assert.equal(req().body.source,long);
+    assert.equal(req('GET','/history').body.length,versions.length+1);
+    assert.deepEqual(read(req().body.assets['a.gif']),restoring?a.data:b.data);
+    for(const [rev,image] of [[19,a],[20,b]]){
+      const snapshot=req('GET','?rev='+rev).body;
+      assert.deepEqual(read(snapshot.assets['a.gif']),image.data);
+    }
   });
-  assert.throws(restore,{errcode:13});
-  limited.mock.restore();
-  restart();
-  assert.equal(req().body.source,'短稿');
-  assert.equal(req().body.rev,latest.body.rev);
-  assert.equal(req('GET','/history').body.length,3);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM operations WHERE op='restore'").get().n,0);
-  assert.equal(restore().body.rev,latest.body.rev+1);
-  assert.equal(req().body.source,long);
+}
+
+test('历史映射缺少实际图片时拒绝恢复，不推进版本',t=>{
+  const {db,req,save}=fixture(t);
+  const image=upload(req,'000000');
+  const old=save('甲',req().headers.etag,'old',{'a.gif':image.id});
+  save('乙',old.body.nextMatch,'latest');
+  const before=req();
+  // 只在独立故障注入连接制造缺失字节，业务连接继续强制外键。
+  db.exec('PRAGMA foreign_keys=OFF; DELETE FROM blobs; PRAGMA foreign_keys=ON');
+  assert.throws(()=>req('POST','/restore',{expectedTag:before.headers.etag,fromRev:19},undefined,'broken'),{status:422});
+  assert.deepEqual(req(),before);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM operations WHERE op='broken'").get().n,0);
 });
 
 test('同名替图后历史恢复，只有已绑定的资源可读',t=>{
   const {req,save,db,restart}=fixture(t);
-  function upload(color) {
-    const data=Buffer.from('47494638396101000100800000'+color+'ffffff2c00000000010001000002024401003b','hex');
-    const image=prepareImage({'content-type':'image/gif','x-file-name':'a.gif','x-file-size':String(data.length)},data);
-    const id=req('POST','/assets',{digest:image.digest,name:image.name},undefined,undefined,undefined,image).body.assetId;
-    return {id,data};
-  }
-  const a=upload('000000'),b=upload('ff0000');
+  const a=upload(req,'000000'),b=upload(req,'ff0000');
   const read=id=>req('GET','/assets/'+id).body;
   assert.throws(()=>read(a.id),{status:404});
   assert.equal(req().body.rev,18);

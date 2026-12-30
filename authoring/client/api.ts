@@ -48,7 +48,7 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
     throw new Failure(response.status,messages[body.code]??'请求失败，请重新核对后重试');
   }
   if(path==='/session')csrf=body.csrf??'';
-  if(method==='PUT' && response.headers.get('idempotency-key')!==headers['Idempotency-Key']){
+  if(method!=='GET' && path!=='/session' && response.headers.get('idempotency-key')!==headers['Idempotency-Key']){
     throw new Error('保存回执与操作不符，请重试');
   }
   return {body,tag:response.headers.get('etag')??''};
@@ -60,3 +60,4 @@ export function draftFor(path:string,s:Snapshot,notify:()=>void) {
   },notify);
 }
 export const address=(p:string,n:string)=>'/projects/'+p+'/docs/'+n;
+export const imageAddress=(path:string,id:string)=>'/api/v1'+path+'/assets/'+encodeURIComponent(id);

@@ -76,6 +76,21 @@ test('原生 HTTPS 与工作线程的创建、竞争写入、图片读取和登�
   assert.equal(raw.statusCode,200);
   assert.ok(raw.json().issues.some(x=>x.field==='frontMatter'));
   assert.equal((await send(other)).json().source,complex);
+  const headerless=await send(other,'PUT',{source:'不改身份',sourceName:'stable-name',assets:{}},
+    {'if-match':raw.json().nextMatch});
+  const damaged=await send(other+'/restore','POST',{expectedTag:headerless.json().nextMatch,fromRev:2});
+  assert.equal(damaged.statusCode,422);
+  assert.equal(damaged.json().code,'MANAGED_FIELD');
+  assert.equal((await send(other)).json().rev,3);
+  const restoreId=randomUUID();
+  const restore=()=>send(other+'/restore','POST',{expectedTag:headerless.json().nextMatch,fromRev:1},
+    {'idempotency-key':restoreId});
+  const restored=await restore();
+  assert.equal(restored.statusCode,200);
+  assert.equal(restored.headers['idempotency-key'],restoreId);
+  assert.equal(restored.json().rev,4);
+  assert.deepEqual((await restore()).json(),restored.json());
+  assert.deepEqual((await send(other)).json(),{...untouched.json(),sourceName:'stable-name',rev:4});
   assert.equal((await send(url+'/history')).json().length,2);
   const logout=await send('/session','DELETE');
   assert.equal(logout.statusCode,204);

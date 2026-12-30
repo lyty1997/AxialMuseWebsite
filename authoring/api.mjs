@@ -45,19 +45,31 @@ export function api({origin, account, clock, storage}) {
         return reply(204, undefined, {'set-cookie':cookie('')});
       }
       check(url.startsWith('/api/v1/projects'), 404, 'NOT_FOUND');
-      let metadata;
-      if(method==='PUT' && typeof input?.source==='string' && splitSource(input.source)?.header) {
+      const access={headers,actor:'author',checkSession:()=>auth.lookup(id)};
+      const restoring=method==='POST' && /^\/api\/v1\/projects\/[a-z0-9-]+\/docs\/[a-z0-9-]+\/restore$/.test(url);
+      let metadata,restoringSource;
+      if(restoring){
+        fields(input,['fromRev','expectedTag']);
+        check(Number.isSafeInteger(input.fromRev) && input.fromRev>0);
+        // 事务外解码不可变的历史原文。写入时再核对原文、当前条件和资源绑定。
+        const version=url.slice(0,-'/restore'.length)+'?rev='+input.fromRev;
+        restoringSource=(await storage({...access,method:'GET',url:version})).body.source;
+      }
+      const source=restoring?restoringSource:method==='PUT'?input?.source:undefined;
+      const parts=typeof source==='string'?splitSource(source):null;
+      if(restoring && !parts)metadata=null;
+      if(parts?.header) {
         try {
-          metadata=(await decodeFrontMatter({fileContent:input.source,filePath:'draft.md',sourcePath:'draft.md'})).frontMatter;
+          metadata=(await decodeFrontMatter({fileContent:source,filePath:'draft.md',sourcePath:'draft.md'})).frontMatter;
         } catch(e) {
           if(!['CONTENT_FRONTMATTER_PARSE','CONTENT_FRONTMATTER_SHAPE'].includes(e.code))throw e;
           // 尚未写完的卷首允许保留为私稿，不以原文字段替换数据库身份。
           metadata=null;
         }
       }
-      const result = await storage({method, url, headers, input, image, metadata, actor:'author', checkSession:()=>auth.lookup(id)});
+      const result = await storage({...access,method,url,input,image,metadata,restoringSource});
       auth.lookup(id);
-      return reply(result.status ?? 200, result.body, method==='PUT'
+      return reply(result.status ?? 200, result.body, write
         ? {...result.headers,'idempotency-key':headers['idempotency-key']} : result.headers);
     } catch (e) {
       if (e instanceof RequestError) return reply(e.status, {...e.body, traceId});

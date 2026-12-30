@@ -6,6 +6,7 @@ import {markdown,markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
 import {normalize,splitSource} from '../text.mjs';
 import {fromPanel,originalText} from './line-history';
+import {imageAddress} from './api';
 import type {Draft} from '../save.mjs';
 import type {EditorSelection} from '@codemirror/state';
 const positions=new WeakMap<Draft,{text:string,selection:EditorSelection}>();
@@ -82,7 +83,7 @@ function rendered(base:string,assets:Record<string,string>) {
         const path=url && state.sliceDoc(url.from,url.to);
         const key=path?.startsWith('./assets/')?path.slice(9):'';
         if(key && Object.hasOwn(assets,key)) spans.push(Decoration.replace({
-          widget:new Picture(base+'/assets/'+assets[key],key)
+          widget:new Picture(imageAddress(base,assets[key]!),key)
         }).range(a,b));
         return false;
       }

@@ -32,7 +32,9 @@ export function imageStore(db) {
     project TEXT NOT NULL,digest TEXT NOT NULL,FOREIGN KEY(project,digest) REFERENCES blobs(project,digest),
     UNIQUE(node,name,digest)
   ) STRICT;`);
-  const get=db.prepare('SELECT * FROM images WHERE id=? AND node=? AND project=?');
+  const get=db.prepare(`SELECT i.name,i.digest FROM images i
+    JOIN blobs b ON b.project=i.project AND b.digest=i.digest
+    WHERE i.id=? AND i.node=? AND i.project=?`);
   return {
     put(doc,{bytes,name,type,digest}) {
       db.prepare('INSERT OR IGNORE INTO blobs VALUES(?,?,?,?)').run(doc.project,digest,bytes,type);

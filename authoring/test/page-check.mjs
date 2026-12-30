@@ -102,6 +102,41 @@ async function paired(){
   last().querySelector('.name').click();
   await wait('reopen',()=>find('.meta')?.textContent.includes('7 版') && find('.cm-content')?.textContent.includes('坐标系对齐后再画框。'));
 }
+function chooseFile(input,file){
+  const data=new DataTransfer();
+  data.items.add(file);
+  input.files=data.files;
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+}
+async function versionImages(){
+  for(const [color,rev] of [['000000',2],['ff0000',3]]){
+    button('导入文章').click();
+    const file=await wait('article-file',()=>find('dialog input[type=file]'));
+    chooseFile(file,new File(['合成图\n\n![同名图](./assets/a.gif)\n'],'sample.md'));
+    const picture=await wait('image-file',()=>find('dialog input[multiple]'));
+    const hex='47494638396101000100800000'+color+'ffffff2c00000000010001000002024401003b';
+    const bytes=Uint8Array.from(hex.match(/../g),pair=>parseInt(pair,16));
+    chooseFile(picture,new File([bytes],'a.gif',{type:'image/gif'}));
+    (await wait('selected',()=>button('确认导入为私稿')?.disabled===false && button('确认导入为私稿'))).click();
+    await wait('saved-image',()=>!find('dialog') && find('.meta')?.textContent.includes(rev+' 版'));
+  }
+  button('历史').click();
+  const version=await wait('version',()=>document.querySelectorAll('.versions button')[1]);
+  version.click();
+  async function color(section){
+    const img=await wait('version-image',()=>find('.compare section:'+section+'-child img'));
+    img.scrollIntoView();
+    await wait('image-loaded',()=>img.complete && img.naturalWidth===1);
+    return new Uint8Array(await (await fetch(img.src)).arrayBuffer())[13];
+  }
+  if(await color('first')!==0 || await color('last')!==255)throw Error();
+  button('将此版正文及配图恢复为新版本').click();
+  await wait('restored-image',()=>!find('dialog') && find('.meta')?.textContent.includes('4 版'));
+  button('历史').click();
+  (await wait('new-version',()=>find('.versions button'))).click();
+  if(await color('first')!==0 || await color('last')!==0)throw Error();
+  await log('passed');
+}
 async function run(){
   await log('viewport '+innerWidth+' '+innerHeight);
   await delay(500);
@@ -115,6 +150,10 @@ async function run(){
   window.prompt=()=> '坐标为什么偏了？';
   make.click();
   window.prompt=old;
+  if(location.search==='?images'){
+    await wait('draft',()=>find('.title'));
+    return versionImages();
+  }
   await wait('open',()=>find('.cm-content'));
   const title=find('.title');
   if(!title || title.value!=='坐标为什么偏了？')throw Error();

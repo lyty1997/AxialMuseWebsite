@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {request,Data,Version,Snapshot} from './api';
+import {request,Data,Version,Snapshot,imageAddress} from './api';
 import {imageReferences} from './editor';
 import {prepareImport,selectImages} from '../import.mjs';
 import type {Draft} from '../save.mjs';
@@ -12,9 +12,16 @@ export function Dialog({title,children,close}:{title:string,children:React.React
   </dialog>;
 }
 
-function Comparison({docs}:{docs:[string,Data][]}) {
+function VersionImage({src,name}:{src:string,name:string}){
+  const [failed,fail]=useState(false);
+  return <figure>{failed?<button onClick={()=>fail(false)}>图片读取失败，重试</button>:
+    <img src={src} alt={name} loading="lazy" onError={()=>fail(true)}/>}<figcaption>{name}</figcaption></figure>;
+}
+function Comparison({docs,path}:{docs:[string,Data][],path?:string}) {
   return <div className="compare">{docs.map(([title,d])=><section key={title}><b>{title}</b>
-    <pre>{d.source}</pre><small>{Object.keys(d.assets).join(' · ')}</small></section>)}</div>;
+    <pre>{d.source}</pre>{path?Object.entries(d.assets).map(([name,id])=>
+      <VersionImage key={id} src={imageAddress(path,id)} name={name}/>)
+      :<small>{Object.keys(d.assets).join(' · ')}</small>}</section>)}</div>;
 }
 type Props={draft:Draft,path:string,close:()=>void,updated:()=>void};
 export function Compare({draft,path,close,updated}:Props){
@@ -41,34 +48,42 @@ export function Compare({draft,path,close,updated}:Props){
 }
 export function History({draft,path,updated,close}:Props){
   const [list,set]=useState<Version[]>([]);
+  const [hasMore,paginate]=useState(false);
   const [old,select]=useState<Data>();
   const [error,fail]=useState('');
   const [busy,lock]=useState(false);
   const op=useRef(crypto.randomUUID());
   async function more(before?:number){
+    lock(true);fail('');
     try {
       const entries=(await request(path+'/history'+(before?'?before='+before:''))).body;
       set(existing=>before?[...existing,...entries]:entries);
-    }catch(e){fail(String(e))}
+      paginate(entries.length===30);
+    }catch(e){fail(String(e))}finally{lock(false)}
   }
   useEffect(()=>{void more()},[path]);
   async function restore(){
-    lock(true);
+    if(!old || busy)return;
+    lock(true);fail('');
     try {
-      const result=await request(path+'/restore','POST',{fromRev:old!.rev,expectedTag:draft.tag},undefined,op.current);
-      draft.base=draft.value={...old!,sourceName:draft.value.sourceName,rev:result.body.rev};
-      draft.tag=result.body.nextMatch;
+      const tag=draft.tag;
+      const result=await request(path+'/restore','POST',{fromRev:old.rev,expectedTag:tag},undefined,op.current);
+      draft.restored(old,tag,result.body);
       updated();
     }catch(e){fail(String(e));lock(false)}
   }
   return <Dialog title="版本历史" close={()=>{if(!busy)close()}}>
     <div className="versions">{list.map(x=><button key={x.rev} disabled={busy} onClick={async()=>{
-      lock(true);
-      try{select((await request(path+'?rev='+x.rev)).body);op.current=crypto.randomUUID()}
+      lock(true);fail('');select(undefined);
+      try{
+        const snapshot=(await request(path+'?rev='+x.rev)).body;
+        if(snapshot.rev!==x.rev || snapshot.nodeId!==draft.base.nodeId)throw Error('历史版本与选择不符');
+        select(snapshot);op.current=crypto.randomUUID()
+      }
       catch(e){fail(String(e))}finally{lock(false)}
     }}>第 {x.rev} 版 · {new Date(x.savedAt).toLocaleString()}{x.restoredFrom?' · 恢复自 '+x.restoredFrom:''}</button>)}
-    {list.length>=30 && <button onClick={()=>more(list.at(-1)?.rev)}>更早版本</button>}</div>
-    {old && <><Comparison docs={[[`第 ${old.rev} 版`,old],['当前私稿',draft.value]]}/>
+    {hasMore && <button disabled={busy} onClick={()=>more(list.at(-1)?.rev)}>更早版本</button>}</div>
+    {old && <><Comparison path={path} docs={[[`第 ${old.rev} 版`,old],['当前私稿',draft.value]]}/>
       <button className="primary" disabled={busy || old.rev===draft.base.rev} onClick={restore}>将此版正文及配图恢复为新版本</button></>}
     <p role="alert">{error}</p>
   </Dialog>;

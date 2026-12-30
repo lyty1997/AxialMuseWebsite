@@ -53,6 +53,20 @@ export class Draft {
     clearTimeout(this.timer);
     this.timer=setTimeout(()=>this.flush(),Math.max(0,Math.min(1000,this.since+5000-Date.now())));
   }
+  verifyReceipt(tag,{nodeId,nextMatch,rev,changed}) {
+    if(nodeId!==this.base.nodeId || this.tag!==tag
+      || typeof changed!=='boolean' || !Number.isSafeInteger(rev) || rev!==this.base.rev+Number(changed)
+      || typeof nextMatch!=='string' || !/^"[a-z0-9._-]+"$/i.test(nextMatch)
+      || changed===(nextMatch===tag))throw Error('回执与原操作不符');
+  }
+  restored(old,tag,receipt) {
+    this.verifyReceipt(tag,receipt);
+    if(this.state!=='saved' || this.ime || old.nodeId!==this.base.nodeId || old.articleId!==this.base.articleId
+      || !receipt.changed || receipt.restoredFrom!==old.rev)throw Error('恢复结果与所选版本不符');
+    this.base=this.value={...this.base,source:old.source,assets:old.assets,rev:receipt.rev};
+    this.tag=receipt.nextMatch;
+    this.notify();
+  }
   async flush() {
     if(this.paused || this.ime || this.state==='conflict' || this.state==='saved') return;
     if(this.flight) return this.flight;
@@ -62,11 +76,8 @@ export class Draft {
     const sent=this.sent;
     this.state='saving';
     this.flight=Promise.resolve().then(()=>this.send(sent)).then(receipt=>{
-      const {nodeId,nextMatch,rev,changed}=receipt;
-      if(this.sent!==sent || nodeId!==this.base.nodeId || this.tag!==sent.tag
-        || typeof changed!=='boolean' || !Number.isSafeInteger(rev) || rev!==this.base.rev+Number(changed)
-        || typeof nextMatch!=='string' || !/^"[a-z0-9._-]+"$/i.test(nextMatch)
-        || changed===(nextMatch===sent.tag))throw Error('回执与原操作不符');
+      if(this.sent!==sent)throw Error('保存操作已变化');
+      this.verifyReceipt(sent.tag,receipt);
       this.tag=receipt.nextMatch;
       this.base={...sent.value,rev:receipt.rev};
       this.sent=null;
