@@ -4,7 +4,7 @@ import {EditorView,Decoration,WidgetType,keymap,drawSelection} from '@codemirror
 import {history,historyKeymap,defaultKeymap,indentWithTab} from '@codemirror/commands';
 import {markdown,markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
-import {normalize,splitSource} from '../text.mjs';
+import {normalize,splitSource,visibleChange} from '../text.mjs';
 import {fromPanel,originalText} from './line-history';
 import {imageAddress} from './api';
 import type {Draft} from '../save.mjs';
@@ -23,14 +23,17 @@ class Picture extends WidgetType {
   }
 }
 
-export function imageReferences(text:string) {
+export function imageReferences(text:string,lines?:Map<string,number>,lineOffset=0) {
   const state=EditorState.create({doc:text,extensions:[markdown({base:markdownLanguage})]});
   const references:string[]=[];
   markdownLanguage.parser.parse(state.doc.toString()).iterate({enter(node){
     if(node.name!=='Image')return;
     const url=node.node.getChild('URL');
-    if(!url)throw Error('请改用行内图片引用，第 '+state.doc.lineAt(node.from).number+' 行');
-    references.push(state.sliceDoc(url.from,url.to));
+    const line=lineOffset+state.doc.lineAt(node.from).number;
+    if(!url)throw Error('第 '+line+' 行 · 请改用行内图片引用');
+    const path=state.sliceDoc(url.from,url.to);
+    if(lines && !lines.has(path))lines.set(path,line);
+    references.push(path);
   }});
   return references;
 }
@@ -130,13 +133,7 @@ export function Editor({draft,base,source,version}:Props) {
     const view=instance.current!;
     const raw=normalize(draft.value.source);
     if(raw!==view.state.doc.toString()) {
-      let i=0,j=0;
-      const old=view.state.doc.toString();
-      while(i<Math.min(raw.length,old.length)&&raw[i]===old[i]) i++;
-      if(i>0 && !old.slice(0,i).isWellFormed())i--;
-      while(j<Math.min(raw.length,old.length)-i&&raw.at(-1-j)===old.at(-1-j)) j++;
-      if(j>0 && !old.slice(-j).isWellFormed())j--;
-      view.dispatch({annotations:fromPanel.of(draft.value.source),changes:{from:i,to:old.length-j,insert:raw.slice(i,raw.length-j)}});
+      view.dispatch({annotations:fromPanel.of(draft.value.source),changes:visibleChange(view.state.doc.toString(),raw)});
     }
     view.dispatch({effects:mode.current.reconfigure(source?[]:rendered(base,draft.value.assets))});
   },[source,draft,version,draft.value.assets,splitSource(draft.value.source)?.header]);

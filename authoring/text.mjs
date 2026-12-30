@@ -1,6 +1,20 @@
 // 编辑器统一显示 LF。每次只映射命中的 UTF-16 区间，保留其余行的原换行。
 export const normalize = text => text.replace(/\r\n?/g, '\n');
 
+// 面板和合并框都只提供一次变化后的可见字符串。找出共同前后缀，避免改写未编辑的行。
+export function visibleChange(old,next) {
+  let i=0,j=0;
+  while(i<Math.min(next.length,old.length) && next[i]===old[i])i++;
+  if(i>0 && !old.slice(0,i).isWellFormed())i--;
+  while(j<Math.min(next.length,old.length)-i && next.at(-1-j)===old.at(-1-j))j++;
+  if(j>0 && !old.slice(-j).isWellFormed())j--;
+  return {from:i,to:old.length-j,insert:next.slice(i,next.length-j)};
+}
+
+export function editVisible(raw,next) {
+  return applyEdits(raw,[visibleChange(normalize(raw),normalize(next))]);
+}
+
 // 历史仅保存换行样式，不复制整篇正文。撤销、重做时文本仍以编辑器的变更为准。
 export function lineEndings(raw) {
   return (raw.match(/\r\n?|\n/g)??[]).map(s=>s==='\r\n'?'b':s==='\r'?'r':'n').join('');

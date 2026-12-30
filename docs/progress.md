@@ -6,6 +6,8 @@
 
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
 
+- [#115 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52745461273) 成功。#116 修复文件分界、图片定位和重复导入漏检冲突，串起四档合成页面回归。无第三方包的两个 Node 端点各 40/40，原锁主站 264/264，真实编辑器与最终准入待复验。见[分项交接](engineering/authoring-stage-one.md#116-手动导入)。
+
 - [#114 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52744058325) 成功。#115 统一键盘与拖放的跨层移动，修正菜单误用新条件和窄屏焦点，15 项通过。见[分项交接](engineering/authoring-stage-one.md#115-项目树与焦点)。
 
 - [#113 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52742446649) 成功。#114 保存与恢复的中断和盘满试验、历史同名图、受管字段及回执复核完成。见[分项交接](engineering/authoring-stage-one.md#114-版本与配图)。

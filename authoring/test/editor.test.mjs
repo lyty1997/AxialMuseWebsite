@@ -5,6 +5,7 @@ import webpack from 'webpack';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
+import {selectImages} from '../import.mjs';
 
 test('CodeMirror 跨段粘贴、撤销、重做与反向选区还原',async()=>{
   const {EditorState}=await import('@codemirror/state');
@@ -49,7 +50,13 @@ test('用实际编辑器语法树提取配图，不读取正文里的代码样�
   assert.deepEqual([...imageReferences(text)],['./assets/c.png']);
   const source=readFileSync(new URL('../../site-content/writing/ai-coding-scaffold-engineering-loop/index.md',import.meta.url),'utf8');
   const begin=performance.now();
-  const list=imageReferences(source);
+  const lines=new Map();
+  const list=imageReferences(source,lines);
   console.log('原文长度',source.length,'引用数',list.length,'解析毫秒',Math.round(performance.now()-begin));
   assert.equal(list.length,4);
+  assert.deepEqual([...lines.values()],[66,72,86,102]);
+  assert.throws(()=>selectImages(list,[],{},false,lines),/第 66 行.*ai-scaffold-layers\.svg.*不支持 SVG/);
+  const partial=new Map();
+  imageReferences(text,partial,3);
+  assert.equal(partial.get('./assets/c.png'),10);
 });

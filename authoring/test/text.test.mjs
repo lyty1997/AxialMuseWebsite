@@ -1,8 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalize,applyEdits,splitSource,setField,fieldRange,lineEndings,restoreEndings} from '../text.mjs';
+import {normalize,applyEdits,splitSource,setField,fieldRange,lineEndings,restoreEndings,editVisible} from '../text.mjs';
 import {Draft} from '../save.mjs';
+
+test('合并框返回 LF 时保留未改段落的字节与表情边界',()=>{
+  const old='第一行\r\n第二行\r第三行\n导入正文😺';
+  assert.equal(editVisible(old,normalize(old)),old);
+  for(const [a,b] of [['导入','合并'],['😺','😸'],['第二行','😺'],['三','']]){
+    const value=editVisible(old,normalize(old).replace(a,b));
+    assert.deepEqual(Buffer.from(value),Buffer.from(old.replace(a,b)));
+  }
+});
 
 test('跨段替换和撤销保留混合行尾、BOM、选区外字节',()=>{
   const raw="\uFEFF---\r\ntitle: '甲'\n---\r\n一😺\r二\n三\r\n";

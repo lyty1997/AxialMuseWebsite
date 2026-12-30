@@ -46,7 +46,24 @@
 - 次轮从易变的目录摘要反查操作起点。旧菜单在摘要刷新后曾用新条件覆盖另一页别名，实读可见。固定菜单、拖放和目录历史的起点，过期提示重新核对。后台读稿不再关闭窄屏抽屉。清空别名后显示正文标题，再改标题只增正文版。检查跨项目、自环、后代、错误锚点和遗漏后建节点均不写入。运行 `node --test authoring/test/{tree,save,auth}.test.mjs` 15/15，见[目录回归](../../authoring/test/tree.test.mjs)。
 - Linux D-187 隔离副本，合成正文替身下工作台入口类型检查通过。[页面回归](../../authoring/test/page-check.mjs)的 `/sample?tree` 在 Chrome 1366、820、390 像素通过。独立两页并发树写收到 200、412，刷新后顺序相同。32 条历史分两页，恢复第 2 版得到第 34 版。冲突及退出复测通过，外部请求 0。拖放与按键为合成事件，未验证物理触屏和真实编辑器光标。#116 按节点与正文条件选稿，不依赖树位置。
 
+### #116 手动导入
+
+实施前，使用 #114 的按版资源和 #115 的固定节点身份，沿用[手动导入合同](authoring-import.md#手动导入一篇文章)。依照 [File API](https://developer.mozilla.org/en-US/docs/Web/API/File_API/Using_files_from_web_applications) 只读选定文件，用 [TextDecoder](https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/TextDecoder) 严格核对 UTF-8。旧版把合法目录中的 SVG 报成路径越界，目标卷首没有行尾时拼接后分界消失。另一页已改标题时本页导入旧正文，旧版没有发送写请求就提示一致。导入仍以服务器[强条件的结果](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412)决定是否冲突。
+
+- 首轮沿[选稿和资源检查](../../authoring/import.mjs)复核实际移动目标稿。旧稿甲 18 与乙各有自己的同名图，先选甲再将甲移到乙下。导入第 19 版，重开后原操作回放及相同图文重导均不增版，恢复 18 得到 20。逐字节核对旧图和新图，乙与移动后的整棵树不变。卷首不完整、组合后分界变化、错误身份和无效 UTF-8 均停止。公开稿第 66 行的 `ai-scaffold-layers.svg` 明确报格式不支持，服务端拒绝 SVG。
+- 次轮从[浏览器确认入口](../../authoring/client/import-dialog.tsx)复核。即使输入等于打开时的版本也发送条件写。双页先改标题的旧例由零次请求误报一致改为一次 412，保留原稿、文件和最新稿。只有作者选择后才按最新条件合并或采用文件正文，保留最新标题和源码名。合并框原先会把未编辑段落的 CRLF 和 CR 都改成 LF，现只替换可见变化区间。回环中丢弃成功响应，再发同一操作时不重复上传。见[导入反例](../../authoring/test/import.test.mjs)和[字节对照](../../authoring/test/text.test.mjs)。
+- Linux 合成验证在[页面回归](../../authoring/test/page-check.mjs)的 `/sample?import` 串起登录、新建、无写入取消、移动所选稿、上传、丢包重试、重复导入、两次冲突与不同选择、恢复含图的第 2 版为第 7 版、退出。旧正文和旧图均返回 401。Chrome 1366、820、390 和 320 像素均通过，页面外部请求 0。同四档截图核对导入和目录弹窗，焦点在弹窗内，无横向溢出。
+
+### 本轮组合复验与边界
+
+1. 在独立目录复制 `authoring/`、`scripts/content/`、`scripts/quality/`、根清单与锁及[公开文章](../../site-content/writing/ai-coding-scaffold-engineering-loop/index.md)所在目录。确认无可解析的 webpack、React、TypeScript、CodeMirror 或 Docusaurus 工具模块。运行 `node --test authoring/test/{assets,auth,http,import,lock,save,text,tree}.test.mjs`。Linux Node 24.16.0 与 24.18.0 各 40/40，零跳过，含锁对照两项。首次精简副本缺仓库的锁校验脚本，补齐原文件后重跑。
+2. 在相同正式锁的 D-187 依赖副本中，主站 `node scripts/quality/run-isolated-npm.mjs run-script test` 264/264。仓库提交执行原有质量入口与提交信息检查，远端 CI 按推送 SHA 另核。主站通过不代表私有写作依赖已经准入。
+3. Linux 上使用原生 HTTP/HTTPS、真实 SQLite 与 React，单独用文本框和简单图片提取替身代替缺包的正文模块，复查了 Chrome 页面、工作台入口类型及两项服务测试。该替身未入库。完整 `node node_modules/typescript/bin/tsc -p authoring` 仍因五个 CodeMirror 包缺失及其上下文类型未通过。具备已授权构建环境后应运行下方[复验命令](#复验)和[合成页面](../../authoring/test/preview.mjs)的 `/layout` 及 `/sample` 下的 `?paired`、`?logout`、`?images`、`?tree`、`?import`。尚需复验真实解析器、编辑器、输入法、设备、浏览器缓存命中和候选依赖图。
+4. 本轮未改依赖锁、准入、主站内容和生产环境，未接触真实账号或私稿。主站保留 3.10.2。依赖版本、例外、真实主机及启用仍需单独评审，不据此关单或发布。
+
 ## 开发与交接
+
+以下记录对应 Linux 接手前的隔离实验。当前实施和验证结果见[Linux 分项交接](#linux-分项交接)。
 
 工作台代码在 [authoring](../../authoring/) 下，独立于公开站点。当前根锁不能直接运行工作台。[最新增量锁](#原生-http-与-https-对照)未安装，构建实验只用隔离环境中已有的包。未进行最终准入、真实账号初始化、私稿迁移、分支写入或部署。下表记录分项核查，不能代替完整验收。
 
@@ -78,10 +95,10 @@
 node --test authoring/test/auth.test.mjs authoring/test/text.test.mjs authoring/test/save.test.mjs authoring/test/assets.test.mjs authoring/test/tree.test.mjs authoring/test/import.test.mjs authoring/test/http.test.mjs authoring/test/lock.test.mjs
 ```
 
-另做三次临时对照，未计入上面的用例数。
+交接前另做三次临时对照，未计入上面的用例数。本轮已固化以下反例，详见 [#114](#114-版本与配图) 和 [#116](#116-手动导入)。
 
 - **普通保存空间不足。** 用 SQLite 连接页数上限让第 19 版换图保存失败。重启后仍能读到旧图，暂存新图不可读，历史不变且没有成功回执。解除限制并重试两次，只新增第 20 版。
-- **移动目标稿再导入。** [原用例](../../authoring/test/import.test.mjs)移动乙后向甲导入。另将甲移到乙下，再用移动前甲的正文条件保存图文，成功一次。重开后重导相同图文不增版，乙和移动后的目录不变。再次用旧条件保存得到 412。这里只核对导入函数和存储层。
+- **移动目标稿再导入。** 接手前的用例移动乙后向甲导入。另将甲移到乙下，再用移动前甲的正文条件保存图文，成功一次。重开后重导相同图文不增版，乙和移动后的目录不变。再次用旧条件保存得到 412。这里只核对导入函数和存储层。
 - **文章能保留的引用与导入允许的格式。** [脚手架文章](../../site-content/writing/ai-coding-scaffold-engineering-loop/index.md)经正文处理后逐字一致。四条合法的 `./assets/*.svg` 引用在[选图](../../authoring/import.mjs)时被拒，提示却要求更正相对路径。应区分格式与路径错误，保留当前上传格式限制。
 
 上述结果只覆盖分项行为。原有[构建实验](#请求退出与验证范围)仍有 8 处 webpack 传递依赖与候选不同。候选安装、正式构建与双端点验收需先解决准入阻断。真实主机、账号和稿件另审。

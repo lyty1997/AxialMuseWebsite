@@ -5,7 +5,8 @@ import {fieldRange,setField} from '../text.mjs';
 import {Draft} from '../save.mjs';
 import {Editor} from './editor';
 import {Project} from './sidebar';
-import {Compare,History,Import,Dialog} from './dialogs';
+import {Compare,History,Dialog} from './dialogs';
+import {Import} from './import-dialog';
 
 function Login({enter}:{enter:()=>void}){
   const [message,say]=useState('');

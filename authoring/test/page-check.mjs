@@ -239,6 +239,118 @@ async function treeMovement(){
   }
   await log('passed');
 }
+async function fileImport(){
+  const real=window.fetch.bind(window);
+  const base='/api/v1/projects/docrestore/';
+  const headers={'Content-Type':'application/json','X-CSRF-Token':(await (await real('/api/v1/session')).json()).csrf};
+  const read=async path=>{
+    const response=await real(base+path);
+    return {body:await response.json(),tag:response.headers.get('etag')};
+  };
+  async function write(path,tag,body){
+    const r=await real(base+path,{method:path==='tree'?'POST':'PUT',
+      headers:{...headers,'If-Match':tag,'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(body)});
+    if(!r.ok)throw Error();
+    return r.json();
+  }
+  const nodeId=find('.entry.selected .name').dataset.node;
+  const path='docs/'+nodeId;
+  let uploads=0,lost,puts=0;
+  window.fetch=async(url,options)=>{
+    const r=await real(url,options);
+    if(url===base+path+'/assets' && options?.method==='POST')uploads++;
+    if(url===base+path && options?.method==='PUT'){
+      const packet=JSON.stringify([options.body,options.headers['If-Match'],options.headers['Idempotency-Key']]);
+      if(++puts===1 && r.ok){lost=packet;throw Error('合成丢包')}
+      if(puts===2 && packet!==lost)throw Error();
+    }
+    return r;
+  };
+  async function pick(text){
+    button('导入文章').click();
+    const input=await wait('import-picker',()=>find('dialog input[type=file]'));
+    chooseFile(input,new File([text],'example.md'));
+  }
+  const alert=()=>[...document.querySelectorAll('dialog [role=alert]')].map(n=>n.textContent).join('');
+  for(const [text,reason] of [
+    ['---\r\ntitle: 不导入\r\n---\r\n第一行\n![图](./assets/坐标.svg)',/第 5 行.*坐标\.svg.*SVG/],
+    ['![图](https://example.invalid/a.gif)',/第 1 行.*路径/],
+    ['![图](./assets/a.gif)',/第 1 行.*缺少图片/],
+    ['---\narticleId: wrong\n---\n正文',/身份/],
+    ['---\n未完成',/卷首/]
+  ]){
+    await pick(text);
+    await wait('blocked-file',()=>reason.test(alert()) && (!button('确认导入为私稿') || button('确认导入为私稿').disabled));
+    button('关闭').click();
+    await wait('closed',()=>!find('dialog'));
+  }
+  const article='---\ntitle: 忽略此标题\n---\n正文😺\r\n\n![图](./assets/a.gif)\n';
+  async function selectArticle(){
+    await pick(article);
+    const input=await wait('import-picture',()=>find('dialog input[multiple]'));
+    const hex='47494638396101000100800000000000ffffff2c00000000010001000002024401003b';
+    chooseFile(input,new File([Uint8Array.from(hex.match(/../g),s=>parseInt(s,16))],'a.gif',{type:'image/gif'}));
+    await wait('ready',()=>button('确认导入为私稿')?.disabled===false);
+  }
+  await selectArticle();
+  button('关闭').click();
+  await wait('cancelled',()=>!find('dialog'));
+  if(uploads || puts || (await read(path)).body.rev!==1)throw Error();
+  await selectArticle();
+  const parent=await write('tree',(await read('tree')).tag,{op:'create',title:'新父文',parentId:null,beforeId:null});
+  const moved=await write('tree',parent.nextMatch,{op:'move',nodeId,parentId:parent.nodeId,beforeId:null});
+  button('确认导入为私稿').click();
+  (await wait('retry-confirm',()=>button('重试原导入')?.disabled===false && find('.meta')?.textContent.includes('1 版') && button('重试原导入'))).click();
+  await wait('import-saved',()=>!find('dialog') && find('.meta')?.textContent.includes('2 版'));
+  if(puts!==2 || uploads!==1 || (await read('tree')).tag!==moved.nextMatch)throw Error();
+  await selectArticle();
+  button('确认导入为私稿').click();
+  await wait('unchanged',()=>find('dialog [role=status]')?.textContent.includes('内容一致'));
+  if(puts!==3 || uploads!==2 || (await read(path+'/history')).body.length!==2)throw Error();
+  button('关闭').click();
+  await wait('unchanged-close',()=>!find('dialog'));
+  for(const choice of ['采用文件正文和配图','保存合并结果']){
+    const before=await read(path);
+    const payload='第一行\r\n第二行\r第三行\n导入正文'+before.body.rev;
+    await pick(payload);
+    await wait('conflict-ready',()=>button('确认导入为私稿')?.disabled===false);
+    const title='另一页的标题'+before.body.rev;
+    const source=before.body.source.replace(/^title: .*$/m,'title: "'+title+'"');
+    await write(path,before.tag,{source,sourceName:'stable-name',assets:before.body.assets});
+    button('确认导入为私稿').click();
+    await wait('three-sides',()=>find('.compare section:last-child pre')?.textContent.includes(title)
+      && document.querySelectorAll('.compare section').length===3 && button(choice));
+    const merge=find('dialog textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(merge,merge.value.replace('导入','合并'));
+    merge.dispatchEvent(new Event('input',{bubbles:true}));
+    button(choice).click();
+    await wait('resolved',()=>!find('dialog') && find('.title')?.value===title);
+    const current=(await read(path)).body;
+    stage='merged-line-breaks';
+    if(current.sourceName!=='stable-name' || current.rev!==before.body.rev+2
+      || !current.source.endsWith(choice==='保存合并结果'?payload.replace('导入','合并'):payload))throw Error();
+  }
+  if((await read('tree')).tag!==moved.nextMatch || (await read('docs/'+parent.nodeId)).body.rev!==1)throw Error();
+  window.fetch=real;
+  button('历史').click();
+  const firstImport=await wait('import-history',()=>[...document.querySelectorAll('.versions button')].find(b=>b.textContent.startsWith('第 2 版')));
+  firstImport.click();
+  (await wait('restore-import',()=>button('将此版正文及配图恢复为新版本'))).click();
+  await wait('import-restored',()=>!find('dialog') && find('.meta')?.textContent.includes('7 版'));
+  const restored=(await read(path)).body;
+  if(restored.rev!==7 || restored.sourceName!=='stable-name' || !restored.source.endsWith(article.slice(article.indexOf('正文')))
+    || (await read('tree')).tag!==moved.nextMatch)throw Error();
+  const link=base+path+'/assets/'+restored.assets['a.gif'];
+  if(new Uint8Array(await (await real(link)).arrayBuffer())[13]!==0)throw Error();
+  if(innerWidth<=820){
+    find('.menu').click();
+    await wait('import-menu',()=>find('aside.open'));
+  }
+  button('退出').click();
+  await wait('import-logout',()=>!find('.workspace') && find('.login'));
+  if((await real(link)).status!==401 || (await real(base+path)).status!==401)throw Error();
+  await log('passed');
+}
 async function run(){
   await log('viewport '+innerWidth+' '+innerHeight);
   await delay(500);
@@ -252,6 +364,10 @@ async function run(){
   window.prompt=()=> '坐标为什么偏了？';
   make.click();
   window.prompt=old;
+  if(location.search==='?import'){
+    await wait('draft',()=>find('.title') && find('.entry.selected .name'));
+    return fileImport();
+  }
   if(location.search==='?tree'){
     await wait('draft',()=>find('.title'));
     return treeMovement();

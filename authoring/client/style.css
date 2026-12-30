@@ -63,7 +63,10 @@ dialog fieldset{border:0;margin:0;padding:0;min-width:0}
 dialog select{max-width:100%}
 dialog::backdrop{background:#142e4566}
 dialog header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
-dialog footer{justify-content:flex-end}
+dialog header button{flex:none;white-space:nowrap}
+dialog [role=alert]:not(:empty){padding:9px 12px;border-left:3px solid #af5e28;background:#fff4df}
+dialog footer{justify-content:flex-end;flex-wrap:wrap}
+dialog :is(p,label,h2,section){overflow-wrap:anywhere}
 .compare{display:flex;gap:12px;margin:18px 0}
 .compare section{min-width:0;flex:1}
 .compare figure{margin:10px 0;overflow-wrap:anywhere}

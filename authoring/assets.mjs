@@ -1,10 +1,11 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {check} from './errors.mjs';
+import {imageNameIssue} from './image-name.mjs';
 
 export function prepareImage(headers,bytes) {
   let name;
   try { name=decodeURIComponent(headers['x-file-name']); } catch { check(false); }
-  check(/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,120}\.(png|jpe?g|webp|gif)$/iu.test(name),422,'IMAGE_NAME');
+  check(!imageNameIssue(name),422,'IMAGE_NAME');
   check(bytes.length<=8*1024*1024,413,'IMAGE_LIMIT');
   check(String(bytes.length)===headers['x-file-size'],422,'IMAGE_SIZE');
   const ext=name.toLowerCase().split('.').at(-1).replace(/^jpg$/,'jpeg');

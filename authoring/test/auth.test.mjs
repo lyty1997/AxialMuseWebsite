@@ -17,7 +17,7 @@ test('无构建依赖初始化，停服恢复后旧会话不能读写私稿或�
   const dir=mkdtempSync('/dev/shm/author-reset-');
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const cwd=join(dir,'source');
-  for(const name of ['server','api','session','store','tree','text','assets','http','errors']){
+  for(const name of ['server','api','session','store','tree','text','assets','image-name','http','errors']){
     cpSync(new URL('../'+name+'.mjs',import.meta.url),join(cwd,'authoring',name+'.mjs'));
   }
   for(const name of ['frontmatter','json']){

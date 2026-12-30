@@ -67,6 +67,17 @@ export class Draft {
     this.tag=receipt.nextMatch;
     this.notify();
   }
+  adoptImport(tag,transfer) {
+    // 文件对照使用独立保存队列，只有已确认的快照可以替换打开的稿件。
+    const doc=transfer.base;
+    if(this.tag!==tag || this.ime || this.state!=='saved' || transfer.state!=='saved'
+      || doc.nodeId!==this.base.nodeId || doc.articleId!==this.base.articleId
+      || !Number.isSafeInteger(doc.rev) || doc.rev<this.base.rev
+      || (doc.rev===this.base.rev)!==(transfer.tag===tag))throw Error('导入目标已变化，请重新读取');
+    this.base=this.value=doc;
+    this.tag=transfer.tag;
+    this.notify();
+  }
   async flush() {
     if(this.paused || this.ime || this.state==='conflict' || this.state==='saved') return;
     if(this.flight) return this.flight;

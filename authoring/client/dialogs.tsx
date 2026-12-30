@@ -1,8 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {request,Data,Version,Snapshot,imageAddress} from './api';
-import {imageReferences} from './editor';
-import {prepareImport,selectImages} from '../import.mjs';
 import type {Draft} from '../save.mjs';
+import {editVisible,normalize} from '../text.mjs';
 
 export function Dialog({title,children,close}:{title:string,children:React.ReactNode,close:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
@@ -17,13 +16,13 @@ function VersionImage({src,name}:{src:string,name:string}){
   return <figure>{failed?<button onClick={()=>fail(false)}>图片读取失败，重试</button>:
     <img src={src} alt={name} loading="lazy" onError={()=>fail(true)}/>}<figcaption>{name}</figcaption></figure>;
 }
-function Comparison({docs,path}:{docs:[string,Data][],path?:string}) {
+export function Comparison({docs,path}:{docs:[string,Data][],path?:string}) {
   return <div className="compare">{docs.map(([title,d])=><section key={title}><b>{title}</b>
     <pre>{d.source}</pre>{path?Object.entries(d.assets).map(([name,id])=>
       <VersionImage key={id} src={imageAddress(path,id)} name={name}/>)
       :<small>{Object.keys(d.assets).join(' · ')}</small>}</section>)}</div>;
 }
-type Props={draft:Draft,path:string,close:()=>void,updated:()=>void};
+export type Props={draft:Draft,path:string,close:()=>void,updated:()=>void};
 export function Compare({draft,path,close,updated}:Props){
   const [remote,set]=useState<Snapshot>();
   const [text,edit]=useState(draft.value.source);
@@ -34,7 +33,7 @@ export function Compare({draft,path,close,updated}:Props){
     {error && <p role="alert">{error}</p>}
     {remote && <>
       <Comparison docs={[[`原稿 · ${draft.base.rev}`,draft.base],['本页',draft.value],[`最新 · ${remote.body.rev}`,remote.body]]}/>
-      <label>合并结果<textarea value={text} onChange={e=>edit(e.target.value)}/></label>
+      <label>合并结果<textarea value={normalize(text)} onChange={e=>edit(editVisible(text,e.target.value))}/></label>
       <label><input type="checkbox" checked={useLatest} onChange={e=>preferLatest(e.target.checked)}/> 使用最新稿的配图，未勾选时保留本页配图</label>
       <footer><button onClick={()=>{if(confirm('放弃本页改动并采用最新私稿？')){
         draft.resolve(remote.body,remote.tag,null);updated();
@@ -86,65 +85,5 @@ export function History({draft,path,updated,close}:Props){
     {old && <><Comparison path={path} docs={[[`第 ${old.rev} 版`,old],['当前私稿',draft.value]]}/>
       <button className="primary" disabled={busy || old.rev===draft.base.rev} onClick={restore}>将此版正文及配图恢复为新版本</button></>}
     <p role="alert">{error}</p>
-  </Dialog>;
-}
-
-export function Import({draft,path,close,updated}:Props){
-  const [selected,set]=useState<{source:string,ignored:string,body:string}>();
-  const [files,choose]=useState<File[]>([]);
-  const [keep,reuse]=useState(false);
-  const [error,fail]=useState('');
-  const [busy,lock]=useState(false);
-  const initial=useRef({doc:draft.base,tag:draft.tag}).current;
-  const [feedback,show]=useState('');
-  async function load(file?:File) {
-    set(undefined);fail('');show('');choose([]);reuse(false);
-    if(!file)return;
-    lock(true);
-    try {
-      if(!/\.md$/i.test(file.name)||file.size>1048576)throw Error('请选择不超过 1 MiB 的 Markdown 文件');
-      set(prepareImport(new Uint8Array(await file.arrayBuffer()),initial.doc,path.split('/')[2]));
-    }catch(e){fail(String(e))}finally{lock(false)}
-  }
-  let reason='',plan:ReturnType<typeof selectImages>|undefined;
-  let references:string[]=[];
-  if(selected)try{
-    references=imageReferences(selected.body);
-    plan=selectImages(references,files,initial.doc.assets,keep);
-  }catch(e){reason=String(e)}
-  async function save() {
-    if(!plan || !selected || busy)return;
-    lock(true);fail('');
-    try{
-      const assets:Record<string,string>={...plan.assets};
-      for(const [name,file] of plan.selected) {
-        const upload=await request(path+'/assets','POST',file);
-        assets[name]=upload.body.assetId;
-      }
-      if(initial.tag!==draft.tag || draft.state!=='saved')throw Error('目标版本已变化，请重新选择文件');
-      if(selected.source===initial.doc.source && JSON.stringify(assets)===JSON.stringify(initial.doc.assets)){
-        show('内容一致，版本未变化');return;
-      }
-      draft.edit({source:selected.source,assets});
-      await draft.flush();
-      updated();
-    }catch(e){fail(String(e))}finally{lock(false)}
-  }
-  const removed=Object.keys(initial.doc.assets).filter(name=>!references.includes('./assets/'+name));
-  return <Dialog title={'导入文章 · 第 '+initial.doc.rev+' 版'} close={()=>{if(!busy)close()}}>
-    <label>选择本地 Markdown<input type="file" accept=".md" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>
-    {selected && <>
-      {selected.ignored && <details><summary>以下文件属性不导入，保留目标稿原属性</summary><pre>{selected.ignored}</pre></details>}
-      <Comparison docs={[[ '当前私稿',initial.doc],['导入结果',{...initial.doc,source:selected.source,assets:{}}]]}/>
-      {references.length>0 && <>
-        <label>配图 · {references.join('、')}<input type="file" multiple disabled={busy} accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>choose(Array.from(e.target.files??[]))}/></label>
-        <label><input type="checkbox" checked={keep} disabled={busy} onChange={e=>reuse(e.target.checked)}/> 未选择的同名图明确沿用当前版本</label>
-      </>}
-      {files.map((f,i)=><p key={i}>{initial.doc.assets[f.name]?'替换':'新增'} · {f.name} · {f.size} 字节</p>)}
-      {removed.length>0 && <p>解除当前绑定，历史保留 · {removed.join('、')}</p>}
-      <p role="alert">{reason}</p>
-      <button className="primary" disabled={!plan||busy} onClick={save}>确认导入为私稿</button>
-    </>}
-    <p role="status">{feedback}</p><p role="alert">{error}</p>
   </Dialog>;
 }
