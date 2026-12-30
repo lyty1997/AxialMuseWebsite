@@ -3,6 +3,12 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const log=label=>fetch('/check',{method:'POST',body:label});
 const find=selector=>document.querySelector(selector);
 const button=name=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===name);
+const selected=(doc=document)=>doc.querySelector('.entry.selected > .name[data-node]');
+const nodeName=(id,doc=document)=>doc.querySelector('.entry > .name[data-node="'+CSS.escape(id)+'"]');
+const nodeRow=id=>nodeName(id)?.closest('.entry');
+const atRevision=(id,rev,doc=document)=>selected(doc)?.dataset.node===id
+  && doc.querySelector('.meta')?.textContent.includes('第 '+rev+' 版');
+const versionButton=rev=>[...document.querySelectorAll('.versions button')].find(b=>b.textContent.startsWith('第 '+rev+' 版'));
 let stage='load';
 async function wait(name,read) {
   stage=name;
@@ -12,14 +18,18 @@ async function wait(name,read) {
   }
   throw Error(name);
 }
-async function logoutRace(){
+async function openPeer(id,ready,opened){
   const peer=document.createElement('iframe');
   peer.src='/peer';
   peer.hidden=true;
   document.body.append(peer);
+  (await wait(ready,()=>nodeName(id,peer.contentDocument))).click();
+  await wait(opened,()=>atRevision(id,4) && atRevision(id,4,peer.contentDocument) && peer.contentDocument.querySelector('.title'));
+  return peer;
+}
+async function logoutRace(id){
+  const peer=await openPeer(id,'pair-ready','pair-open');
   const other=selector=>peer.contentDocument.querySelector(selector);
-  (await wait('pair-ready',()=>other('.entry .name'))).click();
-  await wait('pair-open',()=>other('.title'));
   const win=peer.contentWindow;
   const real=win.fetch.bind(win);
   let release;
@@ -48,16 +58,10 @@ async function logoutRace(){
   peer.remove();
   await log('passed');
 }
-async function paired(){
+async function paired(original){
   // 两个独立的 React 根和保存队列，共用同一浏览器作者会话。
-  const peer=document.createElement('iframe');
-  peer.src='/peer';
-  peer.hidden=true;
-  document.body.append(peer);
+  const peer=await openPeer(original,'peer','same-base');
   const other=selector=>peer.contentDocument.querySelector(selector);
-  const entry=await wait('peer',()=>other('.project li:last-child .name'));
-  entry.click();
-  await wait('same-base',()=>other('.meta')?.textContent.includes('4 版'));
   function change(field,text){
     const win=field.ownerDocument.defaultView;
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field),'value').set.call(field,text);
@@ -65,42 +69,60 @@ async function paired(){
   }
   change(other('.title'),'第二页先保存');
   other('.status').click();
-  await wait('first-write',()=>other('.meta')?.textContent.includes('5 版'));
+  await wait('first-write',()=>atRevision(original,5,peer.contentDocument) && atRevision(original,4));
   change(find('.title'),'本页保留的修改');
   find('.status').click();
   await wait('conflict',()=>find('dialog textarea')?.value.includes('本页保留的修改')
     && find('.compare section:last-child pre')?.textContent.includes('第二页先保存'));
   button('保存合并结果').click();
-  await wait('merge',()=>find('.meta')?.textContent.includes('6 版'));
+  await wait('merge',()=>atRevision(original,6));
   peer.remove();
   button('历史').click();
-  const row=await wait('old',()=>[...document.querySelectorAll('.versions button')].find(b=>b.textContent.startsWith('第 4 版')));
+  const row=await wait('old',()=>versionButton(4));
   row.click();
   (await wait('choose-old',()=>button('将此版正文及配图恢复为新版本'))).click();
-  await wait('restore',()=>find('.meta')?.textContent.includes('7 版') && find('.title')?.value.startsWith('裁掉页眉'));
+  await wait('restore',()=>atRevision(original,7) && find('.title')?.value.startsWith('裁掉页眉'));
 
+  const project=nodeName(original).closest('.project');
+  const existing=new Set([...project.querySelectorAll('.name[data-node]')].map(item=>item.dataset.node));
   const promptBefore=window.prompt;
   window.prompt=()=> '坐标转换的边界条件';
-  find('.project .row button:last-child').click();
+  project.querySelector('.row [title="新建文档"]').click();
   window.prompt=promptBefore;
-  await wait('new-doc',()=>find('.title')?.value==='坐标转换的边界条件');
-  const entries=()=>[...document.querySelectorAll('.project:first-child .entry')];
-  const last=()=>entries().at(-1);
-  last().querySelector('.name').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true}));
-  await wait('keyboard',()=>entries().at(-2)?.classList.contains('selected'));
+  const created=await wait('new-doc',()=>{
+    const id=selected()?.dataset.node;
+    return id && !existing.has(id) && atRevision(id,1) && find('.title')?.value==='坐标转换的边界条件' && id;
+  });
+  // 用相邻根节点核对顺序，不把嵌套的末尾子稿当作项目的末篇。
+  function endsWith(left,right){
+    const a=nodeName(left)?.closest('li'),b=nodeName(right)?.closest('li');
+    return a && b && a.parentElement.parentElement===project && a.nextElementSibling===b && !b.nextElementSibling && atRevision(created,1);
+  }
+  if(!endsWith(original,created))throw Error();
+  nodeName(created).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true}));
+  await wait('keyboard',()=>endsWith(created,original));
+  const readTree=async()=>{
+    const response=await fetch('/api/v1/projects/docrestore/tree');
+    if(!response.ok)throw Error();
+    return response.json();
+  };
+  const keyboardTree=await readTree();
   const dataTransfer=new DataTransfer();
-  last().dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
-  entries().at(-2).dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
-  await wait('drag',()=>last().classList.contains('selected'));
-  find('.project [aria-label="目录历史"]').click();
-  const previous=await wait('tree-history',()=>find('dialog>button:not(:disabled)'));
+  nodeRow(original).dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
+  nodeRow(created).dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  await wait('drag',()=>endsWith(original,created));
+  project.querySelector('[aria-label="目录历史"]').click();
+  const previous=await wait('tree-history',()=>[...project.querySelectorAll('dialog>button:not(:disabled)')]
+    .find(b=>b.textContent.startsWith('恢复第 '+keyboardTree.treeRev+' 版')));
   const confirmBefore=window.confirm;
   window.confirm=()=>true;
   previous.click();
-  await wait('tree-restore',()=>!find('dialog') && entries().at(-2)?.classList.contains('selected'));
+  await wait('tree-restore',()=>!find('dialog') && endsWith(created,original));
   window.confirm=confirmBefore;
-  last().querySelector('.name').click();
-  await wait('reopen',()=>find('.meta')?.textContent.includes('7 版') && find('.cm-content')?.textContent.includes('坐标系对齐后再画框。'));
+  const restored=await readTree();
+  if(restored.treeRev!==keyboardTree.treeRev+2 || JSON.stringify(restored.children)!==JSON.stringify(keyboardTree.children))throw Error();
+  nodeName(original).click();
+  await wait('reopen',()=>atRevision(original,7) && find('.cm-content')?.textContent.includes('坐标系对齐后再画框。'));
 }
 function chooseFile(input,file){
   const data=new DataTransfer();
@@ -109,6 +131,7 @@ function chooseFile(input,file){
   input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 async function versionImages(){
+  const id=selected().dataset.node;
   for(const [color,rev] of [['000000',2],['ff0000',3]]){
     button('导入文章').click();
     const file=await wait('article-file',()=>find('dialog input[type=file]'));
@@ -118,10 +141,11 @@ async function versionImages(){
     const bytes=Uint8Array.from(hex.match(/../g),pair=>parseInt(pair,16));
     chooseFile(picture,new File([bytes],'a.gif',{type:'image/gif'}));
     (await wait('selected',()=>button('确认导入为私稿')?.disabled===false && button('确认导入为私稿'))).click();
-    await wait('saved-image',()=>!find('dialog') && find('.meta')?.textContent.includes(rev+' 版'));
+    await wait('saved-image',()=>!find('dialog') && atRevision(id,rev));
   }
   button('历史').click();
-  const version=await wait('version',()=>document.querySelectorAll('.versions button')[1]);
+  const version=await wait('version',()=>versionButton(2));
+  if(version!==document.querySelectorAll('.versions button')[1])throw Error();
   version.click();
   async function color(section){
     const img=await wait('version-image',()=>find('.compare section:'+section+'-child img'));
@@ -131,9 +155,11 @@ async function versionImages(){
   }
   if(await color('first')!==0 || await color('last')!==255)throw Error();
   button('将此版正文及配图恢复为新版本').click();
-  await wait('restored-image',()=>!find('dialog') && find('.meta')?.textContent.includes('4 版'));
+  await wait('restored-image',()=>!find('dialog') && atRevision(id,4));
   button('历史').click();
-  (await wait('new-version',()=>find('.versions button'))).click();
+  const latest=await wait('new-version',()=>versionButton(4));
+  if(latest!==find('.versions button'))throw Error();
+  latest.click();
   if(await color('first')!==0 || await color('last')!==0)throw Error();
   await log('passed');
 }
@@ -150,22 +176,32 @@ async function treeMovement(){
   }
   const tree=()=>api('outline');
   const create=async(title,parentId=null)=>(await api('tree',{op:'create',title,parentId,beforeId:null},(await tree()).treeTag)).nodeId;
-  const a=(await tree()).children.at(-1).nodeId;
+  const a=selected().dataset.node;
   const a1=await create('甲的子稿',a),b=await create('乙'),b1=await create('乙的子稿',b),c=await create('丙');
   const original=await tree();
   const snapshot=async()=>JSON.stringify(await Promise.all([a,a1,b,b1,c].map(id=>api('docs/'+id))));
   const docs=await snapshot(),address=location.href;
   const shape=nodes=>nodes.map(n=>[n.nodeId,shape(n.children)]);
   const expected=structuredClone(original.children);
-  const [moved]=expected.splice(-2,1);
-  expected.at(-2).children.push(moved);
-  const entry=name=>[...document.querySelectorAll('.project:first-child .entry')].find(e=>e.querySelector('.name').title===name);
-  const current=()=>find('.entry.selected .name');
+  const index=expected.findIndex(node=>node.nodeId===b);
+  if(index<1 || expected[index-1].nodeId!==a || expected[index+1]?.nodeId!==c)throw Error();
+  const [moved]=expected.splice(index,1);
+  expected[index-1].children.push(moved);
+  const current=()=>{
+    const item=selected();
+    return item?.dataset.node===b?item:null;
+  };
+  const beside=id=>{
+    const item=current();
+    return item && item.closest('ul')===nodeName(id)?.closest('ul');
+  };
   const drawer=()=>{if(innerWidth<=820 && !find('aside.open'))find('.menu').click()};
   document.dispatchEvent(new Event('visibilitychange'));
   drawer();
-  (await wait('loaded-children',()=>entry('乙')?.querySelector('.name'))).click();
-  await wait('target',()=>find('.title')?.value==='乙');
+  const labels=[[a,'坐标为什么偏了？'],[a1,'甲的子稿'],[b,'乙'],[b1,'乙的子稿'],[c,'丙']];
+  await wait('loaded-children',()=>labels.every(([id,title])=>nodeName(id)?.title===title));
+  nodeName(b).click();
+  await wait('target',()=>current() && find('.title')?.value==='乙');
   const real=window.fetch.bind(window);
   const commands=[];
   let release;
@@ -181,7 +217,7 @@ async function treeMovement(){
   await wait('holding-input',()=>release);
   drawer();
   await wait('menu-ready',()=>innerWidth>820 || find('aside.open'));
-  const parent=()=>entry('坐标为什么偏了？');
+  const parent=()=>nodeRow(a);
   const key=direction=>current().dispatchEvent(new KeyboardEvent('keydown',{key:'Arrow'+direction,altKey:true,bubbles:true,cancelable:true}));
   for(const method of ['drag','keyboard']){
     const before=await tree();
@@ -194,7 +230,7 @@ async function treeMovement(){
       current().parentElement.dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
       parent().dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,shiftKey:true}));
     }else key('Right');
-    await wait(method+'-moved',()=>current()?.closest('ul')===entry('甲的子稿')?.closest('ul') && current());
+    await wait(method+'-moved',()=>beside(a1));
     if(document.activeElement!==current() || !current().textContent.includes('●') || find('.title')!==title
       || title.value!=='暂未送达' || location.href!==address || await snapshot()!==docs)throw Error();
     const after=await tree();
@@ -203,13 +239,13 @@ async function treeMovement(){
       await api('tree/restore',{fromRev:original.treeRev,expectedTag:after.treeTag,placements:[]});
       document.dispatchEvent(new Event('visibilitychange'));
     }else key('Left');
-    await wait('move-back',()=>current()?.closest('ul')===entry('丙')?.closest('ul'));
+    await wait('move-back',()=>beside(c));
   }
   if(commands.length!==3 || JSON.stringify(commands[0])!==JSON.stringify(commands[1])
     || JSON.stringify((await tree()).children)!==JSON.stringify(original.children))throw Error();
   window.fetch=real;
   release();
-  await wait('input-saved',()=>find('.status.saved') && find('.meta')?.textContent.includes('2 版'));
+  await wait('input-saved',()=>find('.status.saved') && atRevision(b,2));
   if(!(await api('docs/'+b)).source.includes('暂未送达'))throw Error();
   // 打开管理菜单后，其他页面先改了别名。刷新摘要不能替换表单原有条件。
   await wait('saved-title',()=>current()?.title==='暂未送达');
@@ -253,7 +289,7 @@ async function fileImport(){
     if(!r.ok)throw Error();
     return r.json();
   }
-  const nodeId=find('.entry.selected .name').dataset.node;
+  const nodeId=selected().dataset.node;
   const path='docs/'+nodeId;
   let uploads=0,lost,puts=0;
   window.fetch=async(url,options)=>{
@@ -300,8 +336,8 @@ async function fileImport(){
   const parent=await write('tree',(await read('tree')).tag,{op:'create',title:'新父文',parentId:null,beforeId:null});
   const moved=await write('tree',parent.nextMatch,{op:'move',nodeId,parentId:parent.nodeId,beforeId:null});
   button('确认导入为私稿').click();
-  (await wait('retry-confirm',()=>button('重试原导入')?.disabled===false && find('.meta')?.textContent.includes('1 版') && button('重试原导入'))).click();
-  await wait('import-saved',()=>!find('dialog') && find('.meta')?.textContent.includes('2 版'));
+  (await wait('retry-confirm',()=>button('重试原导入')?.disabled===false && atRevision(nodeId,1) && button('重试原导入'))).click();
+  await wait('import-saved',()=>!find('dialog') && atRevision(nodeId,2));
   if(puts!==2 || uploads!==1 || (await read('tree')).tag!==moved.nextMatch)throw Error();
   await selectArticle();
   button('确认导入为私稿').click();
@@ -324,7 +360,7 @@ async function fileImport(){
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(merge,merge.value.replace('导入','合并'));
     merge.dispatchEvent(new Event('input',{bubbles:true}));
     button(choice).click();
-    await wait('resolved',()=>!find('dialog') && find('.title')?.value===title);
+    await wait('resolved',()=>!find('dialog') && atRevision(nodeId,before.body.rev+2) && find('.title')?.value===title);
     const current=(await read(path)).body;
     stage='merged-line-breaks';
     if(current.sourceName!=='stable-name' || current.rev!==before.body.rev+2
@@ -333,10 +369,10 @@ async function fileImport(){
   if((await read('tree')).tag!==moved.nextMatch || (await read('docs/'+parent.nodeId)).body.rev!==1)throw Error();
   window.fetch=real;
   button('历史').click();
-  const firstImport=await wait('import-history',()=>[...document.querySelectorAll('.versions button')].find(b=>b.textContent.startsWith('第 2 版')));
+  const firstImport=await wait('import-history',()=>versionButton(2));
   firstImport.click();
   (await wait('restore-import',()=>button('将此版正文及配图恢复为新版本'))).click();
-  await wait('import-restored',()=>!find('dialog') && find('.meta')?.textContent.includes('7 版'));
+  await wait('import-restored',()=>!find('dialog') && atRevision(nodeId,7));
   const restored=(await read(path)).body;
   if(restored.rev!==7 || restored.sourceName!=='stable-name' || !restored.source.endsWith(article.slice(article.indexOf('正文')))
     || (await read('tree')).tag!==moved.nextMatch)throw Error();
@@ -364,19 +400,14 @@ async function run(){
   window.prompt=()=> '坐标为什么偏了？';
   make.click();
   window.prompt=old;
-  if(location.search==='?import'){
-    await wait('draft',()=>find('.title') && find('.entry.selected .name'));
-    return fileImport();
-  }
-  if(location.search==='?tree'){
-    await wait('draft',()=>find('.title'));
-    return treeMovement();
-  }
-  if(location.search==='?images'){
-    await wait('draft',()=>find('.title'));
+  if(['?import','?tree','?images'].includes(location.search)){
+    await wait('draft',()=>find('.title') && selected());
+    if(location.search==='?import')return fileImport();
+    if(location.search==='?tree')return treeMovement();
     return versionImages();
   }
-  await wait('open',()=>find('.cm-content'));
+  await wait('open',()=>find('.cm-content') && selected());
+  const id=selected().dataset.node;
   const title=find('.title');
   if(!title || title.value!=='坐标为什么偏了？')throw Error();
   const input=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
@@ -387,14 +418,14 @@ async function run(){
   title.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
   input.call(title,original);
   title.dispatchEvent(new Event('input',{bubbles:true}));
-  await wait('cancel-ime',()=>find('.status.saved') && !find('[aria-pressed]').disabled && find('.meta')?.textContent.includes('1 版'));
+  await wait('cancel-ime',()=>find('.status.saved') && !find('[aria-pressed]').disabled && atRevision(id,1));
   title.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
   input.call(title,'裁掉页眉，高亮框为什么偏了？');
   title.dispatchEvent(new Event('input',{bubbles:true}));
   await delay(1200);
-  if(!find('.status.dirty') || !find('.meta')?.textContent.includes('1 版'))throw Error('composition');
+  if(!find('.status.dirty') || !atRevision(id,1))throw Error('composition');
   title.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
-  await wait('title',()=>find('.meta')?.textContent.includes('2 版'));
+  await wait('title',()=>atRevision(id,2));
   button('导入文章').click();
   const file=await wait('picker',()=>find('dialog input[type=file]'));
   const rejected=new DataTransfer();
@@ -403,7 +434,7 @@ async function run(){
   file.dispatchEvent(new Event('change',{bubbles:true}));
   await wait('identity',()=>find('dialog [role=alert]')?.textContent.includes('身份') && !button('确认导入为私稿'));
   button('关闭').click();
-  await wait('cancel',()=>!find('dialog') && find('.meta')?.textContent.includes('2 版'));
+  await wait('cancel',()=>!find('dialog') && atRevision(id,2));
   button('导入文章').click();
   const chosen=await wait('reselect',()=>find('dialog input[type=file]'));
   const data=new DataTransfer();
@@ -412,7 +443,7 @@ async function run(){
   chosen.dispatchEvent(new Event('change',{bubbles:true}));
   const submit=await wait('preview',()=>button('确认导入为私稿'));
   submit.click();
-  await wait('import',()=>find('.meta')?.textContent.includes('3 版'));
+  await wait('import',()=>atRevision(id,3));
   await wait('heading',()=>find('.cm-line.heading'));
   await wait('fence',()=>find('.live .code')?.textContent.includes('const pageY') && !find('.live .cm-content').textContent.includes('```'));
   const source=await wait('toggle',()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Markdown')));
@@ -429,13 +460,13 @@ async function run(){
   payload.setData('text/plain','坐标系对齐后再画框。');
   live.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:payload}));
   await wait('paste',()=>live.textContent.includes('坐标系对齐后再画框。'));
-  await wait('autosave',()=>find('.meta')?.textContent.includes('4 版'));
-  if(location.search==='?logout')return logoutRace();
-  if(location.search==='?paired')await paired();
+  await wait('autosave',()=>atRevision(id,4));
+  if(location.search==='?logout')return logoutRace(id);
+  if(location.search==='?paired')await paired(id);
   if(innerWidth<=820){
     const menu=find('.menu');
     menu.click();
-    const current=await wait('drawer',()=>find('aside.open .entry.selected .name'));
+    const current=await wait('drawer',()=>selected()?.dataset.node===id && find('aside.open .entry.selected .name'));
     current.click();
     await wait('focus',()=>!find('aside.open') && document.activeElement===menu);
   }

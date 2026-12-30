@@ -16,6 +16,16 @@
 - 交接。运行 `node authoring/test/preview.mjs`，在前台打开 [时序回归](../../authoring/test/session-check.mjs) 的 `/login-check?fast`，登录成功后同页打开 `?signed`。其余用例分别从未登录状态开始。保留旧客户端作对照，`fast`、`network`、`json`、`hide`、`return`、`double` 均失败，`signed`、`late`、`retry` 通过。新客户端 Chrome 9/9。另在应用脚本之后先上报宽度，再每 40 毫秒查找表单，一出现就提交，连续三次看到初查、提交、初查 401、提交 200，均进入且独立查询为 200。
 - Linux Node 24.18.0 执行 `node --test authoring/test/{auth,http,save}.test.mjs` 15/15。D-187 原锁隔离副本的 `node --test authoring/test/service.test.mjs` 2/2，工作台入口与引用模块严格类型检查通过。仅正文编辑器为本地替身，未入库。页面外部请求 0。真实后退与重登通过，持久化返回事件为合成，未证实往返缓存命中。完整 CodeMirror 构建、类型与页面由 Windows 同步后另验。
 
+### #113 和 #115 同库页面
+
+实施前，保留登录修复后的同一客户端，只改变页面脚本。按 [querySelector 的首个匹配规则](https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector)和 [dataset](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dataset)，以本次创建或选中的节点标识确认对象，另查标题、正文版本、恢复位置与焦点。每组在同一浏览器和内存库连续操作，沿用原有断言与时限。
+
+- 编码交接。旧脚本按嵌套列表末项打开另一篇稿，`tree → paired` 在 `same-base` 失败。只改双页定位及版本复核后通过，同名叶子在前的 `images → tree` 仍卡在 `closed-parent`。旧版重复 `tree → tree` 在第二次 `drag-moved` 失败。树操作改为跟踪本次五个节点，另验标题和选中状态，三组重放均通过。保留原有 160 次、每次 75 毫秒的等待上限。
+- 首轮审查。从最初选稿开始追踪正文版本，双页退出同样打开该稿。新稿调序逐一核对相邻根节点，按键盘移动后的确切目录版本恢复，读回整棵树与版本增量。保留历史图片的先后顺序断言。独立副本只将第二页改回选择首稿，先跑 `images` 再跑 `paired`，两稿都是第 4 版，仍在 `same-base` 拒绝误选。复原后逐字节核对脚本。
+- 第二轮审查。核对树移动后选稿、恢复、再次打开及窄屏焦点。为移动后导入的重试及冲突结果同样绑定原稿与预期版号。连续运行 `images → paired → paired → tree → tree → paired → logout → import → tree`，其中包含 820 和 390 像素窗口，退出后正常重登，9/9。最终读回 25 篇稿、目录第 54 版。未清库、删稿或延长等待。
+- 交接。运行 `node authoring/test/preview.mjs` 后，打开 [连续回归入口](../../authoring/test/layout.mjs) `/layout?mixed`。Chrome 同库的 `images → tree → paired → tree` 四步均通过，末次宽 390 像素。单页连续重放读回稿件总数依次为 1、6、8、13，目录最终为第 29 版。双页合并并恢复后切回原稿为第 7 版，正文仍含粘贴内容。原 `/layout` 的 1366、820、390、320 像素也均通过。旧脚本、单项修改、两轮复测和故意误选共 5 组客户端构建摘要相同，定位修复仅涉及[合成页面脚本](../../authoring/test/page-check.mjs)和回归入口。
+- Linux 执行 `node --test authoring/test/{assets,auth,http,import,lock,save,text,tree}.test.mjs`，Node 24.18.0 和 24.16.0 各 40/40。页面使用实际服务、SQLite、React 与 Chrome，外部请求 0。仅在 D-187 隔离副本替换正文编辑器，模拟简单行展示、粘贴与图片引用。合成拖放、键盘和输入不覆盖物理设备、输入法或 CodeMirror 实现，Windows 快进后复验。
+
 ## Linux 分项交接
 
 沿用[同步决定](../architecture/open-decisions.md#2026-12-30-写作空间第一阶段-linux-接手)。当前会话无法主动触发上下文压缩。逐项记录实施前、两轮审查与交接摘要，未将这些摘要计为实际压缩。下文的原始交接记录保留当时边界。
@@ -143,7 +153,7 @@ node authoring/compare-lock.mjs "$BASELINE" "$CANDIDATE"
 
 在已准备的隔离候选目录执行 `node authoring/test/preview.mjs` 后，本机 `http://localhost:8935/sample` 可跑[页面用例](../../authoring/test/page-check.mjs)。该进程仅使用内存数据库、一次性合成账号和生成的示例文件。只用于本机测试，不得填入真实数据或开放网络监听。关闭进程即丢弃全部样本。实际服务使用另一独立入口，不注册测试路由。
 
-可在同一测试服务打开 `/sample?paired` 复跑两页冲突与目录操作，`/mobile` 复验 390 像素截图，`/layout` 依次检查 1366、820、390、320 像素宽度。以服务收到对应宽度的 `passed` 为准。仅测试页允许本站嵌套，正式入口仍禁止嵌套。
+可在同一测试服务打开 `/sample?paired` 复跑两页冲突与目录操作，`/mobile` 复验 390 像素截图，`/layout` 依次检查 1366、820、390、320 像素宽度。以服务收到对应宽度的 `passed` 为准。用 `/layout?mixed` 连续复验同库重名和嵌套，另见[登录时序复验](#111-快速登录)。仅测试页允许本站嵌套，正式入口仍禁止嵌套。
 
 ## 原生 HTTP 与 HTTPS 对照
 

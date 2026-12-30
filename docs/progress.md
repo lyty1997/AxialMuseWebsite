@@ -6,6 +6,8 @@
 
 ## 2026-12-30 — 写作空间登录与同库页面复验
 
+- [登录修复 d200352 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52765673658) 已成功。#113 与 #115 页面回归按实际节点核对双页、移动及恢复。重名与嵌套反例、同库四步和扩展九步通过，两个 Node 端点各 40/40。见[同库复验](engineering/authoring-stage-one.md#113-和-115-同库页面)，完整编辑器待 Windows 快进复核。
+
 - 按[本轮决定](architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)修复 #111 登录、返回复核与连续提交竞态。旧版 9 项中失败 6 项，修复后合成 Chrome 9/9，见表单立即提交另测 3/3，Node 专项 15/15，隔离 HTTPS 2/2。保留正文替身、实际缓存命中和 Windows 复验边界，见[快速登录](engineering/authoring-stage-one.md#111-快速登录)。
 
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
