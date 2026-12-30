@@ -1,6 +1,6 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {request,address,draftFor,Outline,invalidateSession,SessionChanged} from './api';
+import {request,address,draftFor,Outline,invalidateSession,advanceSessionView,SessionChanged} from './api';
 import {fieldRange,setField} from '../text.mjs';
 import {Draft} from '../save.mjs';
 import {Editor} from './editor';
@@ -8,14 +8,21 @@ import {Project} from './sidebar';
 import {Compare,History,Dialog} from './dialogs';
 import {Import} from './import-dialog';
 
-function Login({enter}:{enter:()=>void}){
+function Login({login}:{login:(password:FormDataEntryValue|null)=>Promise<void>}){
   const [message,say]=useState('');
+  const [pending,setPending]=useState(false);
+  // 同一轮事件可连续触发两次提交，不能等按钮重新渲染后才拒绝第二次。
+  const submitting=useRef(false);
   return <div className="login"><form onSubmit={async e=>{
-    e.preventDefault();const form=e.currentTarget;
+    e.preventDefault();
+    const form=e.currentTarget;
+    if(submitting.current){form.reset();return}
     const password=new FormData(form).get('password');form.reset();
-    try{await request('/session','POST',{password});enter()}catch(e){say(String(e))}
+    submitting.current=true;setPending(true);say('');
+    try{await login(password)}catch(e){say(String(e))}
+    finally{submitting.current=false;setPending(false)}
   }}><strong>Axial Muse</strong><h1>私有写作空间</h1><label>作者口令<input required type="password" minLength={12} name="password" autoComplete="current-password" autoFocus/></label>
-  <button className="primary">登录</button><p role="alert">{message}</p></form></div>
+  <button className="primary" disabled={pending}>登录</button><p role="alert">{message}</p></form></div>
 }
 
 const labels:Record<string,string>={dirty:'未保存',saved:'私稿已保存',saving:'保存中…',retry:'连接中断 · 重试',invalid:'保存失败 · 重试',conflict:'版本冲突 · 对照'};
@@ -46,6 +53,16 @@ function Workspace(){
     }
   },[drawer]);
   const channel=useRef<BroadcastChannel|null>(null);
+  function reveal(current:()=>boolean){
+    if(!current())return;
+    document.documentElement.classList.remove('conceal');
+    enter(true);
+  }
+  async function login(password:FormDataEntryValue|null){
+    const current=advanceSessionView();
+    await request('/session','POST',{password});
+    reveal(current);
+  }
   const draft=drafts.get(n);
   const path=address(p,n);
   const active=groups.find(g=>g.id===p);
@@ -97,27 +114,26 @@ function Workspace(){
       void open(p,n,true);
     }
   },[ready,dialog,n,draft?.state,draft?.ime,latestRev,draft?.base.rev]);
-  useEffect(()=>{
+  // 在表单可交互前发起初查。登录、隐藏或退出后，旧查询的成功和失败都不能再切换视图。
+  useLayoutEffect(()=>{
     const otherTabs=new BroadcastChannel('author-session');
     channel.current=otherTabs;
-    let sequence=0;
-    const hide=()=>{sequence++;document.documentElement.classList.add('conceal')};
-    const show=()=>{document.documentElement.classList.remove('conceal')};
+    const hide=()=>{advanceSessionView();document.documentElement.classList.add('conceal')};
     const stop=()=>{hide();lock()};
     otherTabs.onmessage=stop;
     const check=async()=>{
-      const ticket=++sequence;
+      const current=advanceSessionView();
       try{
         await request('/session');
-        if(ticket===sequence){enter(true);show()}
-      }catch(e){if(ticket===sequence && !(e instanceof SessionChanged))stop()}
+        reveal(current);
+      }catch(e){if(current() && !(e instanceof SessionChanged))stop()}
     };
     const resume=(event:PageTransitionEvent)=>{if(event.persisted)void check()};
     window.addEventListener('locked',stop);
     window.addEventListener('pagehide',hide);
     window.addEventListener('pageshow',resume);
     void check();
-    return ()=>{sequence++;otherTabs.close();window.removeEventListener('locked',stop);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
+    return ()=>{advanceSessionView();otherTabs.close();window.removeEventListener('locked',stop);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
   },[]);
   useEffect(()=>{
     if(!ready)return;
@@ -153,7 +169,7 @@ function Workspace(){
   useEffect(()=>{
     if(ready && draft?.state==='saved')void refresh();
   },[draft?.base.rev,draft?.state,n]);
-  if(!ready)return <Login enter={()=>{document.documentElement.classList.remove('conceal');enter(true)}}/>;
+  if(!ready)return <Login login={login}/>;
   async function logout(){
     if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
     try{await request('/session','DELETE');channel.current?.postMessage('logout');window.dispatchEvent(new Event('locked'))}

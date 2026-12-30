@@ -4,6 +4,10 @@
 
 条目格式：`时间戳 / 主题 / 完成内容 / 遗留项`。
 
+## 2026-12-30 — 写作空间登录与同库页面复验
+
+- 按[本轮决定](architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)修复 #111 登录、返回复核与连续提交竞态。旧版 9 项中失败 6 项，修复后合成 Chrome 9/9，见表单立即提交另测 3/3，Node 专项 15/15，隔离 HTTPS 2/2。保留正文替身、实际缓存命中和 Windows 复验边界，见[快速登录](engineering/authoring-stage-one.md#111-快速登录)。
+
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
 
 - [#115 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52745461273) 成功。#116 修复文件分界、图片定位和重复导入漏检冲突，串起四档合成页面回归。无第三方包的两个 Node 端点各 40/40，原锁主站 264/264，真实编辑器与最终准入待复验。见[分项交接](engineering/authoring-stage-one.md#116-手动导入)。

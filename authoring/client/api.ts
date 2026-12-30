@@ -1,6 +1,12 @@
 import {Draft} from '../save.mjs';
 let csrf='';
 let generation=0;
+// 页面返回时只让最新一次会话确认更新凭据。隐藏不取消已送出的文稿保存。
+let sessionView=0;
+export function advanceSessionView(){
+  const ticket=++sessionView;
+  return ()=>ticket===sessionView;
+}
 export function invalidateSession(){
   generation++;
   csrf='';
@@ -26,7 +32,7 @@ const messages:Record<string,string>={
 };
 export async function request(path:string, method='GET',data?:unknown, tag?:string,id?:string) {
   if(path==='/session' && method==='POST')invalidateSession();
-  const started=generation;
+  const started=generation,view=sessionView;
   const headers:Record<string,string>={};
   if(method!=='GET') {
     if(csrf) headers['X-CSRF-Token']=csrf;
@@ -42,7 +48,7 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
     body:data instanceof File?data:JSON.stringify(data),signal:AbortSignal.timeout(30000)});
   const body=response.status===204?{}:await response.json();
   // 旧请求既不能恢复退出前的视图，也不能用迟到的 401 关掉新会话。
-  if(started!==generation)throw new SessionChanged();
+  if(started!==generation || (path==='/session' && method!=='DELETE' && view!==sessionView))throw new SessionChanged();
   if(!response.ok){
     if(response.status===401 || body.code==='CSRF_REQUIRED')window.dispatchEvent(new Event('locked'));
     throw new Failure(response.status,messages[body.code]??'请求失败，请重新核对后重试');

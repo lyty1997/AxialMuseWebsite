@@ -2,6 +2,20 @@
 
 **2026-12-30 · 隔离候选，未启用**　[父任务 #110](https://github.com/lyty1997/AxialMuseWebsite/issues/110) · [验收表](authoring-plan.md#建议工作顺序) · [授权](../architecture/open-decisions.md#2026-12-30-写作空间第一阶段实施)
 
+## 登录与同库页面复验
+
+按[本轮授权](../architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)，保留 dev@5814cba 的回归条件。无法主动压缩上下文，以下按问题域记录实施前、两轮审查与交接，不计为实际压缩。
+
+### #111 快速登录
+
+实施前，核对 [React Effect 的执行时机](https://react.dev/reference/react/useEffect)与 [requestSubmit](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/requestSubmit)。检查表单刚挂载、会话查询已发出和已有登录三种起点。成功登录不能被过期的启动查询撤销，退出或返回时仍要复核有效会话。故障注入只改变合成验证页的请求顺序。
+
+- 编码交接。旧版观察到先交表单，再启动查询，查询的 401 触发锁定，随后登录与独立查询都返回 200，页面却提示会话已更换。若先发查询、登录后才交回 401，旧版正常。将同一查询换成断线或无法解码的响应，均会误退。[布局 Effect](https://react.dev/reference/react/useLayoutEffect) 在浏览器绘制前注册监听并发起初查，无需等待其完成。提交和查询共用视图序号，过期结果不再切换视图。
+- 首轮审查。8 个合成场景的第一版有 7 个通过。隐藏期间由同源另一页登录，返回复核已成功，原查询的 401 仍会在请求层先行锁定。将会话视图序号检查前移到锁定及凭据更新之前。退出与更换登录仍使旧请求失效，单纯隐藏不作废文稿写入。复测 8/8，另跑两页退出与丢失保存回执后的冲突处理，通过。
+- 第二轮审查。对提交入口单独连续触发两次 `requestSubmit()`，仅禁用按钮仍发出两次请求，收到 429 和 200 后无法进入。增加同步的提交中标记，完成或失败均释放。复测只发一次并进入，首次合成失败会明确提示，重试成功。另将登录的 200 延迟到 [pagehide](https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event) 后，确认复核前没有挂载私稿或读取项目。
+- 交接。运行 `node authoring/test/preview.mjs`，在前台打开 [时序回归](../../authoring/test/session-check.mjs) 的 `/login-check?fast`，登录成功后同页打开 `?signed`。其余用例分别从未登录状态开始。保留旧客户端作对照，`fast`、`network`、`json`、`hide`、`return`、`double` 均失败，`signed`、`late`、`retry` 通过。新客户端 Chrome 9/9。另在应用脚本之后先上报宽度，再每 40 毫秒查找表单，一出现就提交，连续三次看到初查、提交、初查 401、提交 200，均进入且独立查询为 200。
+- Linux Node 24.18.0 执行 `node --test authoring/test/{auth,http,save}.test.mjs` 15/15。D-187 原锁隔离副本的 `node --test authoring/test/service.test.mjs` 2/2，工作台入口与引用模块严格类型检查通过。仅正文编辑器为本地替身，未入库。页面外部请求 0。真实后退与重登通过，持久化返回事件为合成，未证实往返缓存命中。完整 CodeMirror 构建、类型与页面由 Windows 同步后另验。
+
 ## Linux 分项交接
 
 沿用[同步决定](../architecture/open-decisions.md#2026-12-30-写作空间第一阶段-linux-接手)。当前会话无法主动触发上下文压缩。逐项记录实施前、两轮审查与交接摘要，未将这些摘要计为实际压缩。下文的原始交接记录保留当时边界。
