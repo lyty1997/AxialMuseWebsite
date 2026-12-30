@@ -57,7 +57,8 @@ export function api({origin, account, clock, storage}) {
       }
       const result = await storage({method, url, headers, input, image, metadata, actor:'author', checkSession:()=>auth.lookup(id)});
       auth.lookup(id);
-      return reply(result.status ?? 200, result.body, result.headers);
+      return reply(result.status ?? 200, result.body, method==='PUT'
+        ? {...result.headers,'idempotency-key':headers['idempotency-key']} : result.headers);
     } catch (e) {
       if (e instanceof RequestError) return reply(e.status, {...e.body, traceId});
       return reply(503, {code:'SERVICE_UNAVAILABLE', traceId});

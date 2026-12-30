@@ -6,6 +6,8 @@
 
 ## 2026-12-30 — 写作空间第一阶段 Linux 接手
 
+- [#112 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52741571961) 成功。#113 修复保存重入和迟到回执，15 项通过，双页对照覆盖响应丢失和错误操作 ID。见[分项交接](engineering/authoring-stage-one.md#113-条件保存)。
+
 - [#111 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52740560315) 成功。#112 处理跨段撤销换行、复杂元数据及组词边界，专项 11/11。完整写作端类型检查与 CodeMirror 实测仍受依赖限制，详见[分项交接](engineering/authoring-stage-one.md#112-markdown-保真)。
 
 - [基线 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52739365265) 成功。#111 修复账号命令对编译器的提前加载及退出后迟到查询恢复私稿。合成专项 8/8，带编辑器替身的 HTTPS 2/2 与 Chrome 双页回归通过。保留真实缓存命中和完整工作台复验，见[交接记录](engineering/authoring-stage-one.md#111-登录和私有视图)。

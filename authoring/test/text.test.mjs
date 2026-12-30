@@ -22,7 +22,7 @@ test('取消组词后不发请求，新一轮组词不被前一轮结束打断',
   const sent=[];
   const d=new Draft({source:'甲',nodeId:'n'},'v1',s=>{
     sent.push(s.value.source);
-    return {nodeId:'n',rev:2,nextMatch:'v2'};
+    return {nodeId:'n',rev:2,changed:true,nextMatch:'"v2"'};
   },()=>{});
   d.composing(true);
   d.edit({source:'甲zh'});d.finishComposition();d.edit({source:'甲'});

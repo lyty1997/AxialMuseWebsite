@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {request,address,draftFor,Outline,invalidateSession,SessionChanged} from './api';
 import {fieldRange,setField} from '../text.mjs';
@@ -45,6 +45,7 @@ function Workspace(){
   const draft=drafts.get(n);
   const path=address(p,n);
   const active=groups.find(g=>g.id===p);
+  const latestRev=active?.tree.documents.find(doc=>doc.nodeId===n)?.rev;
   const notify=()=>redraw(x=>x+1);
   const dirty=(id:string)=>drafts.has(id)&&drafts.get(id)?.state!=='saved';
   const unsaved=()=>Array.from(drafts.keys()).some(dirty);
@@ -82,6 +83,13 @@ function Workspace(){
       if(drawer)menu.current?.focus();
     }catch(e){if(seq===loading.current)report(String(e))}
   }
+  // 弹窗绑定打开时的文档。此前点击另一稿发出的迟到读取不能替换对照目标。
+  useLayoutEffect(()=>{if(dialog)loading.current++},[dialog]);
+  useEffect(()=>{
+    if(ready && !dialog && draft?.state==='saved' && !draft.ime && latestRev && latestRev>draft.base.rev){
+      void open(p,n);
+    }
+  },[ready,dialog,n,draft?.state,draft?.ime,latestRev,draft?.base.rev]);
   useEffect(()=>{
     const otherTabs=new BroadcastChannel('author-session');
     channel.current=otherTabs;
@@ -137,7 +145,7 @@ function Workspace(){
   },[draft?.state,n]);
   useEffect(()=>{
     if(ready && draft?.state==='saved')void refresh();
-  },[draft?.base.rev,n]);
+  },[draft?.base.rev,draft?.state,n]);
   if(!ready)return <Login enter={()=>{document.documentElement.classList.remove('conceal');enter(true)}}/>;
   async function logout(){
     if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}

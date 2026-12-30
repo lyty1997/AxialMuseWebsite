@@ -63,7 +63,10 @@ test('无构建依赖初始化，停服恢复后旧会话不能读写私稿或�
   const upload=await call(doc+'/assets','POST',image,{'content-type':'image/gif','x-file-name':'a.gif','x-file-size':String(image.length)});
   const link=doc+'/assets/'+upload.body.assetId;
   const payload={source:'合成稿',sourceName:null,assets:{'a.gif':upload.body.assetId}};
-  const saved=await call(doc,'PUT',payload,{'if-match':(await call(doc)).headers.etag});
+  const change={'if-match':(await call(doc)).headers.etag,'idempotency-key':randomUUID()};
+  const saved=await call(doc,'PUT',payload,change);
+  assert.equal(saved.headers['idempotency-key'],change['idempotency-key']);
+  assert.deepEqual((await call(doc,'PUT',payload,change)).body,saved.body);
   assert.equal(saved.body.rev,2);
   assert.deepEqual((await call(link)).body,image);
   assert.equal((await call(link.replace('/p/','/q/'))).status,404);
@@ -81,23 +84,23 @@ test('无构建依赖初始化，停服恢复后旧会话不能读写私稿或�
 test('退出时冻结未送达缓冲，旧回执不触发下一次写入',async()=>{
   const flight=Promise.withResolvers();
   const calls=[];
-  const draft=new Draft({nodeId:'n',rev:18,source:'甲'},'v18',sent=>{
+  const draft=new Draft({nodeId:'n',rev:18,source:'甲'},'"v18"',sent=>{
     calls.push(sent);
-    return calls.length===1?flight.promise:{nodeId:'n',rev:20,nextMatch:'v20'};
+    return calls.length===1?flight.promise:{nodeId:'n',rev:20,changed:true,nextMatch:'"v20"'};
   },()=>{});
   draft.edit({source:'乙'});
   const first=draft.flush();
   await Promise.resolve();
   draft.edit({source:'丙'});
   draft.pause();
-  flight.resolve({nodeId:'n',rev:19,nextMatch:'v19'});
+  flight.resolve({nodeId:'n',rev:19,changed:true,nextMatch:'"v19"'});
   await first;
   assert.equal(calls.length,1);
   assert.equal(draft.value.source,'丙');
   draft.resume();
   await draft.flush();
   assert.equal(calls.length,2);
-  assert.equal(calls[1].tag,'v19');
+  assert.equal(calls[1].tag,'"v19"');
 });
 
 test('会话、来源、归属和登出均在取图前核对', async () => {

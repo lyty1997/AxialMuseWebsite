@@ -61,9 +61,12 @@ export class Draft {
     this.sent ??= {value:this.value,seq:this.seq,id:crypto.randomUUID(),tag:this.tag};
     const sent=this.sent;
     this.state='saving';
-    this.notify();
     this.flight=Promise.resolve().then(()=>this.send(sent)).then(receipt=>{
-      if(receipt.nodeId!==this.base.nodeId || !receipt.nextMatch) throw Error('回执与原操作不符');
+      const {nodeId,nextMatch,rev,changed}=receipt;
+      if(this.sent!==sent || nodeId!==this.base.nodeId || this.tag!==sent.tag
+        || typeof changed!=='boolean' || !Number.isSafeInteger(rev) || rev!==this.base.rev+Number(changed)
+        || typeof nextMatch!=='string' || !/^"[a-z0-9._-]+"$/i.test(nextMatch)
+        || changed===(nextMatch===sent.tag))throw Error('回执与原操作不符');
       this.tag=receipt.nextMatch;
       this.base={...sent.value,rev:receipt.rev};
       this.sent=null;
@@ -83,10 +86,14 @@ export class Draft {
       this.notify();
       if(this.state==='dirty') return this.flush();
     });
+    // 先登记在途操作。状态订阅者可能在通知内同步请求立即保存。
+    this.notify();
     return this.flight;
   }
   resolve(latest,tag,chosen) {
     if(this.state!=='conflict') throw Error('请先对照版本');
+    if(latest.nodeId!==this.base.nodeId || latest.rev<=this.base.rev || !Number.isSafeInteger(latest.rev)
+      || tag===this.tag || !/^"[a-z0-9._-]+"$/i.test(tag))throw Error('对照版本与当前稿不符');
     this.base=latest;
     this.tag=tag;
     this.value=latest;

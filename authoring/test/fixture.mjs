@@ -21,5 +21,5 @@ export function fixture(t,seed=true) {
       headers:{'idempotency-key':op,'if-match':tag},checkSession:()=>{},actor:'author'});
   }
   const save=(source,tag,op,assets={})=>req('PUT','',{source,sourceName:null,assets},tag,op);
-  return {db,req,save,restart(){store.close();store=open();}};
+  return {db,req,save,storage:request=>store.request(request),restart(){store.close();store=open();}};
 }
