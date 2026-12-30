@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:#1a3040;background:#fffefb;--blue:#153f60;--line:#e5e3db;--soft:#f4f2eb;--muted:#576975}
 body,ul,h1,h2{margin:0}
-.conceal main{visibility:hidden}
+.conceal .workspace{visibility:hidden}
 button,input,textarea,select{font:inherit;color:inherit;background:none;border:none;border-radius:7px;padding:.45rem .72rem;min-width:0}
 button{cursor:pointer;font-weight:550;text-align:left}
 button:hover:not(:disabled),button[aria-pressed=true]{color:#174f78;background:#e6eef3}

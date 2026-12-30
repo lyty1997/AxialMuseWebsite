@@ -12,6 +12,42 @@ async function wait(name,read) {
   }
   throw Error(name);
 }
+async function logoutRace(){
+  const peer=document.createElement('iframe');
+  peer.src='/peer';
+  peer.hidden=true;
+  document.body.append(peer);
+  const other=selector=>peer.contentDocument.querySelector(selector);
+  (await wait('pair-ready',()=>other('.entry .name'))).click();
+  await wait('pair-open',()=>other('.title'));
+  const win=peer.contentWindow;
+  const real=win.fetch.bind(win);
+  let release;
+  win.fetch=async(...args)=>{
+    const response=await real(...args);
+    if(args[0]==='/api/v1/session'){
+      win.fetch=real;
+      await new Promise(done=>{release=done});
+    }
+    return response;
+  };
+  const transition=name=>win.dispatchEvent(new win.PageTransitionEvent(name,{persisted:true}));
+  transition('pagehide');
+  if(win.getComputedStyle(other('.workspace')).visibility!=='hidden')throw Error();
+  transition('pageshow');
+  await wait('delayed-session',()=>release);
+  button('退出').click();
+  await wait('pair-locked',()=>find('.login') && other('.login') && !other('.workspace'));
+  let appeared=false;
+  const observer=new MutationObserver(()=>{if(other('.workspace'))appeared=true});
+  observer.observe(other('main'),{childList:true,subtree:true});
+  release();
+  await delay(400);
+  observer.disconnect();
+  if(appeared || !other('.login'))throw Error();
+  peer.remove();
+  await log('passed');
+}
 async function paired(){
   // 两个独立的 React 根和保存队列，共用同一浏览器作者会话。
   const peer=document.createElement('iframe');
@@ -125,6 +161,7 @@ async function run(){
   live.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:payload}));
   await wait('paste',()=>live.textContent.includes('坐标系对齐后再画框。'));
   await wait('autosave',()=>find('.meta')?.textContent.includes('4 版'));
+  if(location.search==='?logout')return logoutRace();
   if(location.search==='?paired')await paired();
   if(innerWidth<=820){
     const menu=find('.menu');

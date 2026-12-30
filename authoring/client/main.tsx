@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {request,address,draftFor,Outline} from './api';
+import {request,address,draftFor,Outline,invalidateSession,SessionChanged} from './api';
 import {fieldRange,setField} from '../text.mjs';
 import {Draft} from '../save.mjs';
 import {Editor} from './editor';
@@ -49,8 +49,13 @@ function Workspace(){
   const dirty=(id:string)=>drafts.has(id)&&drafts.get(id)?.state!=='saved';
   const unsaved=()=>Array.from(drafts.keys()).some(dirty);
   function lock(){
+    invalidateSession();
     reading.current++;loading.current++;enter(false);panel('');report('');groupsTo([]);expand(false);
-    for(const d of drafts.values())clearTimeout(d.timer);
+    for(const [id,d] of drafts){
+      d.pause();
+      if(d.state==='saved')drafts.delete(id);
+    }
+    choose(old=>drafts.has(old.n)?old:{p:'',n:''});
   }
   async function refresh(){
     const id=++reading.current;
@@ -79,23 +84,31 @@ function Workspace(){
   }
   useEffect(()=>{
     const otherTabs=new BroadcastChannel('author-session');
-    otherTabs.onmessage=lock;
     channel.current=otherTabs;
-    const hide=()=>{document.documentElement.classList.add('conceal')};
+    let sequence=0;
+    const hide=()=>{sequence++;document.documentElement.classList.add('conceal')};
     const show=()=>{document.documentElement.classList.remove('conceal')};
-    const check=()=>request('/session').then(()=>enter(true)).catch(lock).finally(show);
+    const stop=()=>{hide();lock()};
+    otherTabs.onmessage=stop;
+    const check=async()=>{
+      const ticket=++sequence;
+      try{
+        await request('/session');
+        if(ticket===sequence){enter(true);show()}
+      }catch(e){if(ticket===sequence && !(e instanceof SessionChanged))stop()}
+    };
     const resume=(event:PageTransitionEvent)=>{if(event.persisted)void check()};
-    window.addEventListener('locked',lock);
+    window.addEventListener('locked',stop);
     window.addEventListener('pagehide',hide);
     window.addEventListener('pageshow',resume);
     void check();
-    return ()=>{otherTabs.close();window.removeEventListener('locked',lock);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
+    return ()=>{sequence++;otherTabs.close();window.removeEventListener('locked',stop);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
   },[]);
   useEffect(()=>{
     if(!ready)return;
     void refresh();
     if(n)void open(p,n);
-    for(const d of drafts.values())if(['dirty','retry'].includes(d.state))void d.flush();
+    for(const d of drafts.values())d.resume();
   },[ready]);
   useEffect(()=>{
     if(!ready)return;
@@ -125,10 +138,10 @@ function Workspace(){
   useEffect(()=>{
     if(ready && draft?.state==='saved')void refresh();
   },[draft?.base.rev,n]);
-  if(!ready)return <Login enter={()=>enter(true)}/>;
+  if(!ready)return <Login enter={()=>{document.documentElement.classList.remove('conceal');enter(true)}}/>;
   async function logout(){
     if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
-    try{await request('/session','DELETE');channel.current?.postMessage('logout');drafts.clear();choose({p:'',n:''});lock()}
+    try{await request('/session','DELETE');channel.current?.postMessage('logout');window.dispatchEvent(new Event('locked'))}
     catch(e){report(String(e))}
   }
   const updated=()=>{bump(x=>x+1);panel(draft?.state==='conflict'?'conflict':'');void refresh()};

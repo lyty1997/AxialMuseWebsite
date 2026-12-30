@@ -2,6 +2,18 @@
 
 **2026-12-30 · 隔离候选，未启用**　[父任务 #110](https://github.com/lyty1997/AxialMuseWebsite/issues/110) · [验收表](authoring-plan.md#建议工作顺序) · [授权](../architecture/open-decisions.md#2026-12-30-写作空间第一阶段实施)
 
+## Linux 分项交接
+
+沿用[同步决定](../architecture/open-decisions.md#2026-12-30-写作空间第一阶段-linux-接手)。当前会话无法主动触发上下文压缩。逐项记录实施前、两轮审查与交接摘要，未将这些摘要计为实际压缩。下文的原始交接记录保留当时边界。
+
+### #111 登录和私有视图
+
+实施前，按[单作者入口](authoring-import.md#单作者入口)复核真实请求和停服恢复。依照 [pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event) 与 [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel) 的行为，在同源两页之间只传退出信号。页面离开时遮住私稿，返回后复核会话。已退出的页面不再采用先前发出的任何查询结果。未送达输入只留在内存并暂停，登录后再核对。基线在第二页延迟会话响应、第一页退出后释放响应，第二页曾重新挂载工作台。
+
+- 首轮审查检查命令与加载边界。原先无 webpack 的副本在初始化前就报 `ERR_MODULE_NOT_FOUND`。将浏览器构建延至启动服务后，合成账号可在工作区外初始化、停服重置、重开原库。旧会话读文、读图及写入均为 401，重新登录后原图字节相同，历史仍两版。初始化输出为空。保留必须停服恢复的约束。
+- 第二轮审查交换查询、登录、退出和回执的完成顺序。发现首次查询也能迟于新登录，已区分失效请求，阻止旧结果开关新视图。退出时取消计时，冻结未送达稿，丢弃已存副本。重登沿用原稿条件。运行 `node --test authoring/test/{auth,http}.test.mjs` 8/8。供 #113 继承的缓冲测试位于 [auth.test.mjs](../../authoring/test/auth.test.mjs)。
+- Linux 私有副本复用 D-187 原锁依赖，仅用文本框替身替换缺失的编辑器模块。类型检查和 `node --test authoring/test/service.test.mjs` 2/2 通过。Chrome 1366 与 390 像素独立标签页，延迟第二页查询，第一页退出后放行，旧版重新挂载私有视图，修复后保持登录页。核对后退和重登，页面外部请求 0。持久化恢复事件为合成输入，未证实实际命中往返缓存。完整构建待复验 [页面回归](../../authoring/test/page-check.mjs) 的 `/sample?logout`，该路线使用同源内嵌页。
+
 ## 开发与交接
 
 工作台代码在 [authoring](../../authoring/) 下，独立于公开站点。当前根锁不能直接运行工作台。[最新增量锁](#原生-http-与-https-对照)未安装，构建实验只用隔离环境中已有的包。未进行最终准入、真实账号初始化、私稿迁移、分支写入或部署。下表记录分项核查，不能代替完整验收。

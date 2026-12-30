@@ -13,6 +13,14 @@ export class Draft {
     this.ime=active;
     if (!active && this.state==='dirty') this.schedule();
   }
+  pause() {
+    this.paused=true;
+    clearTimeout(this.timer);
+  }
+  resume() {
+    this.paused=false;
+    if(this.state==='dirty' || this.state==='retry')void this.flush();
+  }
   edit(changes) {
     this.value={...this.value,...changes};
     this.seq++;
@@ -23,12 +31,13 @@ export class Draft {
     this.notify();
   }
   schedule() {
+    if(this.paused)return;
     this.since ??= Date.now();
     clearTimeout(this.timer);
     this.timer=setTimeout(()=>this.flush(),Math.max(0,Math.min(1000,this.since+5000-Date.now())));
   }
   async flush() {
-    if(this.ime || this.state==='conflict' || this.state==='saved') return;
+    if(this.paused || this.ime || this.state==='conflict' || this.state==='saved') return;
     if(this.flight) return this.flight;
     clearTimeout(this.timer);
     this.since=null;

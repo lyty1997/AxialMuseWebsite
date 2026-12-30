@@ -1,5 +1,4 @@
 import {transport,listenLocal,closeLocal} from './http.mjs';
-import {buildClient} from './build-client.mjs';
 import {Worker,workerData,isMainThread,parentPort} from 'node:worker_threads';
 import {readFileSync,lstatSync,writeFileSync,mkdirSync,realpathSync,existsSync,renameSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
@@ -23,6 +22,8 @@ if(!isMainThread) {
 }
 
 export async function app({path,origin,account,https},samples=new Map()) {
+  // 本机初始化、停服恢复和工作线程均不需要加载浏览器编译器。
+  const {buildClient}=await import('./build-client.mjs');
   const bundle=await buildClient();
   const css=readFileSync(join(local,'client/style.css'));
   const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>写作空间 · Axial Muse</title><link rel="stylesheet" href="/style.css"><main></main><script src="/app.js" defer></script></html>';

@@ -1,5 +1,10 @@
 import {Draft} from '../save.mjs';
 let csrf='';
+let generation=0;
+export function invalidateSession(){
+  generation++;
+  csrf='';
+}
 export type Data={source:string,sourceName:string|null,assets:Record<string,string>,nodeId:string,articleId:string,rev:number};
 export type Node={nodeId:string,label:string|null,intro:string|null,children:Node[]};
 export type Outline={projectId:string,children:Node[],treeTag:string,treeRev:number,documents:{nodeId:string,title:string,rev:number}[]};
@@ -7,6 +12,9 @@ export type Version={rev:number,savedAt:string,restoredFrom:number|null};
 export type Snapshot={body:Data,tag:string};
 export class Failure extends Error {
   constructor(readonly status:number,message:string){super(message)}
+}
+export class SessionChanged extends Failure {
+  constructor(){super(401,'会话已更换')}
 }
 const messages:Record<string,string>={
   MANAGED_FIELD:'不能修改文章身份、所属项目或发布信息',
@@ -17,6 +25,8 @@ const messages:Record<string,string>={
   INVALID_TREE:'请为后建文档指定位置',CSRF_REQUIRED:'请重新登录'
 };
 export async function request(path:string, method='GET',data?:unknown, tag?:string,id?:string) {
+  if(path==='/session' && method==='POST')invalidateSession();
+  const started=generation;
   const headers:Record<string,string>={};
   if(method!=='GET') {
     if(csrf) headers['X-CSRF-Token']=csrf;
@@ -31,6 +41,8 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
   const response=await fetch('/api/v1'+path,{method,headers,cache:'no-store',
     body:data instanceof File?data:JSON.stringify(data),signal:AbortSignal.timeout(30000)});
   const body=response.status===204?{}:await response.json();
+  // 旧请求既不能恢复退出前的视图，也不能用迟到的 401 关掉新会话。
+  if(started!==generation)throw new SessionChanged();
   if(!response.ok){
     if(response.status===401 || body.code==='CSRF_REQUIRED')window.dispatchEvent(new Event('locked'));
     throw new Failure(response.status,messages[body.code]??'请求失败，请重新核对后重试');
