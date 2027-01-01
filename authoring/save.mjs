@@ -65,6 +65,7 @@ export class Draft {
       return;
     }
     this.stable={...this.stable,...changes};
+    this.editedAt=Date.now();
     this.seq++;
     if(!this.sent && this.state!=='conflict') {
       this.status='dirty';

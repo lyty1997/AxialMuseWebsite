@@ -47,6 +47,17 @@
 - 第二轮审查。单行中间文字删空，也可能把 CR 与 LF 接在一起。将删空整行纳入换行历史，并使逆操作携带重做记录。组词期间不把临时字段同步进编辑器历史。枚举 1,365 份短文本、121,475 次单区间操作和 24,295 次两侧替换，用独立拆行结果核对合并框、正向编辑和反向还原。空正文、反向选择、从源码切回、跨界粘贴与重做另纳入 [CodeMirror 用例](../../authoring/test/editor.test.mjs)。
 - 交接。`node --test authoring/test/{assets,auth,boundaries,compose,http,import,lock,save,text,tree}.test.mjs` 58/58，D-187 的服务与解码器 3/3。Chrome 的 `/sample?case=fields` 读回原始第 2 版，另外三个组词场景、`/layout` 四种宽度和同库 `images → tree → paired → tree` 通过，末步宽 390。入口严格类型检查使用正文替身。两个编辑器模块的 TypeScript 单文件转译没有诊断，未加载缺失的 CodeMirror，不能据此认定完整类型、浏览器命令或真实撤销通过。Windows 需运行 `node node_modules/typescript/bin/tsc -p authoring`、`node --test authoring/test/editor.test.mjs` 和真实页面回放。
 
+### 配图对照与合并选择
+
+实施前，按[文件导入](authoring-import.md)和[稿件素材归属](authoring-drafts.md#原文与树分开读取)核对现有接口，查阅浏览器的[本地文件地址](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static)、[释放时机](https://developer.mozilla.org/en-US/docs/Web/API/URL/revokeObjectURL_static)和[文件修改时间](https://developer.mozilla.org/en-US/docs/Web/API/File/lastModified)。同一文件名 `offset.png`，打开时为蓝色，待导入为橙色，另一页改为绿色。旧版五项均在预览失败，导入确认和两类冲突各零张图，历史每次两张。实际普通合并默认保留蓝图，导入默认橙图，勾选最新均为绿图。保留这四种选择，确认前不上传，不从服务读取暂存图片。
+
+- 编码交接。旧对照仅历史提供可读取的图片地址，导入确认还会清空所选文件的配图。现在每侧明确标注来源，区分私稿版本、未保存的本页编辑和本机文件。版本时间取已有历史，文件修改时间仅供参考。本地文件先按上传入口同一组格式检查，再创建临时预览地址。按实际字节标出同名替换或相同，按合并时真正选取的绑定提示结果。Chrome 五项旧反例均通过。
+
+- 首轮审查。桌面截图里原文长短不同使三侧图片错开。改为按列对齐，窄屏逐列阅读。暂存后的文件预览归属于该次导入，切换稿件、取消或重新选择时释放旧地址。延迟橙图读取后另选绿图，晚到结果未覆盖；改选原蓝图提示字节相同；伪装成 PNG 的 SVG 未预览或上传。显式沿用不上传，合并时删去引用后不保留绑定，历史仍可读。扩展 8/8，上传与历史专项 9/9。
+
+- 第二轮审查。故意让合并写入成功后丢掉响应。待重试稿能显示所选字节，却没有明确配图源，且仍把输入文件时间当作本次编辑时间。将选择来源与本次写入一同保留，文件和第 3 版两条路径分别核对相同条件、操作标识和载荷，均只上传一次，最后为第 4 版。退出后工作台和本地地址同时失效。保存前未读取临时图片，直接用真实服务请求未绑定资源得到 404。未修改 CSP 或扩展格式。
+- 交接。`node --test authoring/test/{assets,auth,boundaries,compose,http,import,lock,save,text,tree}.test.mjs` 59/59，隔离服务和解码器 3/3，工作台入口类型通过。`node authoring/test/preview.mjs` 的 `/sample?case=photo-` 后分别接 `page`、`page-latest`、`import`、`import-latest`、`import-cancel`、`import-reuse`、`import-swap`、`import-remove`、`import-retry`、`import-retry-latest`、`import-lock`，11/11。320、390、820 各另测一个场景，并重放同库图片、移动后导入、两页冲突、窄屏树操作。检查 1366、820、320 像素截图和布局，实际 PNG 像素、最终完整字节、时间来源和可访问性均按合成数据核对。页面外部请求 0。正文中的引用提取仍为 Linux 替身，真实解析器待 Windows 复验。
+
 ## 登录与同库页面复验
 
 按[本轮授权](../architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)，保留 dev@5814cba 的回归条件。无法主动压缩上下文，以下按问题域记录实施前、两轮审查与交接，不计为实际压缩。

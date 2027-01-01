@@ -6,6 +6,8 @@
 
 ## 2027-01-01 — 写作空间审查反馈
 
+- [文本修复 c1f44e1 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53089052720) 已成功。#113、#114、#116 统一图片预览、选用来源和时间，核对确认前无上传、同名相同与不同、取消、冲突和重试。独立专项 59/59，Chrome 11/11 及窄屏三项通过。见[配图对照与合并选择](engineering/authoring-stage-one.md#配图对照与合并选择)。未改 CSP、素材归属或准入。
+
 - [组词修复 58eafed 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53087695419) 已成功。#112 收紧即时编辑的选区和写入范围，修复换行拼接、历史样式与多行字段误判。专项 58/58，隔离服务和解码器 3/3，Chrome 复核字段、组词、四种宽度和同库混跑。见[即时正文与原文字节](engineering/authoring-stage-one.md#即时正文与原文字节)。完整 CodeMirror 类型和行为仍待 Windows 复验。
 
 - [选稿修复 beb4a23 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53086849171) 已成功。#111 至 #113 将组词中的显示值与可保存的输入分开，登录后核对旧操作，保留已完成编辑。Chrome 合成组词 7/7，独立专项 52/52。见[组词与会话](engineering/authoring-stage-one.md#组词与会话)。实际输入法和完整正文仍待复验。

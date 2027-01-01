@@ -67,10 +67,16 @@ dialog header button{flex:none;white-space:nowrap}
 dialog [role=alert]:not(:empty){padding:9px 12px;border-left:3px solid #af5e28;background:#fff4df}
 dialog footer{justify-content:flex-end;flex-wrap:wrap}
 dialog :is(p,label,h2,section){overflow-wrap:anywhere}
-.compare{display:flex;gap:12px;margin:18px 0}
-.compare section{min-width:0;flex:1}
-.compare figure{margin:10px 0;overflow-wrap:anywhere}
-.compare img{display:block;max-width:100%;max-height:240px;object-fit:contain}
+.compare{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:12px;margin:18px 0}
+.compare section{min-width:0;display:grid;grid-row:span 4;grid-template-rows:subgrid;border-top:3px solid var(--line);padding-top:9px}
+.compare:has(figure) pre{max-height:29vh;line-height:1.45;padding:9px}
+.compare .chosen{display:inline-block;color:#235d48;background:#edf6f0;font-size:12px;border-radius:4px;margin-left:6px;padding:2px 5px}
+.compare section.kept{border-color:#287057}
+.compare small{display:block;color:#52687a;margin-top:4px;font-size:13px}
+.image-choice{background:#edf6f0;color:#235d48;padding:10px 14px;border-radius:7px}
+.compare figure{margin:0 0 10px;overflow-wrap:anywhere}
+.compare img{display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:5px}
+.compare figcaption{font-size:14px;margin:6px 0 16px}
 pre{font:14px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:36vh;overflow:auto;background:#f4f6f7;padding:12px}
 .versions{max-height:18vh;overflow:auto}
 [role=alert]{color:#9a3d14}
@@ -90,7 +96,7 @@ article>header{padding:0 10px;gap:3px;height:56px;font-size:14px}
 .paper{padding-top:30px;width:90%}
 article>footer{padding:6px;gap:2px;font-size:12px}
 article>footer button{padding:7px}
-.compare{display:block}
+.compare,.compare section{display:block}
 dialog{padding:16px}
 .meta{font-size:12px}
 }

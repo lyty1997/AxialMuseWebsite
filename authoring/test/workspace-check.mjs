@@ -281,12 +281,209 @@ async function complexFields({wait,verify,find,button,nodeName,atRevision},{crea
   verify('complex-preserved',after.rev===2 && after.source===source && after.articleId===body.articleId);
 }
 
+async function photoChoice(mode,ui,{create,read,write,real}){
+  const {wait,verify,find,button,nodeName,atRevision,versionButton,chooseFile}=ui;
+  const name='offset.png',ref='\n\n![坐标](./assets/'+name+')\n';
+  const path=doc(await create('截图校准')),id=path.split('/').at(-1);
+  const asset=path+'/assets';
+  async function image(color){
+    const canvas=document.createElement('canvas');
+    canvas.width=168;canvas.height=96;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=color;ctx.fillRect(0,0,168,96);
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(28,14,112,68);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    return new File([blob],name,{type:'image/png',lastModified:Date.UTC(2026,5,1)});
+  }
+  const [blue,orange,green]=await Promise.all(['#315eae','#d57729','#29825a'].map(image));
+  const session=(await read('/api/v1/session')).body;
+  async function version(file,text){
+    const upload=await real(asset,{method:'POST',body:file,headers:{
+      'Content-Type':file.type,'X-File-Name':name,'X-File-Size':String(file.size),
+      'Idempotency-Key':crypto.randomUUID(),'X-CSRF-Token':session.csrf
+    }});
+    if(!upload.ok)throw Error();
+    const {assetId}=await upload.json();
+    const {body,tag}=await read(path);
+    const source=body.source.slice(0,body.source.indexOf('\n---\n')+5)+text+ref;
+    await write(path,'PUT',tag,{source,sourceName:body.sourceName,assets:{[name]:assetId}});
+    return assetId;
+  }
+  const first=await version(blue,'打开时的标注');
+  transition();
+  (await wait('photo-entry',()=>nodeName(id))).click();
+  await wait('photo-open',()=>atRevision(id,2));
+  let uploads=0,puts=0,pending;
+  const retry=mode.includes('-retry');
+  let packet;
+  window.fetch=async(url,options)=>{
+    const result=await real(url,options);
+    if(url===asset && options?.method==='POST'){
+      uploads++;
+      if(result.ok)pending=(await result.clone().json()).assetId;
+    }
+    if(url===path && options?.method==='PUT'){
+      puts++;
+      const key=[options.headers['Idempotency-Key'],options.headers['If-Match'],options.body].join('\n');
+      if(retry && puts===2 && result.ok){packet=key;throw new TypeError('合成丢回执')}
+      if(puts===3 && packet!==key)throw Error();
+    }
+    return result;
+  };
+  const errors=[];
+  async function colors(stage,expected){
+    await paint();
+    const sides=[...document.querySelectorAll('.compare section')];
+    const actual=[];
+    const versions=(await read(path+'/history')).body;
+    await wait('photo-times',()=>sides.every(side=>side.querySelector('time')?.dateTime));
+    for(const [index,side] of sides.entries()){
+      const stamp=side.querySelector('time').dateTime;
+      const rev=index===0?2:stage==='history'?4:index===2?3:undefined;
+      if(rev)verify('photo-version-time',stamp===new Date(versions.find(v=>v.rev===rev).savedAt).toISOString());
+      else if(mode.startsWith('photo-import') && stage!=='retry')verify('photo-file-time',stamp===new Date(Date.UTC(2026,5,2)).toISOString());
+    }
+    for(const side of sides){
+      const preview=side.querySelector('img,canvas');
+      if(!preview)continue;
+      preview.scrollIntoView();
+      await wait('photo-visible',()=>preview.naturalWidth>0 || preview.localName==='canvas' && preview.width>0);
+      const ctx=document.createElement('canvas').getContext('2d');
+      ctx.drawImage(preview,0,0);
+      const [r,g,b]=ctx.getImageData(2,2,1,1).data;
+      actual.push(r>g&&r>b?'橙':g>r&&g>b?'绿':b>r&&b>g?'蓝':'未知');
+    }
+    await wait('photo-'+stage+'-'+actual.length,()=>true);
+    if(actual.join('')!==expected)errors.push(stage);
+    verify('photo-width',find('dialog').scrollWidth<=find('dialog').clientWidth+1);
+  }
+  async function bytes(file,assetId){
+    const result=await real(asset+'/'+assetId);
+    const actual=new Uint8Array(await result.arrayBuffer());
+    const expected=new Uint8Array(await file.arrayBuffer());
+    verify('photo-bytes',result.ok && actual.length===expected.length && actual.every((v,i)=>v===expected[i]));
+  }
+  const importing=mode.startsWith('photo-import');
+  const latest=mode.endsWith('latest');
+  const removing=mode==='photo-import-remove';
+  const chosen=()=>find('.compare section.kept');
+  const localURL=()=>find('.compare section:last-child img')?.src;
+  async function released(url){
+    await paint();
+    verify('photo-released',url?.startsWith('blob:') && !await real(url).then(()=>true,()=>false));
+  }
+  if(importing){
+    button('导入文章').click();
+    const picker=await wait('photo-markdown',()=>find('dialog input[type=file]'));
+    chooseFile(picker,new File(['文件中的标注'+ref],'校准.md',{lastModified:Date.UTC(2026,5,2)}));
+    const pictures=await wait('photo-files',()=>find('dialog input[multiple]'));
+    if(mode==='photo-import-reuse'){
+      find('dialog input[type=checkbox]').click();
+      await wait('photo-reuse',()=>button('确认导入为私稿')?.disabled===false);
+      await colors('reuse','蓝蓝');
+      verify('photo-reused',!errors.length && chosen().textContent.includes('沿用原图'));
+      button('确认导入为私稿').click();
+      await wait('photo-reused-save',()=>atRevision(id,3));
+      verify('photo-reused-id',uploads===0 && puts===1 && (await read(path)).body.assets[name]===first);
+      return;
+    }
+    if(mode==='photo-import-swap'){
+      const hold=Promise.withResolvers(),bytes=orange.arrayBuffer.bind(orange);
+      let delayed=false;
+      orange.arrayBuffer=async()=>{delayed=true;await hold.promise;return bytes()};
+      chooseFile(pictures,orange);
+      await wait('photo-delayed',()=>delayed && button('确认导入为私稿').disabled);
+      chooseFile(pictures,green);
+      await wait('photo-reselected',()=>!button('确认导入为私稿').disabled);
+      hold.resolve();await paint();
+      await colors('reselected','蓝绿');
+      const url=localURL();
+      chooseFile(pictures,blue);
+      await wait('photo-same',()=>chosen()?.textContent.includes('字节相同'));
+      await released(url);
+      await colors('same','蓝蓝');
+      const second=localURL();
+      chooseFile(pictures,new File(['<svg/>'],name,{type:'image/png'}));
+      await wait('photo-invalid',()=>find('dialog [role=alert]').textContent.includes(name) && button('确认导入为私稿').disabled);
+      await released(second);
+      verify('photo-selection',!errors.length && !localURL() && uploads===0 && puts===0);
+      button('关闭').click();
+      return;
+    }
+    chooseFile(pictures,orange);
+    await wait('photo-ready',()=>button('确认导入为私稿')?.disabled===false);
+    await colors('confirm','蓝橙');
+    verify('photo-replacement',chosen()?.textContent.includes('替换同名原图') && find('.image-choice').textContent.includes(name));
+    verify('photo-no-write',uploads===0 && puts===0 && (await read(path)).body.rev===2);
+    if(mode==='photo-import-lock'){
+      const url=localURL();
+      window.dispatchEvent(new Event('locked'));
+      await wait('photo-locked',()=>!find('.workspace') && find('.login'));
+      await released(url);
+      verify('photo-paused',!errors.length && !find('dialog') && uploads===0 && puts===0);
+      return;
+    }
+    if(mode==='photo-import-cancel'){
+      const url=localURL();
+      button('关闭').click();
+      await wait('photo-closed',()=>!find('dialog'));
+      await released(url);
+      verify('photo-cancel',uploads===0 && puts===0 && (await read(path)).body.rev===2);
+      await bytes(blue,first);
+      verify('photo-confirmed-preview',!errors.length);
+      return;
+    }
+  }
+  const last=await version(green,'另一页校准');
+  if(importing)button('确认导入为私稿').click();
+  else {input(find('.title'),'本页校准');find('.status').click()}
+  await wait('photo-three',()=>document.querySelectorAll('.compare section').length===3 && button('保存合并结果'));
+  await colors('conflict',importing?'蓝橙绿':'蓝蓝绿');
+  if(importing){
+    verify('photo-not-requested',pending && !performance.getEntriesByType('resource').some(e=>e.name.endsWith(asset+'/'+pending)));
+    verify('photo-not-bound',(await real(asset+'/'+pending)).status===404);
+  }
+  if(latest){find('dialog input[type=checkbox]').click();await paint()}
+  const resultLabel=latest?'最新私稿':importing?'文件正文':'本页修改';
+  verify('photo-selected',chosen()?.textContent.includes(resultLabel) && find('.image-choice').textContent.includes(resultLabel));
+  if(removing){
+    input(find('dialog textarea'),'不再使用图片');
+    await wait('photo-remove',()=>find('.image-choice')?.textContent.includes('不保留配图') && !find('.compare .chosen'));
+  }
+  button('保存合并结果').click();
+  if(retry){
+    const again=await wait('photo-retry',()=>button('重试原导入')?.disabled===false && button('重试原导入'));
+    await colors('retry',latest?'蓝绿':'蓝橙');
+    verify('photo-retry-source',chosen()?.textContent.includes(latest?'第 3 版配图':'所选文件配图'));
+    again.click();
+  }
+  await wait('photo-final',()=>atRevision(id,4) && !find('dialog'));
+  const after=(await read(path)).body;
+  if(removing){
+    verify('photo-removed',!errors.length && !Object.keys(after.assets).length && after.source.endsWith('不再使用图片'));
+    await bytes(blue,first);await bytes(green,last);
+    return;
+  }
+  verify('photo-destination',uploads===Number(importing) && puts===(retry?3:2) && after.assets[name]===(latest?last:importing?pending:first));
+  await bytes(latest?green:importing?orange:blue,after.assets[name]);
+  await bytes(blue,first);
+  await bytes(green,last);
+  button('历史').click();
+  (await wait('photo-version',()=>versionButton(2))).click();
+  await wait('photo-history-ready',()=>document.querySelectorAll('.compare section').length===2);
+  await colors('history',latest?'蓝绿':importing?'蓝橙':'蓝蓝');
+  verify('photo-previews-'+errors.join('-'),!errors.length);
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
     if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
     if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
+    if(['photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',
+      'photo-import-lock','photo-import-retry','photo-import-retry-latest',
+      'photo-import-remove','photo-page','photo-page-latest'].includes(mode))return await photoChoice(mode,ui,api);
     if(mode==='fields')return await complexFields(ui,api);
     if(['ime-title','ime-summary','ime-stable','ime-cancel','ime-close','ime-flight','ime-body'].includes(mode))return await interruptedInput(mode,ui,api);
     throw Error();

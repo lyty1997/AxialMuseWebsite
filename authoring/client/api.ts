@@ -78,3 +78,14 @@ export function draftFor(path:string,s:Snapshot,notify:()=>void,beforeWrite?:()=
 }
 export const address=(p:string,n:string)=>'/projects/'+p+'/docs/'+n;
 export const imageAddress=(path:string,id:string)=>'/api/v1'+path+'/assets/'+encodeURIComponent(id);
+
+export async function imageBytes(path:string,id:string,signal:AbortSignal){
+  const started=generation;
+  const response=await fetch(imageAddress(path,id),{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])});
+  if(started!==generation)throw new SessionChanged();
+  if(response.status===401)window.dispatchEvent(new Event('locked'));
+  if(!response.ok)throw new Failure(response.status,'旧图读取失败');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(started!==generation)throw new SessionChanged();
+  return bytes;
+}

@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {check} from './errors.mjs';
-import {imageNameIssue} from './image-name.mjs';
+import {imageNameIssue,imageFormat} from './image-name.mjs';
 
 export function prepareImage(headers,bytes) {
   let name;
@@ -8,19 +8,8 @@ export function prepareImage(headers,bytes) {
   check(!imageNameIssue(name),422,'IMAGE_NAME');
   check(bytes.length<=8*1024*1024,413,'IMAGE_LIMIT');
   check(String(bytes.length)===headers['x-file-size'],422,'IMAGE_SIZE');
-  const ext=name.toLowerCase().split('.').at(-1).replace(/^jpg$/,'jpeg');
-  const type='image/'+ext;
-  const ascii=(a,b)=>bytes.toString('latin1',a,b);
-  const matches={
-    png:bytes.length>44 && bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'
-      && ascii(12,16)==='IHDR' && ascii(bytes.length-8,bytes.length-4)==='IEND',
-    jpeg:bytes.length>12 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255
-      && bytes.at(-2)===255 && bytes.at(-1)===217,
-    gif:bytes.length>13 && /^GIF8[79]a$/.test(ascii(0,6)) && bytes.at(-1)===59,
-    webp:bytes.length>20 && ascii(0,4)==='RIFF' && ascii(8,12)==='WEBP'
-      && bytes.readUInt32LE(4)+8===bytes.length && ascii(12,15)==='VP8'
-  };
-  check(matches[ext] && headers['content-type']===type,422,'IMAGE_FORMAT');
+  const type=headers['content-type'];
+  check(imageFormat(name,type,bytes),422,'IMAGE_FORMAT');
   return {bytes,type,name,digest:createHash('sha256').update(bytes).digest('hex')};
 }
 

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {request,Data,Version,Snapshot,imageAddress} from './api';
+import {request,Data,Version,Snapshot} from './api';
+import {Comparison,version} from './comparison';
 import type {Draft} from '../save.mjs';
 import {editVisible,normalize} from '../text.mjs';
 
@@ -11,17 +12,6 @@ export function Dialog({title,children,close}:{title:string,children:React.React
   </dialog>;
 }
 
-function VersionImage({src,name}:{src:string,name:string}){
-  const [failed,fail]=useState(false);
-  return <figure>{failed?<button onClick={()=>fail(false)}>图片读取失败，重试</button>:
-    <img src={src} alt={name} loading="lazy" onError={()=>fail(true)}/>}<figcaption>{name}</figcaption></figure>;
-}
-export function Comparison({docs,path}:{docs:[string,Data][],path?:string}) {
-  return <div className="compare">{docs.map(([title,d])=><section key={title}><b>{title}</b>
-    <pre>{d.source}</pre>{path?Object.entries(d.assets).map(([name,id])=>
-      <VersionImage key={id} src={imageAddress(path,id)} name={name}/>)
-      :<small>{Object.keys(d.assets).join(' · ')}</small>}</section>)}</div>;
-}
 export type Props={draft:Draft,path:string,tag:string,assertActive:()=>void,close:()=>void,updated:()=>void};
 export function Compare({draft,path,close,updated,assertActive}:Props){
   const [remote,set]=useState<Snapshot>();
@@ -45,7 +35,11 @@ export function Compare({draft,path,close,updated,assertActive}:Props){
   return <Dialog title="另一页已修改这篇文章" close={close}>
     {error && <p role="alert">{error}</p>}
     {remote && <>
-      <Comparison docs={[[`原稿 · ${draft.base.rev}`,draft.base],['本页',draft.value],[`最新 · ${remote.body.rev}`,remote.body]]}/>
+      <Comparison path={path} decision={{index:useLatest?2:1,action:'合并后'}} sides={[
+        version(`原稿 · 第 ${draft.base.rev} 版`,draft.base),
+        {label:'本页修改',source:draft.value.source,assets:draft.value.assets,editedAt:draft.editedAt,assetRev:draft.base.rev},
+        version(`最新私稿 · 第 ${remote.body.rev} 版`,remote.body)
+      ]}/>
       <label>合并结果<textarea value={normalize(text)} onChange={e=>edit(editVisible(text,e.target.value))}/></label>
       <label><input type="checkbox" checked={useLatest} onChange={e=>preferLatest(e.target.checked)}/> 使用最新稿的配图，未勾选时保留本页配图</label>
       <footer><button onClick={()=>{if(confirm('放弃本页改动并采用最新私稿？')){
@@ -98,7 +92,10 @@ export function History({draft,path,tag,updated,close,assertActive}:Props){
       catch(e){fail(String(e))}finally{lock(false)}
     }}>第 {x.rev} 版 · {new Date(x.savedAt).toLocaleString()}{x.restoredFrom?' · 恢复自 '+x.restoredFrom:''}</button>)}
     {hasMore && <button disabled={busy} onClick={()=>more(list.at(-1)?.rev)}>更早版本</button>}</div>
-    {old && <><Comparison path={path} docs={[[`第 ${old.rev} 版`,old],['当前私稿',draft.value]]}/>
+    {old && <><Comparison path={path} decision={{index:0,action:'恢复后'}} sides={[
+      version(`第 ${old.rev} 版`,old,list.find(v=>v.rev===old.rev)?.savedAt),
+      version('当前私稿 · 第 '+draft.base.rev+' 版',draft.value,list.find(v=>v.rev===draft.base.rev)?.savedAt)
+    ]}/>
       <button className="primary" disabled={busy || old.rev===draft.base.rev} onClick={restore}>将此版正文及配图恢复为新版本</button></>}
     <p role="alert">{error}</p>
   </Dialog>;

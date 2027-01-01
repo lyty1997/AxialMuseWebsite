@@ -1,13 +1,14 @@
 import React,{useMemo,useRef,useState} from 'react';
 import {draftFor,request,type Data,type Snapshot} from './api';
-import {Comparison,Dialog,type Props} from './dialogs';
+import {Dialog,type Props} from './dialogs';
+import {Comparison,version,useLocalImages} from './comparison';
 import {imageReferences} from './editor';
 import {importBody,prepareImport,referencedNames,selectImages} from '../import.mjs';
 import {fieldRange,editVisible,normalize,splitSource} from '../text.mjs';
 import type {Draft} from '../save.mjs';
 
-type FileDraft=ReturnType<typeof prepareImport> & {name:string};
-type Transfer={queue:Draft,file:Data};
+type FileDraft=ReturnType<typeof prepareImport> & {file:File};
+type Transfer={queue:Draft,file:Data,local:Map<string,File>,assetRev:number};
 type Choice='submit'|'file'|'merge';
 const message=(e:unknown)=>e instanceof Error?e.message:'无法完成导入，请核对文件后重试';
 const bodyOnly=(doc:Data)=>({...doc,source:splitSource(doc.source)?.body??doc.source});
@@ -44,7 +45,7 @@ export function Import({draft,path,close,updated,assertActive}:Props){
       if(!/\.md$/i.test(file.name)||file.size>1048576)throw Error('请选择不超过 1 MiB 的 Markdown 文件');
       const input=prepareImport(new Uint8Array(await file.arrayBuffer()),original,project);
       assertActive();
-      set({...input,name:file.name});
+      set({...input,file});
       edit(input.body);
     }catch(e){fail(message(e))}finally{lock(false)}
   }
@@ -53,7 +54,30 @@ export function Import({draft,path,close,updated,assertActive}:Props){
   if(selected && !reason)try{
     plan=selectImages(paths,files,original.assets,keep,lines);
   }catch(e){reason=message(e)}
+  const checked=useLocalImages(path,original.assets,files,!!plan);
+  const checking=!!plan && !!files.length && !checked;
+  if(plan && checked?.problem)reason=checked.problem;
+  const ready=!!plan && !checking && !reason;
   const removed=Object.keys(original.assets).filter(name=>!lines.has('./assets/'+name));
+  // 暂存标识在写入版本前不可读。对照所选文件时始终使用原 File。
+  function preview(assets:Data['assets']){
+    const result:Record<string,string|File>={...assets};
+    if(transfer)for(const [name,file] of transfer.local){
+      if(transfer.file.assets[name]===assets[name])result[name]=file;
+    }
+    return result;
+  }
+  const proposed=transfer?preview(transfer.file.assets):
+    ready && plan?{...plan.assets,...Object.fromEntries(plan.selected)}:{};
+  const merge=useMemo(()=>{
+    if(!latest || !transfer)return;
+    try{
+      const at=new Map<string,number>();
+      const chosen=useLatest?latest.body.assets:transfer.file.assets;
+      const assets=selectImages(imageReferences(merged,at),[],chosen,true,at).assets;
+      return {assets,problem:''};
+    }catch(e){return {problem:message(e)}}
+  },[latest,transfer,merged,useLatest]);
 
   async function stage(input:FileDraft,images:ReturnType<typeof selectImages>) {
     const assets:Record<string,string>={...images.assets};
@@ -71,10 +95,10 @@ export function Import({draft,path,close,updated,assertActive}:Props){
     const file={...original,source:input.source,assets};
     const queue=draftFor(path,initial,()=>{},assertActive);
     queue.edit({source:file.source,assets});
-    return {queue,file};
+    return {queue,file,local:images.selected,assetRev:original.rev};
   }
   async function save(choice:Choice){
-    if(!plan || !selected || busy)return;
+    if(!ready || !plan || !selected || busy)return;
     lock(true);fail('');show('');
     try{
       assertActive();
@@ -88,10 +112,10 @@ export function Import({draft,path,close,updated,assertActive}:Props){
         const body=choice==='file'?selected.body:merged;
         const current=latest.body;
         if(selected.ignored)prepareImport(new TextEncoder().encode(selected.ignored+selected.body),current,project);
-        const chosen=choice==='merge' && useLatest?current.assets:file.assets;
-        const at=new Map<string,number>();
-        const assets=selectImages(imageReferences(body,at),[],chosen,true,at).assets;
+        const assets=choice==='file'?file.assets:merge?.assets;
+        if(!assets)throw Error(merge?.problem||'请核对合并配图');
         queue.resolve(current,latest.tag,{source:importBody(current,body),sourceName:current.sourceName,assets});
+        retain({...attempt,assetRev:choice==='merge' && useLatest?current.rev:original.rev});
         compare(undefined);
       }
       // 即使和打开时逐字相同，也要由服务端检查同一个强条件。断线后沿用在途操作。
@@ -126,27 +150,36 @@ export function Import({draft,path,close,updated,assertActive}:Props){
   return <Dialog title={'导入文章 · '+title+' · 第 '+original.rev+' 版'} close={cancel}>
     {!transfer && <label>选择本地 Markdown<input type="file" accept=".md" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>}
     <p role="alert">{error||reason}</p>
-    <p role="status">{feedback}</p>
+    <p role="status">{checking?'正在核对本地配图…':feedback}</p>
     {selected && <>
-      <p>所选文件 · {selected.name}</p>
+      <p>所选文件 · {selected.file.name}</p>
       {selected.ignored && <details><summary>以下文件属性不导入，保留目标稿原属性</summary><pre>{selected.ignored}</pre></details>}
       {latest && transfer ? <>
         <p role="alert">另一页已保存。请对照正文和配图，保留最新私稿的属性。</p>
-        <Comparison docs={[[ '原私稿 · '+original.rev,original],['文件正文',{...transfer.file,source:selected.body}],['最新私稿 · '+latest.body.rev,latest.body]]}/>
+        <Comparison path={path} changes={checked?.changes} sides={[
+          version('原私稿 · 第 '+original.rev+' 版',original),
+          {label:'文件正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev},
+          version('最新私稿 · 第 '+latest.body.rev+' 版',latest.body)
+        ]} decision={merge?.assets?{index:useLatest?2:1,action:'合并后',names:Object.keys(merge.assets)}:undefined}/>
         <label>合并后的正文<textarea disabled={busy} value={normalize(merged)} onChange={e=>edit(editVisible(merged,e.target.value))}/></label>
         <label><input type="checkbox" checked={useLatest} disabled={busy} onChange={e=>preferLatest(e.target.checked)}/> 合并时使用最新稿配图，未勾选时用导入配图</label>
+        {merge?.problem && <p role="alert">{merge.problem}</p>}
         <footer><button disabled={busy} onClick={cancel}>保留最新私稿</button>
           <button disabled={busy} onClick={()=>save('file')}>采用文件正文和配图</button>
-          <button className="primary" disabled={busy} onClick={()=>save('merge')}>保存合并结果</button></footer>
+          <button className="primary" disabled={busy || !merge?.assets} onClick={()=>save('merge')}>保存合并结果</button></footer>
       </>:<>
-        <Comparison docs={[[ '当前正文',bodyOnly(original)],['导入正文',transfer?bodyOnly(transfer.queue.value):{...original,source:selected.body,assets:{}}]]}/>
+        <Comparison path={path} changes={checked?.changes} sides={[
+          version('当前正文 · 第 '+original.rev+' 版',bodyOnly(original)),
+          transfer?{label:'待确认稿',editedAt:transfer.queue.editedAt,assetRev:transfer.assetRev,
+            source:bodyOnly(transfer.queue.value).source,assets:preview(transfer.queue.value.assets)}:
+            {label:'导入正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev}
+        ]} decision={ready?{index:1,action:transfer?'本次写入':'导入后'}:undefined}/>
         {!transfer && paths.length>0 && <>
           <label>配图 · {paths.join('、')}<input type="file" multiple disabled={busy} accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>choose(Array.from(e.target.files??[]))}/></label>
           <label><input type="checkbox" checked={keep} disabled={busy} onChange={e=>reuse(e.target.checked)}/> 未选择的同名图明确沿用当前版本</label>
         </>}
-        {files.map((f,i)=><p key={i}>{original.assets[f.name]?'同名图片，内容不同时替换':'新增'} · {f.name} · {f.size} 字节</p>)}
         {!problem && removed.length>0 && <p>解除当前绑定，历史保留 · {removed.join('、')}</p>}
-        <button className="primary" disabled={!plan||busy} onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
+        <button className="primary" disabled={!ready||busy} onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
           transfer.queue.state==='conflict'?'重新读取最新稿':'重试原导入'}</button>
       </>}
     </>}
