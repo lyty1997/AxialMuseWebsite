@@ -23,7 +23,7 @@ page('/peer','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>第
 page('/sample','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>写作空间 · 合成样稿</title><link rel="stylesheet" href="/style.css"><main></main><script src="/app.js" defer></script><script src="/check.js" defer></script></html>',nested+"; frame-src 'self'");
 page('/check.js','const sample='+JSON.stringify(value)+';\n'+script,pagePolicy,'text/javascript');
 page('/workspace.js',readFileSync(new URL('./workspace-check.mjs',import.meta.url),'utf8'),pagePolicy,'text/javascript');
-for(const name of ['browser-fixture.mjs','sync-check.mjs']){
+for(const name of ['browser-fixture.mjs','sync-check.mjs','dialog-check.mjs']){
   page('/'+name,readFileSync(new URL(name,import.meta.url),'utf8'),pagePolicy,'text/javascript');
 }
 // 必须先装入时序控制器，才能在表单第一次可见时提交并完整观察启动查询。

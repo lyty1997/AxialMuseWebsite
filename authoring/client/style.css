@@ -4,8 +4,8 @@ body,ul,h1,h2{margin:0}
 .conceal .workspace{visibility:hidden}
 button,input,textarea,select{font:inherit;color:inherit;background:none;border:none;border-radius:7px;padding:.45rem .72rem;min-width:0}
 button{cursor:pointer;font-weight:550;text-align:left}
-button:hover:not(:disabled),button[aria-pressed=true]{color:#174f78;background:#e6eef3}
-button:disabled{opacity:.5;cursor:default}
+button:hover:not(:disabled,[aria-disabled=true]),button[aria-pressed=true]{color:#174f78;background:#e6eef3}
+button:disabled,button[aria-disabled=true]{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid #397fa9;outline-offset:1px}
 button.primary{background:var(--blue);color:white;padding:.5rem 1rem}
 small,.caption,.crumb,footer,.meta{color:var(--muted);font-size:.91rem}
@@ -69,7 +69,12 @@ article>footer{padding:7px 18px;flex-wrap:wrap}
 label{display:block;font-weight:550;margin:15px 0}
 label :is(input:not([type=checkbox]),textarea,select){display:block;border:1px solid #c5cfd3;width:100%;margin-top:7px}
 textarea{min-height:110px}
-dialog{width:min(930px,94vw);max-height:90dvh;color:inherit}
+dialog{--inset:32px;width:min(930px,94vw);max-height:90dvh;color:inherit}
+dialog.with-notice[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.dialog-body{overflow:auto;padding:var(--inset)}
+.dialog-body :focus{scroll-margin-block:4px}
+dialog.with-notice>p{margin:0;flex:none;max-height:25dvh;overflow:auto}
+dialog.with-notice>p:focus-visible{outline-offset:-3px}
 dialog fieldset{border:0;margin:0;padding:0;min-width:0}
 dialog select{max-width:100%}
 dialog::backdrop{background:#142e4566}
@@ -92,6 +97,7 @@ dialog :is(p,label,h2,section){overflow-wrap:anywhere}
 .compare figcaption{font-size:14px;margin:6px 0 16px}
 pre{font:14px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:36vh;overflow:auto;background:#f4f6f7;padding:12px}
 .versions{max-height:18vh;overflow:auto}
+.versions button:focus-visible{outline-offset:-2px}
 [role=alert]{color:#9a3d14;overflow-wrap:anywhere}
 article>[role=alert],aside>[role=alert]{padding:8px 16px;background:#fff4df;max-height:32dvh;overflow:auto}
 .menu,.shade{display:none}
@@ -111,7 +117,7 @@ article>header{padding:4px 10px;gap:3px;min-height:56px;font-size:14px}
 article>footer{padding:6px;gap:2px;font-size:12px}
 article>footer button{padding:7px}
 .compare,.compare section{display:block}
-dialog{padding:16px}
+dialog{--inset:16px;padding:var(--inset)}
 .meta{font-size:12px}
 }
 @media(max-width:360px){

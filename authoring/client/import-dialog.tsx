@@ -1,6 +1,6 @@
 import React,{useMemo,useRef,useState} from 'react';
 import {draftFor,request,type Data,type Snapshot} from './api';
-import {Dialog,type Props} from './dialogs';
+import {Dialog,DialogAction,type Props} from './dialogs';
 import {Comparison,version,useLocalImages} from './comparison';
 import {imageReferences} from './editor';
 import {importBody,prepareImport,referencedNames,selectImages} from '../import.mjs';
@@ -37,8 +37,10 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   const [latest,compare]=useState<Snapshot>();
   const [merged,edit]=useState(()=>textBuffer(''));
   const [useLatest,preferLatest]=useState(false);
+  // 请求反馈只属于当时的提交内容，更换输入后重新显示当前校验结果。
+  function clearResult(){fail('');show('')}
   async function load(file?:File){
-    set(undefined);fail('');show('');choose([]);reuse(false);
+    set(undefined);clearResult();choose([]);reuse(false);
     if(!file)return;
     lock(true);
     try{
@@ -100,7 +102,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   }
   async function save(choice:Choice){
     if(!selected || busy)return;
-    lock(true);fail('');show('');
+    lock(true);clearResult();
     try{
       assertActive();
       if(initial.tag!==draft.tag || draft.state!=='saved')throw Error('目标版本已变化，请重新打开导入');
@@ -155,9 +157,9 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   }
   const title=fieldRange(baseline.source,'title')?.text||'未命名';
   const result=attempt?.state==='conflict'?'版本冲突，未写入':busy?'正在确认写入':'写入结果未确认';
-  return <Dialog title={'导入文章 · '+title+' · 第 '+baseline.rev+' 版'} close={cancel} returnTo={returnTo}>
+  return <Dialog title={'导入文章 · '+title+' · 第 '+baseline.rev+' 版'} close={cancel} returnTo={returnTo}
+    busy={busy} notice={error||reason||merge?.problem||''}>
     {!transfer && <label>选择本地 Markdown<input type="file" accept=".md" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>}
-    <p role="alert">{error||reason}</p>
     <p role="status">{checking?'正在核对本地配图…':feedback}</p>
     {selected && <>
       <p>所选文件 · {selected.file.name}</p>
@@ -169,12 +171,13 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
           {label:'文件正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev},
           version('最新私稿 · 第 '+latest.body.rev+' 版',latest.body)
         ]} decision={merge?.assets?{index:useLatest?2:1,action:'合并后',against:2,names:Object.keys(merge.assets)}:undefined}/>
-        <label>合并后的正文<textarea disabled={busy} value={normalize(merged.source)} onChange={e=>edit(editVisibleBuffer(merged,e.target.value))}/></label>
-        <label><input type="checkbox" checked={useLatest} disabled={busy} onChange={e=>preferLatest(e.target.checked)}/> 合并时使用最新稿配图，未勾选时用导入配图</label>
-        {merge?.problem && <p role="alert">{merge.problem}</p>}
-        <footer><button disabled={busy} onClick={cancel}>保留最新私稿</button>
-          <button disabled={busy} onClick={()=>save('file')}>采用文件正文和配图</button>
-          <button className="primary" disabled={busy || !merge?.assets} onClick={()=>save('merge')}>保存合并结果</button></footer>
+        <label>合并后的正文<textarea disabled={busy} value={normalize(merged.source)}
+          onChange={e=>{clearResult();edit(editVisibleBuffer(merged,e.target.value))}}/></label>
+        <label><input type="checkbox" checked={useLatest} disabled={busy}
+          onChange={e=>{clearResult();preferLatest(e.target.checked)}}/> 合并时使用最新稿配图，未勾选时用导入配图</label>
+        <footer><DialogAction busy={busy} onClick={cancel}>保留最新私稿</DialogAction>
+          <DialogAction busy={busy} onClick={()=>save('file')}>采用文件正文和配图</DialogAction>
+          <DialogAction className="primary" busy={busy} disabled={!merge?.assets} onClick={()=>save('merge')}>保存合并结果</DialogAction></footer>
       </>:<>
         <Comparison path={path} changes={checked?.changes} sides={[
           version((attempt?'写入基线':'打开时正文')+' · 第 '+baseline.rev+' 版',bodyOnly(baseline)),
@@ -183,11 +186,14 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
             {label:'导入正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev}
         ]} decision={attempt || ready?{index:1,against:0,action:attempt?'本次提交':'导入后',submitted:!!attempt}:undefined}/>
         {!transfer && paths.length>0 && <>
-          <label>配图 · {paths.join('、')}<input type="file" multiple disabled={busy} accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>choose(Array.from(e.target.files??[]))}/></label>
-          <label><input type="checkbox" checked={keep} disabled={busy} onChange={e=>reuse(e.target.checked)}/> 未选择的同名图明确沿用当前版本</label>
+          <label>配图 · {paths.join('、')}<input type="file" multiple disabled={busy} accept=".png,.jpg,.jpeg,.webp,.gif"
+            onChange={e=>{clearResult();choose(Array.from(e.target.files??[]))}}/></label>
+          <label><input type="checkbox" checked={keep} disabled={busy}
+            onChange={e=>{clearResult();reuse(e.target.checked)}}/> 未选择的同名图明确沿用当前版本</label>
         </>}
-        <button className="primary" disabled={(!transfer && !ready)||busy} onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
-          transfer.queue.state==='conflict'?'重新读取最新稿':'重试原导入'}</button>
+        <DialogAction className="primary" busy={busy} disabled={!transfer && !ready} data-dialog-focus={attempt?'':undefined}
+          onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
+          transfer.queue.state==='conflict'?'重新读取最新稿':'重试原导入'}</DialogAction>
       </>}
     </>}
   </Dialog>;

@@ -1,5 +1,6 @@
 import {base,doc,transition,paint,interrupted,input,fixture} from './browser-fixture.mjs';
 import {syncChecks} from './sync-check.mjs';
+import {dialogChecks} from './dialog-check.mjs';
 
 async function lateCreate(mode,ui,api){
   const {make,find,wait,verify,button,nodeName,atRevision,versionButton}=ui;
@@ -880,6 +881,7 @@ async function mergeLines(mode,ui,{read,create,append}){
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
+    if(dialogChecks.has(mode))return await dialogChecks.get(mode)(mode,ui,api);
     if(syncChecks.has(mode))return await syncChecks.get(mode)(mode,ui,api);
     if(['lines-page','lines-import','lines-page-crlf','lines-import-crlf'].includes(mode))return await mergeLines(mode,ui,api);
     if(mode==='surface-resize')return await resizeDialog(ui,api);
