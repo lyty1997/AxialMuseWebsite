@@ -6,6 +6,8 @@
 
 ## 2027-01-01 — 写作空间审查反馈
 
+- [配图修复 7963d3f 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53090358578) 已成功。#115 统一目录路径、邻居预览和移动确认。同名稿 180 组预览对照 SQLite，独立专项 62/62。真实 Chrome 核对取消、同库重复、过期竞争和焦点。见[目录位置与移动确认](engineering/authoring-stage-one.md#目录位置与移动确认)。抽屉和窄屏操作继续核查。
+
 - [文本修复 c1f44e1 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53089052720) 已成功。#113、#114、#116 统一图片预览、选用来源和时间，核对确认前无上传、同名相同与不同、取消、冲突和重试。独立专项 59/59，Chrome 11/11 及窄屏三项通过。见[配图对照与合并选择](engineering/authoring-stage-one.md#配图对照与合并选择)。未改 CSP、素材归属或准入。
 
 - [组词修复 58eafed 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53087695419) 已成功。#112 收紧即时编辑的选区和写入范围，修复换行拼接、历史样式与多行字段误判。专项 58/58，隔离服务和解码器 3/3，Chrome 复核字段、组词、四种宽度和同库混跑。见[即时正文与原文字节](engineering/authoring-stage-one.md#即时正文与原文字节)。完整 CodeMirror 类型和行为仍待 Windows 复验。

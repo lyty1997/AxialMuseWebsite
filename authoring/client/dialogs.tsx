@@ -1,13 +1,24 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {containTabs,focusVisible} from './focus';
 import {request,Data,Version,Snapshot} from './api';
 import {Comparison,version} from './comparison';
 import type {Draft} from '../save.mjs';
 import {editVisible,normalize} from '../text.mjs';
 
-export function Dialog({title,children,close}:{title:string,children:React.ReactNode,close:()=>void}) {
+export function Dialog({title,children,close,returnTo}:{title:string,children:React.ReactNode,close:()=>void,returnTo?:HTMLElement|null}) {
   const ref=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{ref.current!.showModal()},[]);
-  return <dialog ref={ref} onCancel={e=>{e.preventDefault();close()}} aria-label={title}>
+  useLayoutEffect(()=>{
+    const dialog=ref.current!;
+    const origin=returnTo??document.activeElement;
+    const host=dialog.closest('article,aside');
+    dialog.showModal();
+    focusVisible(dialog.querySelector('[data-dialog-focus]'));
+    return ()=>{
+      dialog.close();
+      if(!focusVisible(origin))focusVisible(host?.querySelector('.entry.selected .name,.row .name,.status,.menu'));
+    };
+  },[]);
+  return <dialog ref={ref} onKeyDown={containTabs} onCancel={e=>{e.preventDefault();close()}} aria-label={title}>
     <header><h2>{title}</h2><button onClick={close}>关闭</button></header>{children}
   </dialog>;
 }

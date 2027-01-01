@@ -58,6 +58,13 @@ async function logoutRace(id){
   peer.remove();
   await log('passed');
 }
+async function confirmMove(id,parent,previous,next){
+  const preview=await wait('move-preview',()=>find('.project dialog .move-preview'));
+  if(preview.dataset.parent!==(parent??'') || preview.dataset.previous!==(previous??'')
+    || preview.dataset.next!==(next??'') || !nodeName(id) || !preview.textContent.includes(nodeName(id).title))throw Error();
+  button('确认移动').click();
+  await wait('move-committed',()=>!find('.project dialog'));
+}
 async function paired(original){
   // 两个独立的 React 根和保存队列，共用同一浏览器作者会话。
   const peer=await openPeer(original,'peer','same-base');
@@ -99,7 +106,9 @@ async function paired(original){
     return a && b && a.parentElement.parentElement===project && a.nextElementSibling===b && !b.nextElementSibling && atRevision(created,1);
   }
   if(!endsWith(original,created))throw Error();
+  const previousRoot=nodeName(original).closest('li').previousElementSibling?.querySelector('.name')?.dataset.node;
   nodeName(created).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true}));
+  await confirmMove(created,null,previousRoot,original);
   await wait('keyboard',()=>endsWith(created,original));
   const readTree=async()=>{
     const response=await fetch('/api/v1/projects/docrestore/tree');
@@ -110,6 +119,7 @@ async function paired(original){
   const dataTransfer=new DataTransfer();
   nodeRow(original).dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
   nodeRow(created).dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  await confirmMove(original,null,previousRoot,created);
   await wait('drag',()=>endsWith(original,created));
   project.querySelector('[aria-label="目录历史"]').click();
   const previous=await wait('tree-history',()=>[...project.querySelectorAll('dialog>button:not(:disabled)')]
@@ -230,6 +240,7 @@ async function treeMovement(){
       current().parentElement.dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
       parent().dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,shiftKey:true}));
     }else key('Right');
+    await confirmMove(b,a,a1,null);
     await wait(method+'-moved',()=>beside(a1));
     if(document.activeElement!==current() || !current().textContent.includes('●') || find('.title')!==title
       || title.value!=='暂未送达' || location.href!==address || await snapshot()!==docs)throw Error();
@@ -238,7 +249,10 @@ async function treeMovement(){
     if(method==='drag'){
       await api('tree/restore',{fromRev:original.treeRev,expectedTag:after.treeTag,placements:[]});
       document.dispatchEvent(new Event('visibilitychange'));
-    }else key('Left');
+    }else{
+      key('Left');
+      await confirmMove(b,null,a,c);
+    }
     await wait('move-back',()=>beside(c));
   }
   if(commands.length!==3 || JSON.stringify(commands[0])!==JSON.stringify(commands[1])

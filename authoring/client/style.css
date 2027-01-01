@@ -20,7 +20,13 @@ nav,.scroll{flex:1;overflow:auto;scrollbar-gutter:stable}
 ul{list-style:none;padding-left:9px;border-left:1px solid #dcdcd2;margin-left:8px}
 .entry,.row{gap:0;padding:3px 0;border-radius:7px}
 .entry button,.row button{padding:.42rem .37rem}
-.name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{flex:1;overflow-wrap:anywhere;white-space:normal}
+.ordinal{margin-left:6px;display:inline-block;color:#465e6e;font-size:12px;font-variant-numeric:tabular-nums}
+.move-preview{border-radius:9px;background:var(--soft);padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.move-preview dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0 0 14px}
+.move-preview dt{font-weight:600;color:#465e6e}
+.move-preview dd{margin:0}
+.node-path{margin:0 0 12px;color:#465e6e}
 .entry .name{font-weight:400}
 .entry.selected{background:#e2edf4;color:#164f76}
 .selected .name{font-weight:bold}

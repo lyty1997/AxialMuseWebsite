@@ -1,6 +1,7 @@
-import React,{useLayoutEffect,useRef,useState} from 'react';
+import React,{useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Outline,Node,request,Version} from './api';
 import {Dialog} from './dialogs';
+import {outlinePositions,type Move} from './placement';
 
 type Props={
   title:string,tree:Outline,current:string,open:(id:string,current:()=>boolean)=>void,
@@ -14,20 +15,28 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
   const [fold,toggle]=useState(false);
   const [closed,collapse]=useState<string[]>([]);
   const [item,edit]=useState<Node & {treeTag:string}>();
+  const [proposed,plan]=useState<{command:Move,direct:boolean}>();
   const [older,show]=useState<{versions:Version[],treeTag:string,more:boolean}>();
   const [busy,lock]=useState(false);
   const [error,fail]=useState('');
   const section=useRef<HTMLElement>(null);
+  const returnTo=useRef<HTMLElement|null>(null);
   const focusAfterMove=useRef('');
   const dragging=useRef<{id:string,tag:string}|null>(null);
-  const items=flat(tree.children);
+  const {positions,label,path,preview}=useMemo(()=>outlinePositions(tree,title),[tree,title]);
+  const items=Array.from(positions.values(),position=>position.node);
   const descendants=new Set(item?flat([item]).map(n=>n.nodeId):[]);
-  const meta=new Map(tree.documents.map(x=>[x.nodeId,x.title]));
   const url='/projects/'+tree.projectId+'/tree';
-  const label=(n:Node)=>n.label??meta.get(n.nodeId);
-  const parentOf=(id:string)=>items.find(n=>n.children.some(child=>child.nodeId===id));
+  const parentOf=(id:string)=>positions.get(id)?.parent?.node;
   const condition=item?.treeTag??older?.treeTag??tree.treeTag;
   const stale=condition!==tree.treeTag;
+  const target=proposed && preview(proposed.command);
+  useLayoutEffect(()=>{
+    if(proposed && !proposed.direct)section.current?.querySelector('.move-preview')?.scrollIntoView({block:'nearest'});
+  },[proposed]);
+  function closeItem(){
+    edit(undefined);plan(undefined);
+  }
   useLayoutEffect(()=>{
     if(busy || !focusAfterMove.current)return;
     const id=focusAfterMove.current;
@@ -49,7 +58,7 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
       }
       await refresh();
       if(created && !created())return;
-      edit(undefined);show(undefined);toggle(false);
+      closeItem();show(undefined);toggle(false);
       if(created && body.nodeId)open(body.nodeId,created);
     }catch(e){fail(String(e));report(String(e));await refresh()}
     finally{lock(false)}
@@ -87,8 +96,23 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
       }))},true);
     }catch(e){fail(String(e))}
   }
-  const move=(nodeId:string,parentId:string|null,beforeId:string|null)=>
-    commit({op:'move',nodeId,parentId,beforeId},false,{id:nodeId,parent:parentId});
+  function move(nodeId:string,parentId:string|null,beforeId:string|null){
+    if(busy || stale)return;
+    const command={nodeId,parentId,beforeId};
+    const source=positions.get(nodeId);
+    if(!source || !preview(command)){report('无法移动到此处，请检查父级和相邻文章');return}
+    if(!item){
+      navigation();fail('');
+      returnTo.current=section.current?.querySelector('[data-node="'+CSS.escape(nodeId)+'"]')??null;
+      edit({...source.node,treeTag:tree.treeTag});
+    }
+    plan({command,direct:!item});
+  }
+  function confirmMove(){
+    if(!proposed || !target || target.same || stale || busy || item?.nodeId!==proposed.command.nodeId)return;
+    const {nodeId,parentId}=proposed.command;
+    void commit({op:'move',...proposed.command},false,{id:nodeId,parent:parentId});
+  }
   function neighbor(id:string,offset:-1|1) {
     const parent=parentOf(id);
     const siblings=parent?.children??tree.children;
@@ -114,6 +138,7 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
     return <ul>{nodes.map(n=>{
       const id=n.nodeId;
       const hidden=closed.includes(id);
+      const position=positions.get(id)!;
       return <li key={id}>
         <div className={'entry '+(id===current?'selected':'')} draggable onDragStart={e=>{
           dragging.current={id,tag:tree.treeTag};
@@ -136,8 +161,11 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
             }else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
               e.preventDefault();void changeLevel(id,e.key==='ArrowRight');
             }
-          }}>{dirty(id)?'● ':''}{label(n)}</button>
-          <button aria-label={'管理'+label(n)} onClick={()=>{navigation();fail('');edit({...n,treeTag:tree.treeTag})}}>···</button>
+          }}>{dirty(id)?'● ':''}{label(n)}{position.duplicate && <small className="ordinal">{position.number}</small>}</button>
+          <button aria-label={'管理 '+path(id)} onClick={event=>{
+            returnTo.current=event.currentTarget;
+            navigation();fail('');plan(undefined);edit({...n,treeTag:tree.treeTag});
+          }}>···</button>
         </div>
         {!hidden && !!n.children.length && branch(n.children,id)}
       </li>;
@@ -145,32 +173,49 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
   }
   return <section ref={section} className="project">
     <div className="row"><button className="name" aria-expanded={!fold} onClick={()=>toggle(!fold)}>{fold?'▸':'▾'}　{title}</button>
-      <button title="目录历史" aria-label="目录历史" disabled={busy} onClick={history}>↺</button>
+      <button title="目录历史" aria-label="目录历史" disabled={busy} onClick={event=>{returnTo.current=event.currentTarget;void history()}}>↺</button>
       <button title="新建文档" aria-label={'新建'+title+'文档'} disabled={busy} onClick={()=>create(null)}>＋</button>
     </div>
     {!fold && branch(tree.children,null)}
-    {item && <Dialog title={label(item)??''} close={()=>edit(undefined)}>
+    {item && <Dialog title={proposed?.direct?'核对移动位置':'管理文稿'} returnTo={returnTo.current} close={()=>{if(!busy)closeItem()}}>
       <fieldset disabled={busy||stale}>
-      <button onClick={()=>{edit(undefined);collapse(closed.filter(id=>id!==item.nodeId));create(item.nodeId)}}>＋ 新建子文档</button>
+      {!proposed?.direct && <>
+      <p className="node-path">当前文稿 · {path(item.nodeId)}</p>
+      <button onClick={()=>{closeItem();collapse(closed.filter(id=>id!==item.nodeId));create(item.nodeId)}}>＋ 新建子文档</button>
       {([-1,1] as const).map(offset=>{
         const action=neighbor(item.nodeId,offset);
         return <button key={offset} disabled={busy||!action} onClick={action}>{offset===-1?'上移':'下移'}</button>;
       })}
-      <label>移动到以下节点末尾<select defaultValue="" disabled={busy} onChange={e=>void move(item.nodeId,e.target.value||null,null)}>
+      <label>移到目标父级的末尾<select value={proposed?.command.beforeId===null?proposed.command.parentId??'':''} disabled={busy} onChange={e=>move(item.nodeId,e.target.value,null)}>
         <option value="" disabled>选择父级</option>
-        {items.filter(n=>!descendants.has(n.nodeId)).map(n=><option key={n.nodeId} value={n.nodeId}>{label(n)}</option>)}
+        {items.filter(n=>!descendants.has(n.nodeId)).map(n=><option key={n.nodeId} value={n.nodeId}>{path(n.nodeId)}</option>)}
       </select></label>
       <button onClick={()=>move(item.nodeId,null,null)}>移至项目根目录末尾</button>
-      <p>拖到目标文章之前，按住 Shift 拖动可移到其子文档末尾。聚焦标题后，按 Alt + ↑ 或 ↓ 调序，Alt + → 移入上一篇，Alt + ← 移到父文之后。</p>
+      </>}
+      {proposed && target && <div className="move-preview" aria-live="polite"
+        data-parent={proposed.command.parentId??''} data-previous={target.previous??''} data-next={target.next??''}>
+        <dl>
+          {proposed.direct && <><dt>移动文稿</dt><dd>{target.source}</dd></>}
+          <dt>目标父级</dt><dd>{target.parent}</dd>
+          <dt>前一篇</dt><dd>{target.previous?path(target.previous):'无，放在首位'}</dd>
+          <dt>后一篇</dt><dd>{target.next?path(target.next):'无，放在末尾'}</dd>
+        </dl>
+        {target.same && <p>已经在这个位置。</p>}
+        <button className="primary" data-dialog-focus={proposed.direct?'':undefined}
+          disabled={busy||stale||target.same} onClick={confirmMove}>确认移动</button>
+      </div>}
+      {!proposed?.direct && <>
+      <p>编号是当前目录顺序。拖到目标文章之前，按住 Shift 拖动可移到其子文档末尾。聚焦标题后，按 Alt + ↑ 或 ↓ 调序，Alt + → 移入上一篇，Alt + ← 移到父文之后。核对位置后确认移动。</p>
       {(['label','intro'] as const).map(key=><form key={key} onSubmit={e=>{
         e.preventDefault();
         const value=String(new FormData(e.currentTarget).get('value')).trim()||null;
         void commit({op:key==='label'?'setLabel':'setIntro',nodeId:item.nodeId,value});
       }}><label>{key==='label'?'目录别名':'项目推荐语'}<input name="value" defaultValue={item[key]??''} placeholder={key==='label'?'默认使用标题':'默认使用摘要'}/></label><button disabled={busy}>保存</button></form>)}
+      </>}
       </fieldset>
       <p role="alert">{stale?'目录已变化，请关闭后重新核对位置和文案':error}</p>
     </Dialog>}
-    {older && <Dialog title="目录历史" close={()=>{if(!busy){navigation();show(undefined)}}}>
+    {older && <Dialog title="目录历史" returnTo={returnTo.current} close={()=>{if(!busy){navigation();show(undefined)}}}>
       {older.versions.map(v=><button key={v.rev} disabled={busy||stale||v.rev===tree.treeRev} onClick={()=>restore(v.rev)}>恢复第 {v.rev} 版 · {new Date(v.savedAt).toLocaleString()}</button>)}
       {older.more && <button disabled={busy||stale} onClick={history}>更早版本</button>}
       <p role="alert">{stale?'目录已变化，请关闭后重新查看历史':error}</p>

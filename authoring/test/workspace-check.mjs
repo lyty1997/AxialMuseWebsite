@@ -475,12 +475,96 @@ async function photoChoice(mode,ui,{create,read,write,real}){
   verify('photo-previews-'+errors.join('-'),!errors.length);
 }
 
+async function matchingMoves(mode,ui,{read,write,real,create}){
+  const {wait,verify,find,button,nodeName,atRevision}=ui;
+  const route=base+'tree';
+  const selected=await create('一篇长标题用于检查目录能否完整显示和换行'.repeat(3));
+  const parentIds=[],targets=[];
+  let last;
+  for(let i=0;i<4;i++){
+    const parent=await create('同名图文');
+    parentIds.push(parent);targets.push(parent);
+    if(i>=2)continue;
+    for(let j=0;j<4;j++){
+      const {tag}=await read(route);
+      last=(await write(route,'POST',tag,{op:'create',title:'同名图文',parentId:parent,beforeId:null})).nodeId;
+      targets.push(last);
+    }
+  }
+  transition();
+  if(innerWidth<=820)find('.menu').click();
+  (await wait('move-node',()=>nodeName(selected))).click();
+  await wait('move-open',()=>atRevision(selected,1));
+  if(innerWidth<=820)find('.menu').click();
+  await wait('move-sidebar',()=>nodeName(selected).getClientRects().length);
+  const before=await read(route),draft=await read(doc(selected));
+  let writes=0;
+  window.fetch=async(url,options)=>{
+    if(url===route && options?.method==='POST')writes++;
+    return real(url,options);
+  };
+  const source=nodeName(selected),trigger=source.parentElement.lastElementChild;
+  trigger.focus();trigger.click();
+  const select=await wait('move-options',()=>find('.project dialog select'));
+  const options=[...select.options].filter(o=>targets.includes(o.value));
+  const distinct=new Set(options.map(o=>o.textContent)).size;
+  await wait('move-distinct-'+distinct,()=>true);
+  select.value=parentIds[1];select.dispatchEvent(new Event('change',{bubbles:true}));
+  await wait('move-target',()=>writes || find('.move-preview'));
+  await paint();
+  const after=await read(route);
+  await wait('move-writes-'+writes,()=>true);
+  verify('move-no-early-write',!writes && after.tag===before.tag);
+  verify('move-readable',distinct===12 && options.length===12 && options.every(o=>o.textContent.includes('同名图文'))
+    && source.scrollWidth<=source.clientWidth+1);
+  const preview=find('.move-preview');
+  verify('move-details',preview.dataset.parent===parentIds[1] && preview.dataset.previous===last && !preview.dataset.next
+    && ['目标父级','前一篇','后一篇','同名图文','末尾'].every(s=>preview.textContent.includes(s)));
+  if(mode==='move-stale'){
+    const update=await write(route,'POST',before.tag,{op:'setLabel',nodeId:last,value:'另一页的别名'});
+    transition();
+    await wait('move-stale',()=>find('dialog [role=alert]')?.textContent.includes('变化'));
+    button('确认移动').click();
+    await paint();
+    verify('move-no-stale-write',!writes && (await read(route)).tag===update.nextMatch);
+    button('关闭').click();return;
+  }
+  if(mode==='move-race'){
+    const other=await write(route,'POST',before.tag,{op:'setLabel',nodeId:last,value:'新邻居'});
+    button('确认移动').click();
+    await wait('move-rejected',()=>find('dialog [role=alert]')?.textContent.includes('变化') && nodeName(last)?.title==='新邻居');
+    verify('move-race',writes===1 && (await read(route)).tag===other.nextMatch && atRevision(selected,1));
+    button('关闭').click();return;
+  }
+  button('关闭').click();
+  await wait('move-cancelled',()=>!find('dialog'));
+  verify('move-cancel-safe',!writes && (await read(route)).tag===before.tag);
+  trigger.click();
+  const again=await wait('move-again',()=>find('.project dialog select'));
+  verify('move-reset',!find('.move-preview'));
+  again.value=parentIds[1];again.dispatchEvent(new Event('change',{bubbles:true}));
+  (await wait('move-confirm',()=>button('确认移动'))).click();
+  await wait('move-done',()=>!find('dialog') && document.activeElement===nodeName(selected));
+  const result=(await read(route)).body;
+  const children=result.children.find(n=>n.nodeId===parentIds[1]).children;
+  verify('move-only-once',writes===1 && result.treeRev===before.body.treeRev+1
+    && children.at(-1).nodeId===selected && children.at(-2).nodeId===last
+    && atRevision(selected,1) && JSON.stringify((await read(doc(selected))).body)===JSON.stringify(draft.body));
+  const moved=nodeName(selected);
+  moved.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',altKey:true,bubbles:true,cancelable:true}));
+  await wait('move-keyboard-preview',()=>button('确认移动') && document.activeElement===button('确认移动'));
+  button('关闭').click();
+  await wait('move-keyboard-return',()=>!find('dialog') && document.activeElement===moved);
+  verify('move-keyboard-cancel',writes===1 && (await read(route)).body.treeRev===result.treeRev);
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
     if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
     if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
+    if(['move-matching','move-stale','move-race'].includes(mode))return await matchingMoves(mode,ui,api);
     if(['photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',
       'photo-import-lock','photo-import-retry','photo-import-retry-latest',
       'photo-import-remove','photo-page','photo-page-latest'].includes(mode))return await photoChoice(mode,ui,api);
