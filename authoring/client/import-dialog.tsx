@@ -4,7 +4,7 @@ import {Dialog,type Props} from './dialogs';
 import {Comparison,version,useLocalImages} from './comparison';
 import {imageReferences} from './editor';
 import {importBody,prepareImport,referencedNames,selectImages} from '../import.mjs';
-import {fieldRange,editVisible,normalize,splitSource} from '../text.mjs';
+import {fieldRange,editVisibleBuffer,lineEndings,normalize,splitSource,textBuffer} from '../text.mjs';
 import type {Draft} from '../save.mjs';
 
 type FileDraft=ReturnType<typeof prepareImport> & {file:File};
@@ -35,7 +35,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   const [feedback,show]=useState('');
   const [transfer,retain]=useState<Transfer>();
   const [latest,compare]=useState<Snapshot>();
-  const [merged,edit]=useState('');
+  const [merged,edit]=useState(()=>textBuffer(''));
   const [useLatest,preferLatest]=useState(false);
   async function load(file?:File){
     set(undefined);fail('');show('');choose([]);reuse(false);
@@ -46,7 +46,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
       const input=prepareImport(new Uint8Array(await file.arrayBuffer()),original,project);
       assertActive();
       set({...input,file});
-      edit(input.body);
+      edit(textBuffer(input.body));
     }catch(e){fail(message(e))}finally{lock(false)}
   }
   const {paths,lines,problem}=useMemo(()=>inspect(selected),[selected]);
@@ -74,7 +74,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
     try{
       const at=new Map<string,number>();
       const chosen=useLatest?latest.body.assets:transfer.file.assets;
-      const assets=selectImages(imageReferences(merged,at),[],chosen,true,at).assets;
+      const assets=selectImages(imageReferences(merged.source,at),[],chosen,true,at).assets;
       return {assets,problem:''};
     }catch(e){return {problem:message(e)}}
   },[latest,transfer,merged,useLatest]);
@@ -109,12 +109,14 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
       retain(attempt);
       if(latest && queue.state==='conflict'){
         // 新版的标题、路径和署名仍归当前私稿。只有作者选定的正文与图片参与合并。
-        const body=choice==='file'?selected.body:merged;
+        const body=choice==='file'?textBuffer(selected.body):merged;
         const current=latest.body;
         if(selected.ignored)prepareImport(new TextEncoder().encode(selected.ignored+selected.body),current,project);
         const assets=choice==='file'?file.assets:merge?.assets;
         if(!assets)throw Error(merge?.problem||'请核对合并配图');
-        queue.resolve(current,latest.tag,{source:importBody(current,body),sourceName:current.sourceName,assets});
+        const source=importBody(current,body.source);
+        const endings=lineEndings(source.slice(0,source.length-body.source.length))+body.endings;
+        queue.resolve(current,latest.tag,{source,endings,sourceName:current.sourceName,assets});
         retain({...attempt,assetRev:choice==='merge' && useLatest?current.rev:original.rev});
         compare(undefined);
       }
@@ -161,7 +163,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
           {label:'文件正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev},
           version('最新私稿 · 第 '+latest.body.rev+' 版',latest.body)
         ]} decision={merge?.assets?{index:useLatest?2:1,action:'合并后',names:Object.keys(merge.assets)}:undefined}/>
-        <label>合并后的正文<textarea disabled={busy} value={normalize(merged)} onChange={e=>edit(editVisible(merged,e.target.value))}/></label>
+        <label>合并后的正文<textarea disabled={busy} value={normalize(merged.source)} onChange={e=>edit(editVisibleBuffer(merged,e.target.value))}/></label>
         <label><input type="checkbox" checked={useLatest} disabled={busy} onChange={e=>preferLatest(e.target.checked)}/> 合并时使用最新稿配图，未勾选时用导入配图</label>
         {merge?.problem && <p role="alert">{merge.problem}</p>}
         <footer><button disabled={busy} onClick={cancel}>保留最新私稿</button>

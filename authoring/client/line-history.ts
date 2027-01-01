@@ -1,8 +1,9 @@
 import {Annotation,EditorSelection,EditorState,StateEffect,StateField,Transaction} from '@codemirror/state';
 import {invertedEffects} from '@codemirror/commands';
-import {applyEdits,bodyChanges,bodyStart,lineEndings,restoreEndings} from '../text.mjs';
+import {editBuffer,bodyChanges,bodyStart,textBuffer,restoreEndings} from '../text.mjs';
 
-export const fromPanel=Annotation.define<string>();
+type BufferState=ReturnType<typeof textBuffer>;
+export const fromPanel=Annotation.define<BufferState>();
 const breaks=StateEffect.define<string>();
 
 export const boundary=StateField.define<number|null>({
@@ -36,30 +37,30 @@ export function visibleTransactions(transactions:readonly Transaction[]){
     annotations:Transaction.addToHistory.of(false)})];
 }
 
-export function originalText(initial:string){
-  const raw=StateField.define<string>({
-    create:()=>initial,
+export function originalText(initial:string,endings?:string){
+  const raw=StateField.define<BufferState>({
+    create:()=>textBuffer(initial,endings),
     update(previous,tr){
       const panel=tr.annotation(fromPanel);
       if(panel!==undefined)return panel;
-      if(!tr.docChanged)return previous;
-      // 合并的撤销组按新到旧携带效果，最早一笔的记录才对应撤销目标。
+      // 合并的撤销组按新到旧携带效果。即使文字改动抵消，也要还原最早的行尾。
       const saved=tr.effects.findLast(effect=>effect.is(breaks));
-      if(saved)return restoreEndings(tr.newDoc.toString(),saved.value);
+      if(saved)return textBuffer(restoreEndings(tr.newDoc.toString(),saved.value),saved.value);
+      if(!tr.docChanged)return previous;
       const changes:{from:number,to:number,insert:string}[]=[];
       tr.changes.iterChanges((from,to,_b,_e,s)=>changes.push({from,to,insert:s.toString()}));
-      return applyEdits(previous,changes);
+      return editBuffer(previous,changes);
     }
   });
   const remember=invertedEffects.of(tr=>{
-    if(!tr.docChanged)return [];
-    // 删空一行也可能让原先分开的 CR 和 LF 相邻。逆操作要能对称地重做。
+    // 纯效果的撤销也要能重做。只有修改行数或行界的操作需要额外记录。
     let preserve=tr.effects.some(effect=>effect.is(breaks));
+    if(!preserve && !tr.docChanged)return [];
     tr.changes.iterChanges((from,to,_b,_e,text)=>{
       const line=tr.startState.doc.lineAt(from);
-      if(text.lines>1 || to>line.to || (!text.length && from===line.from && to===line.to))preserve=true;
+      if(text.lines>1 || to>line.to)preserve=true;
     });
-    return preserve?[breaks.of(lineEndings(tr.startState.field(raw)))]:[];
+    return preserve?[breaks.of(tr.startState.field(raw).endings)]:[];
   });
   return {raw,remember};
 }

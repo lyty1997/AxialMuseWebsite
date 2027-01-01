@@ -30,9 +30,9 @@ export class Draft {
     if(!this.ime)return;
     clearTimeout(this.endTimer);
     this.endTimer=undefined;
-    const source=this.value.source;
+    const {source,endings}=this.value;
     this.composition=undefined;
-    if(source!==this.stable.source)return this.edit({source});
+    if(source!==this.stable.source)return this.edit({source,endings});
     if(this.state==='dirty')this.schedule();
     this.notify();
   }
@@ -60,12 +60,15 @@ export class Draft {
   }
   edit(changes) {
     if(this.paused)return;
+    // 行尾记录只属于这一份原文。完整换稿时不能沿用另一份文字的记录。
+    const next={...this.value,...changes};
+    if('source' in changes && !('endings' in changes))delete next.endings;
     if(this.composition){
-      this.composition.value={...this.value,...changes};
+      this.composition.value=next;
       this.notify();
       return;
     }
-    this.stable={...this.stable,...changes};
+    this.stable=next;
     this.editedAt=Date.now();
     this.seq++;
     if(!this.sent && this.state!=='conflict') {
@@ -95,7 +98,8 @@ export class Draft {
     this.checkRestore(old,tag);
     this.verifyReceipt(tag,receipt);
     if(!receipt.changed || receipt.restoredFrom!==old.rev)throw Error('恢复结果与所选版本不符');
-    this.base=this.stable={...this.base,source:old.source,assets:old.assets,rev:receipt.rev};
+    const {endings,...current}=this.base;
+    this.base=this.stable={...current,source:old.source,assets:old.assets,rev:receipt.rev};
     this.tag=receipt.nextMatch;
     this.notify();
   }

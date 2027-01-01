@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalize,applyEdits,splitSource,setField,fieldRange,lineEndings,restoreEndings,editVisible} from '../text.mjs';
+import {normalize,applyEdits,splitSource,setField,fieldRange,lineEndings,restoreEndings,editVisible,
+  textBuffer,editBuffer,editVisibleBuffer} from '../text.mjs';
 import {Draft} from '../save.mjs';
 
 test('合并框返回 LF 时保留未改段落的字节与表情边界',()=>{
@@ -11,6 +12,48 @@ test('合并框返回 LF 时保留未改段落的字节与表情边界',()=>{
     const value=editVisible(old,normalize(old).replace(a,b));
     assert.deepEqual(Buffer.from(value),Buffer.from(old.replace(a,b)));
   }
+});
+
+test('暂时相邻的 CR 和 LF 与原有 CRLF 可区分，逐笔输入和直接替换一致',()=>{
+  for(const prefix of ['','题\n','题\r','题\r\n'])for(const left of ['\r','\n','\r\n']){
+    for(const right of ['\n','\r\n','\r']){
+      const raw=prefix+'a'+left+'x'+right+'b';
+      const original=textBuffer(raw),p=normalize(raw).indexOf('x');
+      const edit=(value,from,to,insert)=>editBuffer(value,[{from,to,insert}]);
+      const blank=edit(original,p,p+1,'');
+      assert.equal(blank.endings,lineEndings(raw));
+      assert.equal(blank.source,prefix+'a'+left+(left==='\r' && right==='\n'?'\r\n':right)+'b');
+      const next=raw.replace('x','y');
+      assert.equal(edit(blank,p,p,'y').source,next);
+      assert.equal(edit(original,p,p+1,'y').source,next);
+      const visible=editVisibleBuffer(original,normalize(raw).replace('x',''));
+      assert.deepEqual(visible,blank);
+      assert.equal(editVisibleBuffer(visible,normalize(next)).source,next);
+      const entered=edit(original,p+1,p+1,'\n');
+      assert.equal(normalize(entered.source),normalize(raw).replace('x','x\n'));
+      assert.deepEqual(edit(entered,p+1,p+2,''),original);
+      assert.deepEqual(editVisibleBuffer(editVisibleBuffer(original,normalize(entered.source)),normalize(raw)),original);
+    }
+  }
+  assert.notEqual(textBuffer('a\r\r\nb').endings,textBuffer('a\rx\nb').endings);
+  assert.throws(()=>editBuffer({source:'a\rb',endings:'rn'},[]),RangeError);
+});
+
+test('已确认稿、组词和普通切稿复用行尾来源，恢复历史时换回该版原文',async()=>{
+  const first=textBuffer('a\rx\nb');
+  const draft=new Draft({nodeId:'a',articleId:'i',rev:1,source:first.source},'"v1"',
+    ()=>({nodeId:'a',rev:2,changed:true,nextMatch:'"v2"'}),()=>{});
+  draft.composing(true);
+  draft.edit(editVisibleBuffer(first,'a\n\nb'));
+  draft.composing(false);
+  await draft.flush();
+  assert.equal(draft.state,'saved');
+  const reopened=textBuffer(draft.value.source,draft.value.endings);
+  assert.equal(editVisibleBuffer(reopened,'a\ny\nb').source,'a\ry\nb');
+  draft.restored({nodeId:'a',articleId:'i',rev:1,source:'a\r\r\nb'},'"v2"',
+    {nodeId:'a',rev:3,changed:true,nextMatch:'"v3"',restoredFrom:1});
+  const restored=textBuffer(draft.value.source,draft.value.endings);
+  assert.equal(editVisibleBuffer(restored,'a\ny\nb').source,'a\ry\r\nb');
 });
 
 test('跨段替换和撤销保留混合行尾、BOM、选区外字节',()=>{

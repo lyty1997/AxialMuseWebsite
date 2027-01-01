@@ -31,6 +31,36 @@ test('按实际卷首解码结果核对多行字段与单行回写',async()=>{
   }
 });
 
+test('嵌套标量中的行首文本不属于字段，完整映射后的顶层字段可局部回写',async()=>{
+  const decode=async fileContent=>(await decodeFrontMatter({fileContent,filePath:'draft.md',sourcePath:'draft.md'})).frontMatter;
+  for(const key of ['title','summary']){
+    for(const prefix of ['slug: /draft','x: -2','x:\n  name: -2','x: a # note: x']){
+      const raw='---\n'+prefix+'\n'+key+': 真实\n---\n正文';
+      const before=await decode(raw);
+      assert.equal(fieldRange(raw,key)?.text,before[key]);
+      assert.deepEqual(await decode(setField(raw,key,'改')),{...before,[key]:'改'});
+    }
+    for(const name of ['n','a.b','some key','10','键 一']){
+      for(const quote of ['"',"'"]){
+        const prefix='---\nx:\n  '+name+': '+quote+'首行';
+        const raw=prefix+'\n'+key+': 疑似\n末行'+quote+'\n---\n正文';
+        const original=await decode(raw);
+        assert.equal(Object.hasOwn(original,key),false);
+        assert.match(original.x[name],/疑似/);
+        assert.equal(fieldRange(raw,key),null);
+        assert.throws(()=>setField(raw,key,'误写'),/源码/);
+        const direct=prefix+quote+'\n'+key+': "真实"\n---\n正文';
+        const before=await decode(direct);
+        assert.equal(before[key],'真实');
+        assert.equal(fieldRange(direct,key).text,before[key]);
+        const after=setField(direct,key,'改 "一"');
+        assert.equal(after,direct.replace('"真实"',JSON.stringify('改 "一"')));
+        assert.deepEqual(await decode(after),{...before,[key]:'改 "一"'});
+      }
+    }
+  }
+});
+
 test('原生 HTTPS 与工作线程的创建、竞争写入、图片读取和登出',async t=>{
   const password=randomUUID();
   const origin='https://localhost';

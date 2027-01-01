@@ -267,16 +267,17 @@ async function interruptedInput(mode,ui,{real,read,create}){
     && after.rev===before.rev+(flight?2:Number(changed)) && (changed?after.source.includes('已完成') && !after.source.includes('xia'):before.source===after.source));
 }
 
-async function complexFields({wait,verify,find,button,nodeName,atRevision},{create,write,read}){
+async function complexFields({wait,verify,find,button,nodeName,atRevision},{create,write,read},nested){
   const id=await create('原题'),path=doc(id);
   const {tag,body}=await read(path);
-  const source=body.source.replace(/^title: .*$/m,'title: 首行\n\n  第二行')
-    .replace(/^summary: .*$/m,'summary: 概要\n\n  补充');
+  const source=body.source.replace(/^title: .*$/m,nested?'x:\n  a.b: "首行\ntitle: 疑似\n第二行"':'title: 首行\n\n  第二行')
+    .replace(/^summary: .*$/m,nested?'y:\n  some key: "概要\nsummary: 疑似\n补充"':'summary: 概要\n\n  补充');
   await write(path,'PUT',tag,{source,assets:body.assets,sourceName:body.sourceName});
   transition();
   (await wait('complex-node',()=>nodeName(id))).click();
   await wait('complex-open',()=>atRevision(id,2));
   verify('complex-title',!find('.title') && button('请检查源码中的标题'));
+  verify('complex-label',nodeName(id).title==='未命名');
   button('文档属性').click();
   await wait('complex-summary',()=>find('dialog textarea')?.disabled && find('dialog').textContent.includes('源码'));
   button('关闭').click();
@@ -763,9 +764,40 @@ async function surface(mode,ui,api){
   }
 }
 
+async function mergeLines(mode,ui,{read,create,append}){
+  const {find,wait,verify,button,nodeName,atRevision,chooseFile}=ui;
+  const importing=mode.startsWith('lines-import'),natural=mode.endsWith('crlf');
+  const body='a\rx'+(natural?'\r\n':'\n')+'b';
+  const id=await create('行尾');
+  await append(id,body);
+  transition();
+  (await wait('lines-entry',()=>nodeName(id))).click();
+  await wait('lines-open',()=>atRevision(id,2));
+  if(importing){
+    button('导入文章').click();
+    chooseFile(await wait('lines-file',()=>find('dialog input[type=file]')),new File([body],'lines.md'));
+    await wait('lines-ready',()=>button('确认导入为私稿')?.disabled===false);
+  }
+  await append(id,'另一页');
+  if(importing)button('确认导入为私稿').click();
+  else {input(find('.title'),'本页行尾');find('.status').click()}
+  const field=await wait('lines-compare',()=>find('dialog textarea'));
+  const prefix=field.value.slice(0,-5);
+  verify('lines-origin',field.value===prefix+'a\nx\nb');
+  input(field,prefix+'a\n\nb');
+  await paint();
+  verify('lines-two',field.value===prefix+'a\n\nb');
+  input(field,prefix+'a\ny\nb');
+  button('保存合并结果').click();
+  await wait('lines-saved',()=>atRevision(id,4) && !find('dialog'));
+  const {source}=(await read(doc(id))).body;
+  verify('lines-bytes',source.endsWith(body.replace('x','y')) && source.includes(importing?'行尾':'本页行尾'));
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
+    if(['lines-page','lines-import','lines-page-crlf','lines-import-crlf'].includes(mode))return await mergeLines(mode,ui,api);
     if(mode==='surface-resize')return await resizeDialog(ui,api);
     if(mode==='surface-conflict')return await drawerConflict(ui,api);
     if(['surface','surface-lock','surface-receipt','surface-service'].includes(mode))return await surface(mode,ui,api);
@@ -776,7 +808,7 @@ export async function exercise(mode,ui){
     if(['photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',
       'photo-import-lock','photo-import-retry','photo-import-retry-latest',
       'photo-import-remove','photo-page','photo-page-latest'].includes(mode))return await photoChoice(mode,ui,api);
-    if(mode==='fields')return await complexFields(ui,api);
+    if(mode==='fields' || mode==='nested-fields')return await complexFields(ui,api,mode==='nested-fields');
     if(['ime-title','ime-summary','ime-stable','ime-cancel','ime-close','ime-flight','ime-body'].includes(mode))return await interruptedInput(mode,ui,api);
     throw Error();
   }finally{window.fetch=api.real}

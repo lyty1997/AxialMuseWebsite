@@ -1,4 +1,4 @@
-// 编辑器统一显示 LF。每次只映射命中的 UTF-16 区间，保留其余行的原换行。
+// 编辑器统一显示 LF。以 UTF-16 区间编辑文字，单独保留各行的原换行。
 export const normalize = text => text.replace(/\r\n?/g, '\n');
 
 // 面板和合并框都只提供一次变化后的可见字符串。找出共同前后缀，避免改写未编辑的行。
@@ -12,7 +12,11 @@ export function visibleChange(old,next) {
 }
 
 export function editVisible(raw,next) {
-  return applyEdits(raw,[visibleChange(normalize(raw),normalize(next))]);
+  return editVisibleBuffer(textBuffer(raw),next).source;
+}
+
+export function editVisibleBuffer(previous,next) {
+  return editBuffer(previous,[visibleChange(normalize(previous.source),normalize(next))]);
 }
 
 // 历史仅保存换行样式，不复制整篇正文。撤销、重做时文本仍以编辑器的变更为准。
@@ -20,52 +24,51 @@ export function lineEndings(raw) {
   return (raw.match(/\r\n?|\n/g)??[]).map(s=>s==='\r\n'?'b':s==='\r'?'r':'n').join('');
 }
 
+export function textBuffer(source,endings=lineEndings(source)) {
+  return {source,endings};
+}
+
 export function restoreEndings(text,styles) {
   let i=0;
-  const result=text.replace(/\r\n?|\n/g,()=>{
+  const result=normalize(text).replace(/\n/g,(_,offset,doc)=>{
     const style=styles[i++];
     if(style==='b')return '\r\n';
     if(style==='r')return '\r';
-    if(style==='n')return '\n';
+    // 删除中间的字会让独立 CR、LF 相邻。仅在输出时补 CR 以保留两行，
+    // 不能让这个临时字节把原 LF 永久变成 CRLF。
+    if(style==='n')return styles[i-2]==='r' && doc[offset-1]==='\n'?'\r\n':'\n';
     throw new RangeError('撤销时换行记录不完整');
   });
-  if(i!==styles.length || lineEndings(result)!==styles)throw new RangeError('撤销时换行记录不匹配');
+  if(i!==styles.length)throw new RangeError('撤销时换行记录不匹配');
   return result;
 }
 
-export function applyEdits(raw, changes) {
-  let start = 0, cursor = 0, normalized = 0;
-  const output = [];
-  function append(part) {
-    if(!part)return;
-    // 相邻片段末尾的 CR 和开头的 LF 各占一行，拼接后也必须保留两个行界。
-    if(output.at(-1)?.endsWith('\r') && part.startsWith('\n'))output.push('\r');
-    output.push(part);
+export function applyEdits(raw,changes) {
+  return editBuffer(textBuffer(raw),changes).source;
+}
+
+export function editBuffer({source,endings},changes) {
+  const doc=normalize(source);
+  const count=part=>part.match(/\n/g)?.length??0;
+  let cursor=0,line=0,text='',styles='';
+  function append(to,replacement) {
+    if(!Number.isSafeInteger(to) || to<cursor)throw new RangeError('编辑范围重叠');
+    if(to>doc.length)throw new RangeError('编辑位置超出原文');
+    const before=doc.slice(cursor,to),after=replacement??before;
+    if(!before.isWellFormed() || !after.isWellFormed())throw new RangeError('编辑区间拆开了字符');
+    const end=line+count(before);
+    text+=after;
+    styles+=after===before?endings.slice(line,end):(endings[0]??'n').repeat(count(after));
+    cursor=to;
+    line=end;
   }
-  function offset(position) {
-    if (!Number.isSafeInteger(position) || position < normalized) throw new RangeError('编辑范围重叠');
-    while (normalized < position && cursor < raw.length) {
-      if (raw[cursor] === '\r' && raw[cursor+1] === '\n') cursor++;
-      cursor++;
-      normalized++;
-    }
-    if (position !== normalized) throw new RangeError('编辑位置超出原文');
-    return cursor;
-  }
-  const newline = raw.match(/\r\n?|\n/)?.[0] ?? '\n';
   for (const {from,to,insert} of changes) {
-    const a = offset(from), b = offset(to);
-    const before = raw.slice(a,b);
-    if (!insert.isWellFormed() || !raw.slice(start,a).isWellFormed() || !before.isWellFormed()) {
-      throw new RangeError('编辑区间拆开了字符');
-    }
-    const text=normalize(insert);
-    append(raw.slice(start,a));
-    append(normalize(before)===text?before:text.replaceAll('\n',newline));
-    start = b;
+    append(from);
+    append(to,normalize(insert));
   }
-  append(raw.slice(start));
-  return output.join('');
+  append(doc.length);
+  if(line!==endings.length)throw new RangeError('换行记录与原文不符');
+  return textBuffer(restoreEndings(text,styles),styles);
 }
 
 export function splitSource(raw) {
@@ -100,13 +103,23 @@ export function bodyChanges(start,length,changes) {
 function topLevel(prefix) {
   for(const row of prefix.split(/\r\n?|\n/).slice(1)){
     if(/^[ \t]*(?:#.*)?$/.test(row))continue;
-    const entry=row.replace(/^ +(?:-[ \t]+)?/,'');
-    const pair=/^[\p{L}_][\p{L}\p{N}_-]*[ \t]*:(?:[ \t]+(.*))?$/u.exec(entry);
-    if(!pair && !row.startsWith(' '))return false;
-    const value=pair?pair[1]??'':entry;
-    if(/^[!&*?{\[]|^-[ \t]/.test(value))return false;
-    if(value.startsWith('"') && !/^"(?:[^"\\]|\\.)*"(?:[ \t]+#.*)?[ \t]*$/.test(value))return false;
-    if(value.startsWith("'") && !/^'(?:[^']|'')*'(?:[ \t]+#.*)?[ \t]*$/.test(value))return false;
+    const entry=row.replace(/^ +/,'');
+    const item=/^-(?:[ \t]+|$)/.exec(entry);
+    const text=entry.slice(item?.[0].length??0);
+    // 缩进并不能证明这是裸文本。未识别的映射可能正在开启多行值。
+    const pair=/^[\p{L}\p{N}_][\p{L}\p{N}_. -]*:(?:[ \t]+(.*))?$/u.exec(text);
+    if(!pair && !item)return false;
+    const value=pair?pair[1]??'':text;
+    if(!value || value.startsWith('#'))continue;
+    if(value.startsWith('"')){
+      if(!/^"(?:[^"\\]|\\.)*"(?:[ \t]+#.*)?[ \t]*$/.test(value))return false;
+    }else if(value.startsWith("'")){
+      if(!/^'(?:[^']|'')*'(?:[ \t]+#.*)?[ \t]*$/.test(value))return false;
+    }else{
+      // 普通标量允许路径、负数和尾注。不能把另一层映射或集合当成已结束的值。
+      const plain=value.replace(/[ \t]#.*/,'');
+      if(/^(?:[!&*?{}\[\]|>,%@`:]|-(?:[ \t]|$))/.test(plain) || /:(?:[ \t]|$)/.test(plain))return false;
+    }
   }
   return true;
 }

@@ -4,7 +4,7 @@ import {EditorView,Decoration,WidgetType,keymap,drawSelection} from '@codemirror
 import {history,historyKeymap,defaultKeymap,indentWithTab} from '@codemirror/commands';
 import {markdown,markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
-import {bodyStart,normalize,splitSource,visibleChange} from '../text.mjs';
+import {bodyStart,normalize,splitSource,textBuffer,visibleChange} from '../text.mjs';
 import {boundary,fromPanel,liveBody,originalText,visibleTransactions} from './line-history';
 import {imageAddress} from './api';
 import type {Draft} from '../save.mjs';
@@ -104,7 +104,7 @@ export function Editor({draft,base,source,version}:Props) {
   const mode=useRef(new Compartment());
   useLayoutEffect(()=>{
     const raw=draft.value.source;
-    const original=originalText(raw);
+    const original=originalText(raw,draft.value.endings);
     const start=source?0:bodyStart(raw)??0;
     const restored=positions.get(draft);
     const selection=restored && restored.text===normalize(raw)?restored.selection:{anchor:start};
@@ -120,8 +120,9 @@ export function Editor({draft,base,source,version}:Props) {
           compositionend(){draft.finishComposition()}
         }),
         EditorView.updateListener.of(update=>{
-          if(!update.docChanged || update.transactions.some(t=>t.annotation(fromPanel)!==undefined))return;
-          draft.edit({source:update.state.field(original.raw)});
+          const next=update.state.field(original.raw);
+          if(next===update.startState.field(original.raw) || update.transactions.some(t=>t.annotation(fromPanel)!==undefined))return;
+          if(next.source!==draft.value.source || next.endings!==draft.value.endings)draft.edit(next);
         })
       ]})});
     instance.current=view;
@@ -136,7 +137,8 @@ export function Editor({draft,base,source,version}:Props) {
     const view=instance.current!;
     const raw=normalize(draft.value.source);
     if(raw!==view.state.doc.toString()) {
-      view.dispatch({annotations:fromPanel.of(draft.value.source),changes:visibleChange(view.state.doc.toString(),raw)});
+      view.dispatch({annotations:fromPanel.of(textBuffer(draft.value.source,draft.value.endings)),
+        changes:visibleChange(view.state.doc.toString(),raw)});
     }
     const extensions=incomplete?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[rendered(base,draft.value.assets)];
     view.dispatch({effects:mode.current.reconfigure(source?[]:[liveBody,extensions])});

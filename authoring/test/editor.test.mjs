@@ -9,24 +9,25 @@ import {selectImages} from '../import.mjs';
 
 async function editor(raw){
   const {EditorState,Compartment}=await import('@codemirror/state');
-  const {history,undo,redo,selectAll,moveLineUp}=await import('@codemirror/commands');
+  const {history,undo,redo,undoDepth,redoDepth,selectAll,moveLineUp}=await import('@codemirror/commands');
   const {originalText,fromPanel,liveBody,visibleTransactions}=await import('../client/line-history.ts');
-  const {normalize,bodyStart,visibleChange,setField}=await import('../text.mjs');
+  const {normalize,bodyStart,visibleChange,setField,textBuffer}=await import('../text.mjs');
   const original=originalText(raw),mode=new Compartment();
   let state=EditorState.create({doc:normalize(raw),selection:{anchor:bodyStart(raw)},
     extensions:[original.raw,original.remember,history(),mode.of(liveBody)]});
-  const source=()=>state.field(original.raw);
+  const source=()=>state.field(original.raw).source;
   const dispatch=tr=>{
     state=visibleTransactions([tr]).at(-1).state;
     assert.equal(state.doc.toString(),normalize(source()));
   };
   const run=command=>assert.ok(command({state,dispatch}));
   const change=spec=>dispatch(state.update(spec));
-  return {change,source,selection:()=>state.selection.main,
+  return {change,source,selection:()=>state.selection.main,undoDepth:()=>undoDepth(state),redoDepth:()=>redoDepth(state),
     live:yes=>change({effects:mode.reconfigure(yes?liveBody:[])}),
     title:text=>{
       const next=setField(source(),'title',text);
-      change({annotations:fromPanel.of(next),changes:visibleChange(state.doc.toString(),normalize(next))});
+      const panel=textBuffer(next,state.field(original.raw).endings);
+      change({annotations:fromPanel.of(panel),changes:visibleChange(state.doc.toString(),normalize(next))});
     },
     replace:text=>change({...state.replaceSelection(text),userEvent:'input.paste'}),
     undo:()=>run(undo),redo:()=>run(redo),all:()=>run(selectAll),up:()=>run(moveLineUp)};
@@ -86,6 +87,41 @@ test('单独 CR 附近插入与删空行的换行样式可逆，后续位置仍�
   }
 });
 
+test('连续删字和输入、回车再退格在分组撤销和重做后保留原始行尾',async()=>{
+  for(const header of ['','---\ntitle: "甲"\n---\n','---\r\ntitle: "甲"\r\n---\r\n']){
+    for(const suffix of ['\nb','\r\nb']){
+      const raw=header+'a\rx'+suffix;
+      const p=header.replaceAll('\r\n','\n').length+2;
+      for(const mode of ['replace','steps','enter','panel']){
+        if(mode==='panel' && !header)continue;
+        const d=await editor(raw);
+        const remove=i=>d.change({changes:{from:i,to:i+1},userEvent:'delete.backward'});
+        const type=(i,insert)=>d.change({changes:{from:i,insert},userEvent:'input.type'});
+        if(mode==='enter'){
+          type(p+1,'\n');remove(p+1);
+        }else if(mode==='replace'){
+          d.change({changes:{from:p,to:p+1,insert:'y'},userEvent:'input.type'});
+        }else{
+          remove(p);
+          assert.equal(d.source(),header+'a\r\r\nb');
+          if(mode==='panel'){d.title('乙');d.live(false);d.live(true)}
+          type(p,'y');
+        }
+        const expected=mode==='enter'?raw:raw.replace('x','y').replace('甲',mode==='panel'?'乙':'甲');
+        assert.equal(d.source(),expected);
+        const depth=d.undoDepth();
+        assert.ok(depth>0 && depth<=3);
+        for(let i=0;i<depth;i++)d.undo();
+        assert.equal(d.undoDepth(),0);
+        assert.equal(d.source(),raw);
+        assert.equal(d.redoDepth(),depth);
+        for(let i=0;i<depth;i++)d.redo();
+        assert.equal(d.source(),expected);
+      }
+    }
+  }
+});
+
 test('CodeMirror 跨段粘贴、撤销、重做与反向选区还原',async()=>{
   const {EditorState}=await import('@codemirror/state');
   const {history,undo,redo}=await import('@codemirror/commands');
@@ -98,12 +134,12 @@ test('CodeMirror 跨段粘贴、撤销、重做与反向选区还原',async()=>{
   const dispatch=tr=>{state=tr.state};
   dispatch(state.update({...state.replaceSelection('新\n段'),userEvent:'input.paste'}));
   const after=raw.replace('一😺\r二\n','新\r\n段');
-  assert.equal(state.field(original.raw),after);
+  assert.equal(state.field(original.raw).source,after);
   assert.ok(undo({state,dispatch}));
-  assert.deepEqual(Buffer.from(state.field(original.raw)),Buffer.from(raw));
+  assert.deepEqual(Buffer.from(state.field(original.raw).source),Buffer.from(raw));
   assert.deepEqual([state.selection.main.anchor,state.selection.main.head],[to,from]);
   assert.ok(redo({state,dispatch}));
-  assert.equal(state.field(original.raw),after);
+  assert.equal(state.field(original.raw).source,after);
 });
 
 test('作者端编译失败后关闭编译器，重试成功也不写构建目录',async t=>{

@@ -3,7 +3,7 @@ import {containTabs,focusVisible} from './focus';
 import {request,Data,Version,Snapshot} from './api';
 import {Comparison,version} from './comparison';
 import type {Draft} from '../save.mjs';
-import {editVisible,normalize} from '../text.mjs';
+import {editVisibleBuffer,normalize,textBuffer} from '../text.mjs';
 
 export function Dialog({title,children,close,returnTo}:{title:string,children:React.ReactNode,close:()=>void,returnTo?:HTMLElement|null}) {
   const ref=useRef<HTMLDialogElement>(null);
@@ -29,7 +29,7 @@ export function Dialog({title,children,close,returnTo}:{title:string,children:Re
 export type Props={draft:Draft,path:string,tag:string,returnTo?:HTMLElement|null,assertActive:()=>void,close:()=>void,updated:()=>void};
 export function Compare({draft,path,close,updated,assertActive,returnTo}:Props){
   const [remote,set]=useState<Snapshot>();
-  const [text,edit]=useState(draft.value.source);
+  const [text,edit]=useState(()=>textBuffer(draft.value.source,draft.value.endings));
   const [useLatest,preferLatest]=useState(false);
   const [error,fail]=useState('');
   useEffect(()=>{request(path).then(latest=>{
@@ -54,13 +54,13 @@ export function Compare({draft,path,close,updated,assertActive,returnTo}:Props){
         {label:'本页修改',source:draft.value.source,assets:draft.value.assets,editedAt:draft.editedAt,assetRev:draft.base.rev},
         version(`最新私稿 · 第 ${remote.body.rev} 版`,remote.body)
       ]}/>
-      <label>合并结果<textarea value={normalize(text)} onChange={e=>edit(editVisible(text,e.target.value))}/></label>
+      <label>合并结果<textarea value={normalize(text.source)} onChange={e=>edit(editVisibleBuffer(text,e.target.value))}/></label>
       <label><input type="checkbox" checked={useLatest} onChange={e=>preferLatest(e.target.checked)}/> 使用最新稿的配图，未勾选时保留本页配图</label>
       <footer><button onClick={()=>{if(confirm('放弃本页改动并采用最新私稿？')){
         resolve(null);
       }}}>采用最新稿</button>
       <button className="primary" onClick={()=>{
-        resolve({source:text,assets:useLatest?remote.body.assets:draft.value.assets,sourceName:draft.value.sourceName});
+        resolve({...text,assets:useLatest?remote.body.assets:draft.value.assets,sourceName:draft.value.sourceName});
       }}>保存合并结果</button></footer>
     </>}
   </Dialog>;

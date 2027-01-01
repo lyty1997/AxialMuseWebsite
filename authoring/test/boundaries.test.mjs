@@ -81,6 +81,20 @@ test('不把其他字段的续行、嵌套集合或带转义的重复键当作�
   for(const value of ['a\x00b','\uD800','a\u2028b'])assert.throws(()=>setField(raw,'title',value),/源码/);
 });
 
+test('前置映射、列表和未知布局不能把跨行值中的文字当成顶层控件',()=>{
+  for(const key of ['title','summary']){
+    for(const start of ['  a.b: ','  some key: ','  10: ','  - some key: ','  - - key: ','  "字段": ','  @未知: ','  - ']){
+      for(const open of ['"首行',"'首行",'[','{']){
+        const raw='---\nx:\n'+start+open+'\n'+key+': 疑似\n结尾"\n---\n正文';
+        assert.equal(fieldRange(raw,key),null);
+        assert.throws(()=>setField(raw,key,'误写'),/源码/);
+      }
+    }
+    const safe='---\nx:\n  - "文字: 字段"\n  - a.b: 完整\n  - some key: 10\n'+key+': 正确\n---\n正文';
+    assert.equal(setField(safe,key,'改'),safe.replace('正确','"改"'));
+  }
+});
+
 test('枚举短文所有区间，以独立拆行结果核对正反向编辑和合并',()=>{
   const samples=[''];
   for(let n=1;n<=5;n++)for(const prefix of samples.filter(s=>s.length===n-1)){

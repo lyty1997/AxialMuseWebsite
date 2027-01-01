@@ -251,7 +251,7 @@ function Workspace(){
   const summary=draft && fieldRange(draft.value.source,'summary');
   function metadata(key:string,value:string){
     if(!draft)return;
-    try{draft.edit({source:setField(draft.compositionSource??draft.value.source,key,value)})}
+    try{draft.edit({source:setField(draft.compositionSource??draft.value.source,key,value),endings:draft.value.endings})}
     catch(e){report(String(e))}
   }
   const disabled=draft?.state!=='saved' || !!draft?.ime;
