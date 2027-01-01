@@ -11,6 +11,7 @@ export class Draft {
   }
   // 组词只覆盖呈现值。回执、重试和重新登录只接触已结束的输入。
   get ime(){return !!this.composition}
+  get error(){return this.failure?.message}
   get value(){return this.composition?.value??this.stable}
   get compositionSource(){return this.composition?.initial}
   get state(){
@@ -116,6 +117,7 @@ export class Draft {
     this.since=null;
     this.sent ??= {value:this.stable,seq:this.seq,id:crypto.randomUUID(),tag:this.tag};
     const sent=this.sent;
+    this.failure=undefined;
     this.status='saving';
     this.flight=Promise.resolve().then(()=>{
       if(this.paused)throw Error('等待重新登录');
@@ -129,7 +131,7 @@ export class Draft {
       this.status=this.seq===sent.seq?'saved':'dirty';
       if(this.status==='saved') this.stable=this.base;
     }).catch(error=>{
-      this.error=error.message;
+      this.failure=error;
       if(error.status===412) {
         this.status='conflict';
         this.sent=null;

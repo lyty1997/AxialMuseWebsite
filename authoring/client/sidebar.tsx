@@ -11,6 +11,15 @@ type Props={
 function flat(nodes:Node[]):Node[]{
   return nodes.flatMap(n=>[n,...flat(n.children)]);
 }
+const icons={
+  folded:'M9 5l7 7-7 7',open:'M5 9l7 7 7-7',create:'M12 4v16M4 12h16',
+  history:'M4 10a8 8 0 1 1 1.4 7M4 4v6h6M12 8v5l3 2',
+  page:'M6 3h8l4 4v14H6zM10 11h4M10 15h4',more:'M5 12h.4M12 12h.4M19 12h.4'
+};
+function Icon({name}:{name:keyof typeof icons}){
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={name==='more'?3.5:2.2} strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]}/></svg>;
+}
 export function Project({tree,title,current,open,dirty,refresh,report,navigation}:Props){
   const [fold,toggle]=useState(false);
   const [closed,collapse]=useState<string[]>([]);
@@ -152,7 +161,9 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
             if(start.tag!==tree.treeTag){report('拖动时目录已变化，请重新选择位置');return}
             void move(from,e.shiftKey?id:parentId,e.shiftKey?null:id);
           }}>
-          {n.children.length?<button aria-label="展开或折叠子文章" aria-expanded={!hidden} onClick={()=>collapse(hidden?closed.filter(k=>k!==id):[...closed,id])}>{hidden?'▸':'▾'}</button>:<span className="leaf">▤</span>}
+          {n.children.length?<button aria-label={(hidden?'展开':'折叠')+path(id)+'的子文章'} aria-expanded={!hidden}
+            onClick={()=>collapse(hidden?closed.filter(k=>k!==id):[...closed,id])}><Icon name={hidden?'folded':'open'}/></button>
+            :<span className="leaf"><Icon name="page"/></span>}
           <button className="name" data-node={id} title={label(n)} aria-current={id===current?'page':undefined}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" onClick={()=>open(id,navigation())} onKeyDown={e=>{
             if(!e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing)return;
@@ -165,16 +176,16 @@ export function Project({tree,title,current,open,dirty,refresh,report,navigation
           <button aria-label={'管理 '+path(id)} onClick={event=>{
             returnTo.current=event.currentTarget;
             navigation();fail('');plan(undefined);edit({...n,treeTag:tree.treeTag});
-          }}>···</button>
+          }}><Icon name="more"/></button>
         </div>
         {!hidden && !!n.children.length && branch(n.children,id)}
       </li>;
     })}</ul>
   }
   return <section ref={section} className="project">
-    <div className="row"><button className="name" aria-expanded={!fold} onClick={()=>toggle(!fold)}>{fold?'▸':'▾'}　{title}</button>
-      <button title="目录历史" aria-label="目录历史" disabled={busy} onClick={event=>{returnTo.current=event.currentTarget;void history()}}>↺</button>
-      <button title="新建文档" aria-label={'新建'+title+'文档'} disabled={busy} onClick={()=>create(null)}>＋</button>
+    <div className="row"><button className="name" aria-expanded={!fold} onClick={()=>toggle(!fold)}><Icon name={fold?'folded':'open'}/>{title}</button>
+      <button title="目录历史" aria-label="目录历史" disabled={busy} onClick={event=>{returnTo.current=event.currentTarget;void history()}}><Icon name="history"/></button>
+      <button title="新建文档" aria-label={'新建'+title+'文档'} disabled={busy} onClick={()=>create(null)}><Icon name="create"/></button>
     </div>
     {!fold && branch(tree.children,null)}
     {item && <Dialog title={proposed?.direct?'核对移动位置':'管理文稿'} returnTo={returnTo.current} close={()=>{if(!busy)closeItem()}}>

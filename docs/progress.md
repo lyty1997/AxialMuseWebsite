@@ -6,6 +6,8 @@
 
 ## 2027-01-01 — 写作空间审查反馈
 
+- [目录修复 2d2a012 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53091683863) 已成功。#111、#113、#115 统一抽屉和弹窗的活动范围，按实际失败原因显示保存、退出、刷新动作。双端点各 62/62，隔离服务和解码器 3/3，Chrome 专项 46/46，另核对同库、宽窄切换和登录。见[本轮整体回归与两端交接](engineering/authoring-stage-one.md#本轮整体回归与两端交接)。真实 CodeMirror、系统输入法与实体设备保留复验。
+
 - [配图修复 7963d3f 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53090358578) 已成功。#115 统一目录路径、邻居预览和移动确认。同名稿 180 组预览对照 SQLite，独立专项 62/62。真实 Chrome 核对取消、同库重复、过期竞争和焦点。见[目录位置与移动确认](engineering/authoring-stage-one.md#目录位置与移动确认)。抽屉和窄屏操作继续核查。
 
 - [文本修复 c1f44e1 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53089052720) 已成功。#113、#114、#116 统一图片预览、选用来源和时间，核对确认前无上传、同名相同与不同、取消、冲突和重试。独立专项 59/59，Chrome 11/11 及窄屏三项通过。见[配图对照与合并选择](engineering/authoring-stage-one.md#配图对照与合并选择)。未改 CSP、素材归属或准入。

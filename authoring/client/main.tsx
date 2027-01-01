@@ -7,6 +7,7 @@ import {Editor} from './editor';
 import {Project} from './sidebar';
 import {Compare,History,Dialog} from './dialogs';
 import {Import} from './import-dialog';
+import {containTabs,focusVisible} from './focus';
 
 function Login({login}:{login:(password:FormDataEntryValue|null)=>Promise<void>}){
   const [message,say]=useState('');
@@ -25,9 +26,13 @@ function Login({login}:{login:(password:FormDataEntryValue|null)=>Promise<void>}
   <button className="primary" disabled={pending}>登录</button><p role="alert">{message}</p></form></div>
 }
 
-const labels:Record<string,string>={dirty:'未保存',saved:'私稿已保存',saving:'保存中…',retry:'连接中断 · 重试',invalid:'保存失败 · 重试',conflict:'版本冲突 · 对照'};
+const labels:Record<string,string>={dirty:'未保存',saved:'私稿已保存',saving:'保存中…',retry:'保存未确认 · 重试',invalid:'保存失败 · 重试',conflict:'版本冲突 · 对照'};
+function saveLabel(draft:Draft){
+  return draft.state==='retry' && draft.failure instanceof Disconnected?'连接中断 · 重试':labels[draft.state];
+}
 type Group={id:string,title:string,tree:Outline};
-type Panel={kind:'history'|'conflict'|'import'|'meta',draft:Draft,path:string,tag:string};
+type Notice=string|{action:'refresh'|'pending',message:string};
+type Panel={kind:'history'|'conflict'|'import'|'meta',draft:Draft,path:string,tag:string,returnTo?:HTMLElement|null};
 function Workspace(){
   const [ready,enter]=useState(false);
   const [groups,groupsTo]=useState<Group[]>([]);
@@ -36,8 +41,9 @@ function Workspace(){
   const [drawer,expand]=useState(false);
   const [dialog,setDialog]=useState<Panel>();
   const activePanel=useRef<Panel|undefined>(undefined);
+  const shownConflict=useRef<Error|null>(null);
   const authorized=useRef(false);
-  const [error,report]=useState('');
+  const [error,report]=useState<Notice>('');
   const [source,toggle]=useState(false);
   const [version,bump]=useState(0);
   const [,redraw]=useState(0);
@@ -45,16 +51,32 @@ function Workspace(){
   const reading=useRef(0),loading=useRef(0);
   const menu=useRef<HTMLButtonElement>(null);
   const sidebar=useRef<HTMLElement>(null);
-  function closeDrawer(){
-    expand(false);
-    menu.current?.focus();
-  }
-  useEffect(()=>{
-    if(drawer){
+  const wasOpen=useRef(false);
+  function closeDrawer(){expand(false)}
+  useLayoutEffect(()=>{
+    if(!ready)return;
+    const compact=matchMedia('(max-width:820px)');
+    const resize=()=>{
+      // 宽屏不遮挡正文。转为窄屏时，已打开的目录弹窗仍须有可见的宿主。
+      expand(compact.matches && !!sidebar.current?.querySelector('dialog[open]'));
+    };
+    compact.addEventListener('change',resize);
+    return ()=>compact.removeEventListener('change',resize);
+  },[ready]);
+  useLayoutEffect(()=>{
+    const previous=wasOpen.current;
+    wasOpen.current=drawer;
+    if(!ready || !authorized.current || document.querySelector('dialog[open]'))return;
+    if(drawer && !previous){
       const list=sidebar.current;
-      (list?.querySelector<HTMLButtonElement>('.entry.selected .name')??list?.querySelector<HTMLButtonElement>('.row .name'))?.focus();
+      if(!focusVisible(list?.querySelector('.entry.selected .name')) && !focusVisible(list?.querySelector('.row .name'))){
+        focusVisible(list?.querySelector('.drawer-close'));
+      }
+    }else if(!drawer && previous){
+      // 等 React 移除正文的 inert 再归还焦点。
+      focusVisible(menu.current);
     }
-  },[drawer]);
+  },[drawer,ready]);
   const channel=useRef<BroadcastChannel|null>(null);
   function reveal(current:()=>boolean){
     if(!current())return;
@@ -79,11 +101,13 @@ function Workspace(){
     const ticket=start?++loading.current:loading.current;
     return ()=>authorized.current && ticket===loading.current && !activePanel.current;
   }
-  function panel(kind:Panel['kind']|''){
+  function panel(kind:Panel['kind']|'',trigger?:HTMLElement){
     if(kind && (!authorized.current || !draft || draft.ime || draft!==drafts.get(path)))return;
     if(!kind && activePanel.current?.kind==='meta')activePanel.current.draft.interruptComposition();
     loading.current++;
-    const next=kind && draft?{kind,draft,path,tag:draft.tag}:undefined;
+    const next=kind && draft?{kind,draft,path,tag:draft.tag,returnTo:drawer?menu.current:trigger}:undefined;
+    if(next?.kind==='conflict')shownConflict.current=next.draft.failure;
+    if(next)closeDrawer();
     activePanel.current=next;
     setDialog(next);
   }
@@ -104,7 +128,7 @@ function Workspace(){
       const projects:{id:string,title:string}[]=(await request('/projects')).body;
       const list=await Promise.all(projects.map(async x=>({...x,tree:(await request('/projects/'+x.id+'/outline')).body})));
       if(id===reading.current)groupsTo(list);
-    }catch(e){if(id===reading.current)report(String(e))}
+    }catch(e){if(id===reading.current)report({action:'refresh',message:String(e)})}
   }
   async function open(project:string,node:string,select?:()=>boolean){
     const current=select??navigation(false);
@@ -114,7 +138,6 @@ function Workspace(){
     const route=address(project,node);
     const display=()=>{
       choose({p:project,n:node});expand(false);report('');
-      if(drawer)menu.current?.focus();
     };
     try{
       const latest=await request(route);
@@ -194,17 +217,22 @@ function Workspace(){
   },[ready,n,dialog]);
   const pending=unsaved();
   useEffect(()=>{
-    if(!pending)return;
+    if(!pending){
+      report(current=>typeof current!=='string' && current.action==='pending'?'':current);
+      return;
+    }
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
     window.addEventListener('beforeunload',warn);
     return ()=>window.removeEventListener('beforeunload',warn);
   },[pending]);
   useEffect(()=>{
-    if(ready && draft?.state==='conflict' && !draft.ime && !dialog)panel('conflict');
-  },[ready,draft?.state,draft?.ime,n]);
+    if(!ready || draft?.state!=='conflict'){shownConflict.current=null;return}
+    // 同一笔拒绝只自动展示一次。等待目录操作结束，已关闭的对照可从状态按钮重新打开。
+    if(shownConflict.current!==draft.failure && !draft.ime && !drawer && !dialog && !document.querySelector('dialog[open]'))panel('conflict');
+  },[ready,draft,draft?.failure,draft?.state,draft?.ime,drawer,dialog]);
   if(!ready)return <Login login={login}/>;
   async function logout(){
-    if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
+    if(unsaved()){report({action:'pending',message:'仍有未送达的修改，请先保存或处理冲突。'});return}
     try{await request('/session','DELETE');channel.current?.postMessage('logout');window.dispatchEvent(new Event('locked'))}
     catch(e){report(String(e))}
   }
@@ -227,25 +255,36 @@ function Workspace(){
     catch(e){report(String(e))}
   }
   const disabled=draft?.state!=='saved' || !!draft?.ime;
+  const action=typeof error==='string'?'dismiss':error.action;
+  const notice=error && <div role="alert">{typeof error==='string'?error:error.message}
+    <button onClick={()=>{
+      report('');
+      if(action==='refresh')void refresh();
+      if(action==='pending' && drawer)closeDrawer();
+    }}>{action==='refresh'?'刷新目录':action==='pending' && drawer?'返回写作':'关闭提示'}</button>
+  </div>;
   return <div className="workspace" onKeyDown={e=>{if(e.key==='Escape'&&drawer&&!document.querySelector('dialog[open]'))closeDrawer()}}>
-    {drawer&&<button className="shade" aria-label="关闭目录" onClick={closeDrawer}/>}
-    <aside ref={sidebar} id="project-list" className={drawer?'open':''}>
-      <div className="brand"><svg width="29" height="29" viewBox="0 0 32 32"><path fill="#173d5e" d="M2 8L14 13V30L2 25Z"/><path fill="#4e7896" d="M30 8L18 13V30L30 25Z"/><path fill="#af5e28" d="M16 1L21 5L16 9L11 5Z"/></svg>Axial Muse</div>
+    {drawer&&<div className="shade" aria-hidden="true" onClick={closeDrawer}/>}
+    <aside ref={sidebar} id="project-list" className={drawer?'open':''} aria-label="项目目录"
+      role={drawer?'dialog':undefined} aria-modal={drawer||undefined} onKeyDown={drawer?containTabs:undefined}>
+      <div className="brand"><svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32"><path fill="#173d5e" d="M2 8L14 13V30L2 25Z"/><path fill="#4e7896" d="M30 8L18 13V30L30 25Z"/><path fill="#af5e28" d="M16 1L21 5L16 9L11 5Z"/></svg>Axial Muse
+        {drawer && <button className="drawer-close" aria-label="关闭目录" onClick={closeDrawer}>×</button>}</div>
+      {drawer && notice}
       <div className="caption">项目专栏</div>
       <nav>{groups.map(g=><Project key={g.id} title={g.title} tree={g.tree} current={g.id===p?n:''}
         dirty={id=>dirty(address(g.id,id))} refresh={refresh} navigation={navigation}
         open={(id,intent)=>open(g.id,id,intent)} report={report}/>)}</nav>
-      <button disabled={!draft || disabled} onClick={()=>{expand(false);panel('import')}}>⇩　导入文章</button>
+      <button disabled={!draft || disabled} onClick={e=>panel('import',e.currentTarget)}>⇩　导入文章</button>
       <footer><span className="avatar">A</span><div>我的写作空间<br/><small>私网 · 单作者</small></div><button onClick={logout}>退出</button></footer>
     </aside>
-    <article>
+    <article inert={drawer}>
       <header><button className="menu" ref={menu} aria-expanded={drawer} aria-controls="project-list" onClick={()=>expand(true)} aria-label="项目目录">☰</button>
-        <span className="crumb">{active?.title}　›　写作</span>
-        {draft&&<><button className={'status '+draft.state} onClick={()=>draft.state==='conflict'?panel('conflict'):draft.flush()}>{labels[draft.state]}</button>
-          <button disabled={disabled} onClick={()=>panel('history')}>历史</button>
-          <button className="primary" disabled={disabled} onClick={()=>panel('import')}>导入文章</button></>}
+        <span className="crumb">{active && active.title+'　›　'}写作</span>
+        {draft&&<><button className={'status '+draft.state} onClick={e=>draft.state==='conflict'?panel('conflict',e.currentTarget):draft.flush()}>{saveLabel(draft)}</button>
+          <button disabled={disabled} onClick={e=>panel('history',e.currentTarget)}>历史</button>
+          <button className="primary" disabled={disabled} onClick={e=>panel('import',e.currentTarget)}>导入文章</button></>}
       </header>
-      {error && <div role="alert">{error} <button onClick={()=>{report('');void refresh()}}>刷新目录</button></div>}
+      {!drawer && notice}
       {!draft ? <div className="paper"><small>私有草稿</small><h1>开始写作</h1><p>从项目目录打开文章，或者新建一篇私稿。</p>
         {groups.map(g=><button className="create" key={g.id} onClick={async()=>{
           const title=prompt('文档标题')?.trim();
@@ -256,17 +295,20 @@ function Workspace(){
             await refresh();await open(g.id,r.body.nodeId,intent);
           }catch(e){if(intent())report(String(e))}
         }}>＋　{g.title}</button>)}</div> :
-      <><div className="scroll" key={n}><div className="paper">
+      <>{['invalid','retry'].includes(draft.state)&&<div role="alert" className="save-warning">
+          <strong>{draft.error}</strong>
+          <div>本页仍保留修改。请用顶部按钮重试，离开前可先复制原文。</div>
+        </div>}
+      <div className="scroll" key={n}><div className="paper">
         <div className="meta"><b>▣ 私有草稿</b>　{active?.title}　第 {draft.base.rev} 版</div>
         {!source && (title?<textarea className="title" rows={1} aria-label="文章标题" value={title.text} placeholder="未命名"
           onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('title',e.target.value.replace(/[\r\n]/g,' '))}/>:<button onClick={()=>toggle(true)}>请检查源码中的标题</button>)}
-        {['invalid','retry'].includes(draft.state)&&<p role="alert">{draft.error}</p>}
         <Editor draft={draft} base={path} source={source} version={version}/>
       </div></div>
       <footer><button disabled={draft.ime} aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
-        <button disabled={draft.ime} onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
-      {props?.kind==='meta' && <Dialog title="文档属性" close={props.close}>
+        <button disabled={draft.ime} onClick={e=>panel('meta',e.currentTarget)}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
+      {props?.kind==='meta' && <Dialog title="文档属性" close={props.close} returnTo={props.returnTo}>
         <label>摘要<textarea disabled={!summary} value={summary?.text??''}
           onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('summary',e.target.value.replace(/[\r\n]/g,' '))}/></label>

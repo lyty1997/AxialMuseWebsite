@@ -15,7 +15,10 @@ export function Dialog({title,children,close,returnTo}:{title:string,children:Re
     focusVisible(dialog.querySelector('[data-dialog-focus]'));
     return ()=>{
       dialog.close();
-      if(!focusVisible(origin))focusVisible(host?.querySelector('.entry.selected .name,.row .name,.status,.menu'));
+      if(focusVisible(origin))return;
+      for(const selector of ['.entry.selected .name','.row .name','.status','.menu']){
+        if(focusVisible(host?.querySelector(selector)))break;
+      }
     };
   },[]);
   return <dialog ref={ref} onKeyDown={containTabs} onCancel={e=>{e.preventDefault();close()}} aria-label={title}>
@@ -23,8 +26,8 @@ export function Dialog({title,children,close,returnTo}:{title:string,children:Re
   </dialog>;
 }
 
-export type Props={draft:Draft,path:string,tag:string,assertActive:()=>void,close:()=>void,updated:()=>void};
-export function Compare({draft,path,close,updated,assertActive}:Props){
+export type Props={draft:Draft,path:string,tag:string,returnTo?:HTMLElement|null,assertActive:()=>void,close:()=>void,updated:()=>void};
+export function Compare({draft,path,close,updated,assertActive,returnTo}:Props){
   const [remote,set]=useState<Snapshot>();
   const [text,edit]=useState(draft.value.source);
   const [useLatest,preferLatest]=useState(false);
@@ -43,7 +46,7 @@ export function Compare({draft,path,close,updated,assertActive}:Props){
       if(chosen)void draft.flush();
     }catch(e){fail(String(e))}
   }
-  return <Dialog title="另一页已修改这篇文章" close={close}>
+  return <Dialog title="另一页已修改这篇文章" close={close} returnTo={returnTo}>
     {error && <p role="alert">{error}</p>}
     {remote && <>
       <Comparison path={path} decision={{index:useLatest?2:1,action:'合并后'}} sides={[
@@ -62,7 +65,7 @@ export function Compare({draft,path,close,updated,assertActive}:Props){
     </>}
   </Dialog>;
 }
-export function History({draft,path,tag,updated,close,assertActive}:Props){
+export function History({draft,path,tag,updated,close,assertActive,returnTo}:Props){
   const [list,set]=useState<Version[]>([]);
   const [hasMore,paginate]=useState(false);
   const [old,select]=useState<Data>();
@@ -91,7 +94,7 @@ export function History({draft,path,tag,updated,close,assertActive}:Props){
       updated();
     }catch(e){fail(String(e));lock(false)}
   }
-  return <Dialog title="版本历史" close={()=>{if(!busy)close()}}>
+  return <Dialog title="版本历史" close={()=>{if(!busy)close()}} returnTo={returnTo}>
     <div className="versions">{list.map(x=><button key={x.rev} disabled={busy} onClick={async()=>{
       lock(true);fail('');select(undefined);
       try{

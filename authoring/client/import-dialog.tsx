@@ -22,7 +22,7 @@ function inspect(file?:FileDraft){
   }catch(e){return {lines,paths:[],problem:message(e)}}
 }
 
-export function Import({draft,path,close,updated,assertActive}:Props){
+export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   const initial=useRef<Snapshot>({body:draft.base,tag:draft.tag}).current;
   const original=initial.body;
   const project=path.split('/')[2];
@@ -147,7 +147,7 @@ export function Import({draft,path,close,updated,assertActive}:Props){
     else close();
   }
   const title=fieldRange(original.source,'title')?.text||'未命名';
-  return <Dialog title={'导入文章 · '+title+' · 第 '+original.rev+' 版'} close={cancel}>
+  return <Dialog title={'导入文章 · '+title+' · 第 '+original.rev+' 版'} close={cancel} returnTo={returnTo}>
     {!transfer && <label>选择本地 Markdown<input type="file" accept=".md" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>}
     <p role="alert">{error||reason}</p>
     <p role="status">{checking?'正在核对本地配图…':feedback}</p>

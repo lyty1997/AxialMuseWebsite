@@ -3,6 +3,10 @@ const base='/api/v1/projects/docrestore/';
 const doc=id=>base+'docs/'+id;
 const transition=()=>document.dispatchEvent(new Event('visibilitychange'));
 const paint=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+function interrupted(status){
+  const stream=new ReadableStream({start(controller){controller.error(new TypeError('Failed to fetch'))}});
+  return new Response(stream,{status});
+}
 function input(field,value){
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);
   field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -110,6 +114,8 @@ async function switchDraft(mode,ui,api){
   let blocked=false,requests=0,offline=false,refreshes=0;
   window.fetch=async(path,options)=>{
     if(offline && path.startsWith('/api/v1/')){
+      if(mode==='denied-read')return interrupted(404);
+      if(mode==='expired-read')return interrupted(401);
       if(mode==='forbidden')return Response.json({code:'NOT_FOUND'},{status:404});
       if(mode==='expired')return Response.json({code:'SESSION_REQUIRED'},{status:401});
       throw new TypeError('Failed to fetch');
@@ -141,11 +147,11 @@ async function switchDraft(mode,ui,api){
   }else{
     await wait('disconnected',()=>offline);
     nodeName(a).click();
-    if(mode==='expired'){
+    if(mode==='expired' || mode==='expired-read'){
       await wait('session-closed',()=>find('.login') && !find('.workspace'));
       return;
     }
-    if(mode==='forbidden'){
+    if(mode==='forbidden' || mode==='denied-read'){
       await wait('access-denied',()=>find('article [role=alert]') && atRevision(b,1));
       offline=false;
       window.dispatchEvent(new Event('online'));
@@ -558,11 +564,213 @@ async function matchingMoves(mode,ui,{read,write,real,create}){
   verify('move-keyboard-cancel',writes===1 && (await read(route)).body.treeRev===result.treeRev);
 }
 
+async function resizeDialog({wait,verify,nodeName},{create}){
+  const id=await create('目录输入中切换宽度');
+  const peer=document.createElement('iframe');
+  peer.src='/peer';peer.width='1366';peer.height='820';
+  document.body.append(peer);
+  try{
+    const node=await wait('resize-node',()=>nodeName(id,peer.contentDocument));
+    const page=peer.contentDocument;
+    const trigger=node.parentElement.lastElementChild;
+    trigger.click();
+    const input=await wait('resize-edit',()=>page.querySelector('aside dialog[open] form input'));
+    input.focus();input.value='暂未提交';input.setSelectionRange(1,3);
+    const border=peer.offsetWidth-peer.clientWidth;
+    for(const width of [320,1366,820,821,390]){
+      peer.width=String(width+border);
+      const compact=width<=820;
+      await wait('resize-'+width+'-border-'+border,()=>peer.contentWindow.innerWidth===width
+        && page.querySelector('article').inert===compact && !!page.querySelector('aside.open')===compact);
+      verify('resize-input',page.activeElement===input && input.value==='暂未提交' && input.selectionStart===1 && input.selectionEnd===3);
+    }
+    page.querySelector('dialog header button').click();
+    await wait('resize-dismiss',()=>!page.querySelector('dialog') && page.activeElement===trigger);
+  }finally{peer.remove()}
+}
+
+async function drawerConflict({wait,verify,find,button,nodeName,atRevision},{real,create,append,read}){
+  const id=await create('目录中的冲突');
+  transition();
+  const menu=find('.menu');
+  menu.click();
+  (await wait('conflict-node',()=>nodeName(id))).click();
+  await wait('conflict-base',()=>atRevision(id,1));
+  await append(id,'另一页');
+  const release=Promise.withResolvers();
+  window.fetch=async(url,options)=>{
+    if(url===doc(id) && options?.method==='PUT')await release.promise;
+    return real(url,options);
+  };
+  input(find('.title'),'本页暂存');
+  find('.status').click();
+  menu.click();
+  await wait('conflict-drawer',()=>find('aside.open') && find('.status.saving'));
+  nodeName(id).parentElement.lastElementChild.click();
+  const alias=await wait('conflict-alias',()=>find('aside dialog form input'));
+  alias.focus();
+  release.resolve();
+  await wait('conflict-pending',()=>find('.status.conflict'));
+  await paint();
+  verify('conflict-no-interrupt',!find('article dialog') && document.activeElement===alias);
+  find('dialog header button').click();
+  await wait('conflict-drawer-return',()=>!find('dialog'));
+  find('.drawer-close').click();
+  await wait('conflict-ready',()=>button('保存合并结果'));
+  verify('conflict-label',find('article>header').scrollWidth<=innerWidth && find('.status').clientHeight<=44);
+  find('dialog header button').click();
+  await wait('conflict-dismissed',()=>!find('dialog'));
+  menu.click();
+  (await wait('conflict-reopen-drawer',()=>find('.drawer-close'))).click();
+  await wait('conflict-closed-drawer',()=>!find('aside.open'));
+  await paint();
+  verify('conflict-stays-dismissed',!find('dialog') && document.activeElement===menu);
+  find('.status').click();
+  (await wait('conflict-explicit',()=>button('保存合并结果'))).click();
+  await wait('conflict-saved',()=>find('.status.saved') && atRevision(id,3));
+  verify('conflict-result',(await read(doc(id))).body.source.includes('本页暂存'));
+}
+
+async function surface(mode,ui,api){
+  const {wait,verify,find,button,nodeName,atRevision}=ui;
+  const {real,create,read}=api;
+  const compact=matchMedia('(max-width:820px)').matches;
+  if(mode==='surface-lock')verify('needs-drawer',compact);
+  const active=()=>document.activeElement;
+  const tab=(from,to,shiftKey=false)=>{
+    from.focus();
+    const event=new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'Tab',shiftKey});
+    from.dispatchEvent(event);
+    verify('focus-boundary',event.defaultPrevented && active()===to);
+  };
+  const close=async trigger=>{
+    find('dialog header button').click();
+    await wait('focus-return',()=>!find('dialog') && active()===trigger);
+  };
+  verify('empty-path',find('.crumb').textContent.trim()==='写作');
+  const title='坐标与像素'.repeat(9)+'File'.repeat(36);
+  const id=await create(title);
+  transition();
+  const menu=find('.menu');
+  if(compact)menu.click();
+  (await wait('surface-node',()=>nodeName(id))).click();
+  await wait('surface-open',()=>atRevision(id,1) && !find('aside.open'));
+  const field=find('.title');
+  const fits=el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1;
+  verify('title-fits',field.value===title && fits(field));
+  if(compact){
+    menu.click();
+    const drawer=await wait('drawer-open',()=>find('aside.open'));
+    verify('drawer-initial',active()===nodeName(id));
+    find('.status').focus();
+    verify('drawer-isolation',drawer.contains(active()) && find('article').inert);
+    const first=drawer.querySelector('button'),last=drawer.querySelector('footer button');
+    tab(last,first);tab(first,last,true);
+    const manage=nodeName(id).parentElement.lastElementChild;
+    manage.click();
+    const header=await wait('nested-dialog',()=>find('aside dialog[open] header button'));
+    const save=Array.from(document.querySelectorAll('dialog form button')).at(-1);
+    tab(save,header);tab(header,save,true);
+    if(mode==='surface-lock'){
+      const peer=document.createElement('iframe');
+      peer.src='/peer';peer.hidden=true;document.body.append(peer);
+      (await wait('surface-peer',()=>peer.contentDocument.querySelector('aside footer button'))).click();
+      await wait('surface-locked',()=>find('.login input') && !find('.workspace,dialog,[inert]'));
+      verify('focus-login',active()===find('.login input'));
+      ui.login();
+      await wait('surface-login',()=>find('.create'));
+      verify('surface-clear',!find('aside.open,dialog,[inert],.title'));
+      return;
+    }
+    await close(manage);
+    drawer.querySelector(':scope > button').click();
+    await wait('drawer-import',()=>find('article dialog[open]') && !find('aside.open,[inert]'));
+    await close(menu);
+  }
+  for(const label of ['历史','文档属性','导入文章']){
+    field.focus();
+    const trigger=button(label);
+    trigger.click();
+    await wait('article-dialog',()=>find('article dialog[open]')?.contains(active()));
+    if(label==='历史')await wait('history-ready',()=>find('.versions button:not(:disabled)'));
+    await close(trigger);
+  }
+  const attempts=[];
+  window.fetch=async(url,options)=>{
+    if(url===doc(id) && options?.method==='PUT'){
+      attempts.push(options.headers['Idempotency-Key']);
+      if(attempts.length===1){
+        if(mode==='surface-receipt'){
+          const response=await real(url,options);
+          verify('receipt-accepted',response.ok);
+          return interrupted(response.status);
+        }
+        if(mode==='surface-service')return new Response('无法读取',{status:503});
+        throw new TypeError('Failed to fetch');
+      }
+    }
+    return real(url,options);
+  };
+  input(field,title+'改');
+  const scroll=find('.scroll');
+  scroll.scrollTop=scroll.scrollHeight;
+  find('.status').click();
+  await wait('surface-retry',()=>find('.status.retry'));
+  await paint();
+  const lines=element=>{
+    const r=document.createRange();
+    r.selectNodeContents(element);
+    return new Set(Array.from(r.getClientRects(),rect=>rect.y)).size;
+  };
+  const actions=Array.from(document.querySelectorAll('article>header button')).filter(b=>b.getClientRects().length);
+  const warning=find('article [role=alert]');
+  const alert=warning?.textContent;
+  verify('surface-labels',actions.length===(compact?4:3) && actions.every(b=>lines(b)===1 && fits(b))
+    && fits(find('article>header')) && fits(field) && document.documentElement.scrollWidth<=innerWidth);
+  verify('surface-cause',alert?.includes('保留') && alert.includes('重试') && !alert.includes('Failed to fetch')
+    && (mode==='surface-service'?alert.includes('503') && !find('.status').textContent.includes('连接中断'):alert.includes('连接中断')));
+  verify('surface-visible',warning.getBoundingClientRect().top>=find('article>header').getBoundingClientRect().bottom
+    && warning.getBoundingClientRect().bottom<=innerHeight);
+  verify('surface-kept',field.value===title+'改' && (await read(doc(id))).body.rev===(mode==='surface-receipt'?2:1));
+  if(mode==='surface-service'){
+    if(compact){
+      menu.click();
+      await wait('surface-drawer-again',()=>find('aside.open'));
+    }
+    find('aside footer button').click();
+    const notice=await wait('surface-unsaved',()=>Array.from(document.querySelectorAll('[role=alert]'))
+      .find(n=>n.textContent.includes('未送达')));
+    verify('surface-action',!notice.textContent.includes('刷新目录') && attempts.length===1 && field.value===title+'改');
+    if(compact){
+      button('返回写作').click();
+      await wait('surface-return',()=>!find('aside.open') && active()===menu);
+    }
+  }
+  find('.status').click();
+  await wait('surface-saved',()=>find('.status.saved') && atRevision(id,2));
+  verify('surface-result',attempts.length===2 && attempts[0] && attempts[0]===attempts[1]
+    && !find('article [role=alert]') && (await read(doc(id))).body.source.includes(title+'改'));
+  if(mode==='surface-service'){
+    await wait('surface-tree-saved',()=>nodeName(id).title===title+'改');
+    let reloads=0;
+    window.fetch=async(url,options)=>{
+      if(url==='/api/v1/projects' && ++reloads===1)throw new TypeError('Failed to fetch');
+      return real(url,options);
+    };
+    transition();
+    (await wait('surface-tree-retry',()=>button('刷新目录'))).click();
+    await wait('surface-tree-reloaded',()=>reloads===2 && !find('article [role=alert]') && atRevision(id,2));
+  }
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
+    if(mode==='surface-resize')return await resizeDialog(ui,api);
+    if(mode==='surface-conflict')return await drawerConflict(ui,api);
+    if(['surface','surface-lock','surface-receipt','surface-service'].includes(mode))return await surface(mode,ui,api);
     if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
-    if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
+    if(['receipt','offline','lost','forbidden','expired','denied-read','expired-read'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
     if(['move-matching','move-stale','move-race'].includes(mode))return await matchingMoves(mode,ui,api);
     if(['photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',

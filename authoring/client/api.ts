@@ -33,6 +33,11 @@ const messages:Record<string,string>={
   LOGIN_FAILED:'登录失败',REQUEST_LIMIT:'文件过大',IMAGE_LIMIT:'图片超过限制',
   INVALID_TREE:'请为后建文档指定位置',CSRF_REQUIRED:'请重新登录'
 };
+function rejection(status:number,code?:string){
+  if(status===401 || code==='CSRF_REQUIRED' || (status===403 && !code))window.dispatchEvent(new Event('locked'));
+  const detail=code && messages[code];
+  return new Failure(status,detail || '请求失败（HTTP '+status+'），请重新核对后重试');
+}
 export async function request(path:string, method='GET',data?:unknown, tag?:string,id?:string) {
   if(path==='/session' && method==='POST')invalidateSession();
   const started=generation,view=sessionView;
@@ -48,19 +53,24 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
     }else if(data) headers['Content-Type']='application/json';
   }
   const bodyBytes=data instanceof File?data:JSON.stringify(data);
-  const response=await fetch('/api/v1'+path,{method,headers,cache:'no-store',
-    body:bodyBytes,signal:AbortSignal.timeout(30000)}).catch((e:unknown)=>{
-      if(started!==generation)throw new SessionChanged();
-      if(e instanceof TypeError || (e instanceof DOMException && e.name==='TimeoutError'))throw new Disconnected();
-      throw e;
-    });
-  const body=response.status===204?{}:await response.json();
-  // 旧请求既不能恢复退出前的视图，也不能用迟到的 401 关掉新会话。
-  if(started!==generation || (path==='/session' && method!=='DELETE' && view!==sessionView))throw new SessionChanged();
-  if(!response.ok){
-    if(response.status===401 || body.code==='CSRF_REQUIRED')window.dispatchEvent(new Event('locked'));
-    throw new Failure(response.status,messages[body.code]??'请求失败，请重新核对后重试');
+  const assertCurrent=()=>{
+    if(started!==generation || (path==='/session' && method!=='DELETE' && view!==sessionView))throw new SessionChanged();
+  };
+  let response:Response|undefined,body;
+  try{
+    response=await fetch('/api/v1'+path,{method,headers,cache:'no-store',
+      body:bodyBytes,signal:AbortSignal.timeout(30000)});
+    body=response.status===204?{}:await response.json();
+  }catch(e){
+    // 先排除旧会话。已收到的拒绝不因响应体中断而变成可取回本页输入的断线。
+    assertCurrent();
+    if(response && !response.ok)throw rejection(response.status);
+    if(e instanceof TypeError || (e instanceof DOMException && e.name==='TimeoutError'))throw new Disconnected();
+    if(e instanceof SyntaxError)throw Error('服务器回执无法解析，请重试');
+    throw e;
   }
+  assertCurrent();
+  if(!response.ok)throw rejection(response.status,body?.code);
   if(path==='/session')csrf=body.csrf??'';
   if(method!=='GET' && path!=='/session' && response.headers.get('idempotency-key')!==headers['Idempotency-Key']){
     throw new Error('保存回执与操作不符，请重试');
