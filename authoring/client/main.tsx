@@ -34,7 +34,8 @@ type Group={id:string,title:string,tree:Outline};
 type Notice=string|{action:'refresh'|'pending',message:string};
 type Panel={kind:'history'|'conflict'|'import'|'meta',draft:Draft,path:string,tag:string,returnTo?:HTMLElement|null};
 function Workspace(){
-  const [ready,enter]=useState(false);
+  const [sessionView,enter]=useState(0);
+  const ready=sessionView!==0;
   const [groups,groupsTo]=useState<Group[]>([]);
   const [selected,choose]=useState({p:'',n:''});
   const {p,n}=selected;
@@ -81,8 +82,8 @@ function Workspace(){
   function reveal(current:()=>boolean){
     if(!current())return;
     authorized.current=true;
-    document.documentElement.classList.remove('conceal');
-    enter(true);
+    // 页面返回时工作台可能仍挂载。每次通过复核都要重新读取暂停期间的队列状态。
+    enter(view=>view+1);
   }
   async function login(password:FormDataEntryValue|null){
     const current=advanceSessionView();
@@ -111,14 +112,17 @@ function Workspace(){
     activePanel.current=next;
     setDialog(next);
   }
-  function lock(){
+  function hide(){
     authorized.current=false;
+    loading.current++;reading.current++;advanceSessionView();
+    document.documentElement.classList.add('conceal');
+    for(const draft of drafts.values())draft.pause();
+  }
+  function lock(){
+    hide();
     invalidateSession();
-    reading.current++;loading.current++;enter(false);panel('');report('');groupsTo([]);expand(false);
-    for(const [id,d] of drafts){
-      d.pause();
-      if(d.state==='saved')drafts.delete(id);
-    }
+    enter(0);panel('');report('');groupsTo([]);expand(false);
+    for(const [id,d] of drafts)if(d.state==='saved')drafts.delete(id);
     choose(old=>drafts.has(address(old.p,old.n))?old:{p:'',n:''});
   }
   async function refresh(){
@@ -133,34 +137,40 @@ function Workspace(){
   async function open(project:string,node:string,select?:()=>boolean){
     const current=select??navigation(false);
     if(!current())return;
-    if(draft?.ime){report('请先完成当前输入');return}
-    if(select && draft?.state==='dirty')void draft.flush();
+    const leaving=drafts.get(path);
+    if(leaving?.ime){report('请先完成当前输入');return}
+    if(select && leaving?.state==='dirty')void leaving.flush();
+    // 等待期间可见性同步可能换入同一篇稿件的新版本。每次离开都要核对当前输入。
+    const canFinish=()=>current() && !drafts.get(path)?.ime;
     const route=address(project,node);
     const display=()=>{
       choose({p:project,n:node});expand(false);report('');
     };
     try{
       const latest=await request(route);
-      if(!current() || draft?.ime)return;
+      if(!canFinish())return;
       const previous=drafts.get(route);
       if(latest.body.nodeId!==node || (previous && latest.body.articleId!==previous.base.articleId))throw Error('读取结果与所选文稿不符');
       if(!previous || (!previous.ime && previous.state==='saved' && latest.body.rev>previous.base.rev)){
-        // 监听稿件本身的版本推进。即使作者已打开别稿，写入回执也要刷新目录。
-        let known=latest.body.rev;
-        const attached:Draft=draftFor(route,latest,()=>{
+        // 首次读到的版本也可能已领先目录。读入和后续保存共用一个推进点，
+        // 由服务端目录决定默认名称和显式别名，迟到的旧目录由 reading 排除。
+        const outline=groups.find(group=>group.id===project)?.tree;
+        let known=outline?.documents.find(doc=>doc.nodeId===node)?.rev??0;
+        const changed=()=>{
           if(!authorized.current || drafts.get(route)!==attached)return;
           notify();
-          if(known!==attached.base.rev){
+          if(known<attached.base.rev){
             known=attached.base.rev;
             void refresh();
           }
-        });
+        };
+        const attached:Draft=draftFor(route,latest,changed);
         drafts.set(route,attached);
-        if(!select)notify();
+        changed();
       }
       if(select)display();
     }catch(e){
-      if(!current() || draft?.ime)return;
+      if(!canFinish())return;
       const local=drafts.get(route);
       // 只有连接失败才取回本页未送达输入。拒绝访问和会话失效不能退回缓存。
       if(select && e instanceof Disconnected && local && !local.paused && local.state!=='saved')display();
@@ -176,32 +186,35 @@ function Workspace(){
   useLayoutEffect(()=>{
     const otherTabs=new BroadcastChannel('author-session');
     channel.current=otherTabs;
-    const hide=()=>{authorized.current=false;loading.current++;reading.current++;advanceSessionView();document.documentElement.classList.add('conceal')};
-    const stop=()=>{hide();lock()};
-    otherTabs.onmessage=stop;
+    otherTabs.onmessage=lock;
     const check=async()=>{
       const current=advanceSessionView();
       try{
         await request('/session');
         reveal(current);
-      }catch(e){if(current() && !(e instanceof SessionChanged))stop()}
+      }catch(e){if(current() && !(e instanceof SessionChanged))lock()}
     };
     const resume=(event:PageTransitionEvent)=>{if(event.persisted)void check()};
-    window.addEventListener('locked',stop);
+    window.addEventListener('locked',lock);
     window.addEventListener('pagehide',hide);
     window.addEventListener('pageshow',resume);
     void check();
-    return ()=>{advanceSessionView();otherTabs.close();window.removeEventListener('locked',stop);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
+    return ()=>{advanceSessionView();otherTabs.close();window.removeEventListener('locked',lock);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',resume)};
   },[]);
+  useLayoutEffect(()=>{
+    if(!ready || !authorized.current)return;
+    for(const draft of drafts.values())draft.resume();
+    document.documentElement.classList.remove('conceal');
+  },[sessionView]);
   useEffect(()=>{
-    if(!ready)return;
+    if(!ready || !authorized.current)return;
     void refresh();
     if(n)void open(p,n);
-    for(const d of drafts.values())d.resume();
-  },[ready]);
+  },[sessionView]);
   useEffect(()=>{
     if(!ready)return;
     const sync=()=>{
+      if(!authorized.current)return;
       if(document.hidden){
         for(const d of drafts.values())if(d.state==='dirty')void d.flush();
       } else {
@@ -209,8 +222,11 @@ function Workspace(){
         if(n && !dialog && !dirty(path))void open(p,n);
       }
     };
-    const retry=()=>{for(const d of drafts.values())if(d.state==='retry')void d.flush()};
-    const timer=setInterval(()=>{if(!document.hidden)void request('/session').catch(()=>{})},60000);
+    const retry=()=>{
+      if(!authorized.current)return;
+      for(const d of drafts.values())if(d.state==='retry')void d.flush();
+    };
+    const timer=setInterval(()=>{if(authorized.current && !document.hidden)void request('/session').catch(()=>{})},60000);
     window.addEventListener('online',retry);
     document.addEventListener('visibilitychange',sync);
     return ()=>{clearInterval(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',sync)};

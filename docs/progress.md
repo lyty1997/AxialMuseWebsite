@@ -6,6 +6,8 @@
 
 ## 2027-01-01 — 写作空间第二轮联调
 
+- [第一组 95ef75a 的 dev CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53126738518) 成功。D-187 主站隔离回归 264/264，补测 820 像素 5/5。第二组 #111、#113、#115 统一会话中断判据、已读版本与目录联动，修复时序 A 和 B。双端点各 66/66，Chrome 专项 43/43，另通过同库六步和九种登录。见[保存、重登与版本同步](engineering/authoring-stage-one.md#第二组--保存重登与版本同步)。系统输入法和真实往返缓存命中未验。
+
 - 第一组 #112 防止把嵌套多行文字作为标题或摘要，统一编辑与两种合并框的行尾来源。双端点各 65/65，服务与解码 4/4，Chrome 专项 20/20 和同库六步通过。见[原文与字段](engineering/authoring-stage-one.md#第一组--原文与字段)。真实编辑器的分组撤销重做待 Windows 复验。
 
 - 按[第二轮联调授权](architecture/open-decisions.md#2027-01-01-写作空间第二轮联调)从 dev@ea7f10d 串行复核八项缺陷及两项时序，见[分项验收](engineering/authoring-stage-one.md#2027-01-01-第二轮联调)。复用原锁隔离环境，完整编辑器仍需 Windows 复验。

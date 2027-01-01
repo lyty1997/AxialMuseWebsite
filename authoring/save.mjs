@@ -1,3 +1,8 @@
+// 同一判据供会话视图和保存队列使用。权限拒绝不能因登录而自动重放。
+export function sessionInterrupted(error) {
+  return error.status===401 || (error.status===403 && error.code==='CSRF_REQUIRED');
+}
+
 // 一个实例只对应一篇稿件。发出的快照在明确收到结果前保持不变。
 export class Draft {
   constructor(doc,tag,send,notify) {
@@ -139,7 +144,7 @@ export class Draft {
       if(error.status===412) {
         this.status='conflict';
         this.sent=null;
-      } else if(error.status>=400 && error.status<500 && error.status!==401) {
+      } else if(error.status>=400 && error.status<500 && !sessionInterrupted(error)) {
         this.sent=null;
         this.status='invalid';
       } else this.status='retry';

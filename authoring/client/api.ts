@@ -1,4 +1,4 @@
-import {Draft} from '../save.mjs';
+import {Draft,sessionInterrupted} from '../save.mjs';
 let csrf='';
 let generation=0;
 // 页面返回时只让最新一次会话确认更新凭据。隐藏不取消已送出的文稿保存。
@@ -17,7 +17,7 @@ export type Outline={projectId:string,children:Node[],treeTag:string,treeRev:num
 export type Version={rev:number,savedAt:string,restoredFrom:number|null};
 export type Snapshot={body:Data,tag:string};
 export class Failure extends Error {
-  constructor(readonly status:number,message:string){super(message)}
+  constructor(readonly status:number,message:string,readonly code?:string){super(message)}
 }
 export class SessionChanged extends Failure {
   constructor(){super(401,'会话已更换')}
@@ -34,9 +34,11 @@ const messages:Record<string,string>={
   INVALID_TREE:'请为后建文档指定位置',CSRF_REQUIRED:'请重新登录'
 };
 function rejection(status:number,code?:string){
-  if(status===401 || code==='CSRF_REQUIRED' || (status===403 && !code))window.dispatchEvent(new Event('locked'));
   const detail=code && messages[code];
-  return new Failure(status,detail || '请求失败（HTTP '+status+'），请重新核对后重试');
+  const error=new Failure(status,detail || '请求失败（HTTP '+status+'），请重新核对后重试',code);
+  // 无法读取 403 的具体原因时仍隐藏私稿，但不能据此把业务拒绝视作可重放。
+  if(sessionInterrupted(error) || (status===403 && !code))window.dispatchEvent(new Event('locked'));
+  return error;
 }
 export async function request(path:string, method='GET',data?:unknown, tag?:string,id?:string) {
   if(path==='/session' && method==='POST')invalidateSession();

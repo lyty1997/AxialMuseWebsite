@@ -60,6 +60,38 @@ test('丢回执后重登先重放原快照，再发送完成的后续编辑',asy
   assert.equal(draft.base.rev,3);
 });
 
+test('重放中断只为明确的会话错误保留操作，业务拒绝与真冲突不自动重试',async()=>{
+  for(const [status,code,expected] of [[401,'SESSION_REQUIRED','retry'],[403,'CSRF_REQUIRED','retry'],
+    [403,'ORIGIN_DENIED','invalid'],[403,undefined,'invalid'],[400,'CSRF_REQUIRED','invalid'],
+    [409,'OPERATION_REUSED','invalid'],[412,'REVISION_CONFLICT','conflict']]){
+    const {draft,calls}=capture(op=>{
+      if(calls.length===1)throw Error('回执丢失');
+      if(calls.length===2){
+        draft.pause();
+        throw Object.assign(Error('合成拒绝'),{status,code});
+      }
+      return op.tag==='"v1"'?receipt:{...receipt,rev:3,nextMatch:'"v3"'};
+    });
+    draft.edit({source:'甲'});await draft.flush();
+    draft.edit({source:'甲乙'});await draft.flush();
+    assert.equal(draft.state,expected);
+    assert.equal(calls[0],calls[1]);
+    draft.resume();await draft.flight;
+    assert.equal(draft.value.source,'甲乙');
+    if(expected==='retry'){
+      assert.equal(calls.length,4);
+      assert.equal(calls[0],calls[2]);
+      assert.notEqual(calls[3].id,calls[0].id);
+      assert.equal(calls[3].tag,'"v2"');
+      assert.equal(draft.base.source,'甲乙');
+      assert.equal(draft.base.rev,3);
+    }else{
+      assert.equal(draft.state,expected);
+      assert.equal(calls.length,2);
+    }
+  }
+});
+
 test('组词已经结束，最后一笔输入与暂停相邻时不漏字',async()=>{
   const {draft,calls}=capture();
   draft.composing(true);draft.edit({source:'正文xia'});
