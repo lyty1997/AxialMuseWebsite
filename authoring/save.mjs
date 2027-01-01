@@ -59,10 +59,15 @@ export class Draft {
       || typeof nextMatch!=='string' || !/^"[a-z0-9._-]+"$/i.test(nextMatch)
       || changed===(nextMatch===tag))throw Error('回执与原操作不符');
   }
+  checkRestore(old,tag) {
+    if(this.paused || this.state!=='saved' || this.ime || this.tag!==tag
+      || old.nodeId!==this.base.nodeId || old.articleId!==this.base.articleId
+      || !Number.isSafeInteger(old.rev) || old.rev<1 || old.rev>=this.base.rev)throw Error('所选历史与当前文稿不符');
+  }
   restored(old,tag,receipt) {
+    this.checkRestore(old,tag);
     this.verifyReceipt(tag,receipt);
-    if(this.state!=='saved' || this.ime || old.nodeId!==this.base.nodeId || old.articleId!==this.base.articleId
-      || !receipt.changed || receipt.restoredFrom!==old.rev)throw Error('恢复结果与所选版本不符');
+    if(!receipt.changed || receipt.restoredFrom!==old.rev)throw Error('恢复结果与所选版本不符');
     this.base=this.value={...this.base,source:old.source,assets:old.assets,rev:receipt.rev};
     this.tag=receipt.nextMatch;
     this.notify();
@@ -114,7 +119,7 @@ export class Draft {
   }
   resolve(latest,tag,chosen) {
     if(this.state!=='conflict') throw Error('请先对照版本');
-    if(latest.nodeId!==this.base.nodeId || latest.rev<=this.base.rev || !Number.isSafeInteger(latest.rev)
+    if(latest.nodeId!==this.base.nodeId || latest.articleId!==this.base.articleId || latest.rev<=this.base.rev || !Number.isSafeInteger(latest.rev)
       || tag===this.tag || !/^"[a-z0-9._-]+"$/i.test(tag))throw Error('对照版本与当前稿不符');
     this.base=latest;
     this.tag=tag;

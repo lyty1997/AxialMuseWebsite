@@ -3,13 +3,14 @@ import {Outline,Node,request,Version} from './api';
 import {Dialog} from './dialogs';
 
 type Props={
-  title:string,tree:Outline,current:string,open:(id:string)=>void,
+  title:string,tree:Outline,current:string,open:(id:string,current:()=>boolean)=>void,
+  navigation:()=>()=>boolean,
   dirty:(id:string)=>boolean,refresh:()=>Promise<void>,report:(s:string)=>void
 };
 function flat(nodes:Node[]):Node[]{
   return nodes.flatMap(n=>[n,...flat(n.children)]);
 }
-export function Project({tree,title,current,open,dirty,refresh,report}:Props){
+export function Project({tree,title,current,open,dirty,refresh,report,navigation}:Props){
   const [fold,toggle]=useState(false);
   const [closed,collapse]=useState<string[]>([]);
   const [item,edit]=useState<Node & {treeTag:string}>();
@@ -35,7 +36,7 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
     if(document.activeElement!==document.body && !section.current?.contains(document.activeElement))return;
     section.current?.querySelector<HTMLButtonElement>('[data-node="'+CSS.escape(id)+'"]')?.focus();
   },[tree,busy]);
-  async function commit(command:object,restore=false,moving?:{id:string,parent:string|null}){
+  async function commit(command:object,restore=false,moving?:{id:string,parent:string|null},created?:()=>boolean){
     if(busy || stale)return;
     lock(true);fail('');
     try{
@@ -47,22 +48,25 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
         collapse(previous=>previous.filter(id=>!ancestors.has(id)));
       }
       await refresh();
+      if(created && !created())return;
       edit(undefined);show(undefined);toggle(false);
-      if(body.nodeId)open(body.nodeId);
+      if(created && body.nodeId)open(body.nodeId,created);
     }catch(e){fail(String(e));report(String(e));await refresh()}
     finally{lock(false)}
   }
   function create(parentId:string|null) {
     const title=prompt('文档标题')?.trim();
-    if(title)void commit({op:'create',title,parentId,beforeId:null});
+    if(title)void commit({op:'create',title,parentId,beforeId:null},false,undefined,navigation());
   }
   async function history(){
     if(busy || stale)return;
+    const current=navigation();
     lock(true);
     try{
       fail('');
       const before=older?.versions.at(-1)?.rev;
       const rows:Version[]=(await request(url+'/history'+(before?'?before='+before:''))).body;
+      if(!current())return;
       const versions=[...older?.versions??[],...rows];
       if(versions.length)show({versions,treeTag:condition,more:rows.length===30});
       else report('此项目暂无目录历史');
@@ -71,8 +75,10 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
     finally{lock(false)}
   }
   async function restore(rev:number) {
+    const current=navigation();
     try{
       const saved:Node[]=(await request(url+'?rev='+rev)).body.children;
+      if(!current())return;
       const seen=new Set(flat(saved).map(n=>n.nodeId));
       const extra=items.filter(x=>!seen.has(x.nodeId));
       if(!confirm('恢复目录到第 '+rev+' 版？正文不变。'+(extra.length?'以下后建文档将依次放在根目录末尾：'+extra.map(label).join('、'):'')))return;
@@ -123,7 +129,7 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
           }}>
           {n.children.length?<button aria-label="展开或折叠子文章" aria-expanded={!hidden} onClick={()=>collapse(hidden?closed.filter(k=>k!==id):[...closed,id])}>{hidden?'▸':'▾'}</button>:<span className="leaf">▤</span>}
           <button className="name" data-node={id} title={label(n)} aria-current={id===current?'page':undefined}
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" onClick={()=>open(id)} onKeyDown={e=>{
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" onClick={()=>open(id,navigation())} onKeyDown={e=>{
             if(!e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing)return;
             if(e.key==='ArrowUp'||e.key==='ArrowDown'){
               e.preventDefault();void neighbor(id,e.key==='ArrowUp'?-1:1)?.();
@@ -131,7 +137,7 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
               e.preventDefault();void changeLevel(id,e.key==='ArrowRight');
             }
           }}>{dirty(id)?'● ':''}{label(n)}</button>
-          <button aria-label={'管理'+label(n)} onClick={()=>{fail('');edit({...n,treeTag:tree.treeTag})}}>···</button>
+          <button aria-label={'管理'+label(n)} onClick={()=>{navigation();fail('');edit({...n,treeTag:tree.treeTag})}}>···</button>
         </div>
         {!hidden && !!n.children.length && branch(n.children,id)}
       </li>;
@@ -164,7 +170,7 @@ export function Project({tree,title,current,open,dirty,refresh,report}:Props){
       </fieldset>
       <p role="alert">{stale?'目录已变化，请关闭后重新核对位置和文案':error}</p>
     </Dialog>}
-    {older && <Dialog title="目录历史" close={()=>{if(!busy)show(undefined)}}>
+    {older && <Dialog title="目录历史" close={()=>{if(!busy){navigation();show(undefined)}}}>
       {older.versions.map(v=><button key={v.rev} disabled={busy||stale||v.rev===tree.treeRev} onClick={()=>restore(v.rev)}>恢复第 {v.rev} 版 · {new Date(v.savedAt).toLocaleString()}</button>)}
       {older.more && <button disabled={busy||stale} onClick={history}>更早版本</button>}
       <p role="alert">{stale?'目录已变化，请关闭后重新查看历史':error}</p>

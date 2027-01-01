@@ -21,7 +21,7 @@ function inspect(file?:FileDraft){
   }catch(e){return {lines,paths:[],problem:message(e)}}
 }
 
-export function Import({draft,path,close,updated}:Props){
+export function Import({draft,path,close,updated,assertActive}:Props){
   const initial=useRef<Snapshot>({body:draft.base,tag:draft.tag}).current;
   const original=initial.body;
   const project=path.split('/')[2];
@@ -43,6 +43,7 @@ export function Import({draft,path,close,updated}:Props){
     try{
       if(!/\.md$/i.test(file.name)||file.size>1048576)throw Error('请选择不超过 1 MiB 的 Markdown 文件');
       const input=prepareImport(new Uint8Array(await file.arrayBuffer()),original,project);
+      assertActive();
       set({...input,name:file.name});
       edit(input.body);
     }catch(e){fail(message(e))}finally{lock(false)}
@@ -60,13 +61,15 @@ export function Import({draft,path,close,updated}:Props){
       const op=uploads.get(file)??crypto.randomUUID();
       uploads.set(file,op);
       try{
+        assertActive();
         const {body}=await request(path+'/assets','POST',file,undefined,op);
+        assertActive();
         if(body.name!==name || body.size!==file.size || !body.assetId)throw Error('图片回执不符');
         assets[name]=body.assetId;
       }catch(e){throw Error(name+' · '+message(e))}
     }
     const file={...original,source:input.source,assets};
-    const queue=draftFor(path,initial,()=>{});
+    const queue=draftFor(path,initial,()=>{},assertActive);
     queue.edit({source:file.source,assets});
     return {queue,file};
   }
@@ -74,8 +77,10 @@ export function Import({draft,path,close,updated}:Props){
     if(!plan || !selected || busy)return;
     lock(true);fail('');show('');
     try{
+      assertActive();
       if(initial.tag!==draft.tag || draft.state!=='saved')throw Error('目标版本已变化，请重新打开导入');
       const attempt=transfer??await stage(selected,plan);
+      assertActive();
       const {queue,file}=attempt;
       retain(attempt);
       if(latest && queue.state==='conflict'){
@@ -91,8 +96,10 @@ export function Import({draft,path,close,updated}:Props){
       }
       // 即使和打开时逐字相同，也要由服务端检查同一个强条件。断线后沿用在途操作。
       await queue.flush();
+      assertActive();
       if(queue.state==='conflict'){
         const fresh=await request(path);
+        assertActive();
         if(fresh.body.nodeId!==original.nodeId || fresh.body.articleId!==original.articleId
           || fresh.body.rev<=queue.base.rev)throw Error('请重新核对目标文章和版本');
         compare(fresh);preferLatest(false);

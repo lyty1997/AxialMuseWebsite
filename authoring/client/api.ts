@@ -22,6 +22,9 @@ export class Failure extends Error {
 export class SessionChanged extends Failure {
   constructor(){super(401,'会话已更换')}
 }
+export class Disconnected extends Error {
+  constructor(){super('连接中断，请检查网络后重试')}
+}
 const messages:Record<string,string>={
   MANAGED_FIELD:'不能修改文章身份、所属项目或发布信息',
   INVALID_ANCHOR:'目标位置已改变',INVALID_PARENT:'不能移动到自身或后代',
@@ -44,8 +47,13 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
       headers['X-File-Size']=String(data.size);
     }else if(data) headers['Content-Type']='application/json';
   }
+  const bodyBytes=data instanceof File?data:JSON.stringify(data);
   const response=await fetch('/api/v1'+path,{method,headers,cache:'no-store',
-    body:data instanceof File?data:JSON.stringify(data),signal:AbortSignal.timeout(30000)});
+    body:bodyBytes,signal:AbortSignal.timeout(30000)}).catch((e:unknown)=>{
+      if(started!==generation)throw new SessionChanged();
+      if(e instanceof TypeError || (e instanceof DOMException && e.name==='TimeoutError'))throw new Disconnected();
+      throw e;
+    });
   const body=response.status===204?{}:await response.json();
   // 旧请求既不能恢复退出前的视图，也不能用迟到的 401 关掉新会话。
   if(started!==generation || (path==='/session' && method!=='DELETE' && view!==sessionView))throw new SessionChanged();
@@ -59,8 +67,11 @@ export async function request(path:string, method='GET',data?:unknown, tag?:stri
   }
   return {body,tag:response.headers.get('etag')??''};
 }
-export function draftFor(path:string,s:Snapshot,notify:()=>void) {
+export function draftFor(path:string,s:Snapshot,notify:()=>void,beforeWrite?:()=>void) {
+  if(!s.body.nodeId || !s.body.articleId || !path.endsWith('/docs/'+s.body.nodeId))throw Error('读取结果与所选文稿不符');
   return new Draft(s.body,s.tag,async({value,id,tag}:{value:Data,id:string,tag:string})=>{
+    beforeWrite?.();
+    if(value.nodeId!==s.body.nodeId || value.articleId!==s.body.articleId)throw Error('保存目标与所选文稿不符');
     const {source,sourceName,assets}=value;
     return (await request(path,'PUT',{source,sourceName,assets},tag,id)).body;
   },notify);

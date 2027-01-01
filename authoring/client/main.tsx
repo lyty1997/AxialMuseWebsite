@@ -1,6 +1,6 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {request,address,draftFor,Outline,invalidateSession,advanceSessionView,SessionChanged} from './api';
+import {request,address,draftFor,Outline,invalidateSession,advanceSessionView,SessionChanged,Disconnected} from './api';
 import {fieldRange,setField} from '../text.mjs';
 import {Draft} from '../save.mjs';
 import {Editor} from './editor';
@@ -27,13 +27,16 @@ function Login({login}:{login:(password:FormDataEntryValue|null)=>Promise<void>}
 
 const labels:Record<string,string>={dirty:'未保存',saved:'私稿已保存',saving:'保存中…',retry:'连接中断 · 重试',invalid:'保存失败 · 重试',conflict:'版本冲突 · 对照'};
 type Group={id:string,title:string,tree:Outline};
+type Panel={kind:'history'|'conflict'|'import'|'meta',draft:Draft,path:string,tag:string};
 function Workspace(){
   const [ready,enter]=useState(false);
   const [groups,groupsTo]=useState<Group[]>([]);
   const [selected,choose]=useState({p:'',n:''});
   const {p,n}=selected;
   const [drawer,expand]=useState(false);
-  const [dialog,panel]=useState('');
+  const [dialog,setDialog]=useState<Panel>();
+  const activePanel=useRef<Panel|undefined>(undefined);
+  const authorized=useRef(false);
   const [error,report]=useState('');
   const [source,toggle]=useState(false);
   const [version,bump]=useState(0);
@@ -55,6 +58,7 @@ function Workspace(){
   const channel=useRef<BroadcastChannel|null>(null);
   function reveal(current:()=>boolean){
     if(!current())return;
+    authorized.current=true;
     document.documentElement.classList.remove('conceal');
     enter(true);
   }
@@ -63,23 +67,37 @@ function Workspace(){
     await request('/session','POST',{password});
     reveal(current);
   }
-  const draft=drafts.get(n);
   const path=address(p,n);
+  const draft=drafts.get(path);
   const active=groups.find(g=>g.id===p);
   const latestRev=active?.tree.documents.find(doc=>doc.nodeId===n)?.rev;
   const notify=()=>redraw(x=>x+1);
-  const dirty=(id:string)=>drafts.has(id)&&drafts.get(id)?.state!=='saved';
+  const dirty=(route:string)=>drafts.has(route)&&drafts.get(route)?.state!=='saved';
   const unsaved=()=>Array.from(drafts.keys()).some(dirty);
+  // 选稿从点击或新建开始。异步回执只能使用当时取得的序号，不能重新领取。
+  function navigation(start=true){
+    const ticket=start?++loading.current:loading.current;
+    return ()=>authorized.current && ticket===loading.current && !activePanel.current;
+  }
+  function panel(kind:Panel['kind']|''){
+    if(kind && (!authorized.current || !draft || draft!==drafts.get(path)))return;
+    loading.current++;
+    const next=kind && draft?{kind,draft,path,tag:draft.tag}:undefined;
+    activePanel.current=next;
+    setDialog(next);
+  }
   function lock(){
+    authorized.current=false;
     invalidateSession();
     reading.current++;loading.current++;enter(false);panel('');report('');groupsTo([]);expand(false);
     for(const [id,d] of drafts){
       d.pause();
       if(d.state==='saved')drafts.delete(id);
     }
-    choose(old=>drafts.has(old.n)?old:{p:'',n:''});
+    choose(old=>drafts.has(address(old.p,old.n))?old:{p:'',n:''});
   }
   async function refresh(){
+    if(!authorized.current)return;
     const id=++reading.current;
     try{
       const projects:{id:string,title:string}[]=(await request('/projects')).body;
@@ -87,38 +105,54 @@ function Workspace(){
       if(id===reading.current)groupsTo(list);
     }catch(e){if(id===reading.current)report(String(e))}
   }
-  async function open(project:string,node:string,refreshOnly=false){
+  async function open(project:string,node:string,select?:()=>boolean){
+    const current=select??navigation(false);
+    if(!current())return;
     if(draft?.ime){report('请先完成当前输入');return}
-    if(!refreshOnly && draft?.state==='dirty')void draft.flush();
-    if(dialog)return;
-    const seq=refreshOnly?loading.current:++loading.current;
-    try{
-      const route=address(project,node);
-      const latest=await request(route);
-      if(seq!==loading.current || draft?.ime)return;
-      const previous=drafts.get(node);
-      if(!previous || (previous.state==='saved' && latest.body.rev>previous.base.rev)){
-        drafts.set(node,draftFor(route,latest,notify));
-        if(refreshOnly)notify();
-      }
-      // 回到前台只更新已读缓冲，不替作者选稿或在管理目录时收起抽屉。
-      if(refreshOnly)return;
+    if(select && draft?.state==='dirty')void draft.flush();
+    const route=address(project,node);
+    const display=()=>{
       choose({p:project,n:node});expand(false);report('');
       if(drawer)menu.current?.focus();
-    }catch(e){if(seq===loading.current)report(String(e))}
+    };
+    try{
+      const latest=await request(route);
+      if(!current() || draft?.ime)return;
+      const previous=drafts.get(route);
+      if(latest.body.nodeId!==node || (previous && latest.body.articleId!==previous.base.articleId))throw Error('读取结果与所选文稿不符');
+      if(!previous || (!previous.ime && previous.state==='saved' && latest.body.rev>previous.base.rev)){
+        // 监听稿件本身的版本推进。即使作者已打开别稿，写入回执也要刷新目录。
+        let known=latest.body.rev;
+        const attached:Draft=draftFor(route,latest,()=>{
+          if(!authorized.current || drafts.get(route)!==attached)return;
+          notify();
+          if(known!==attached.base.rev){
+            known=attached.base.rev;
+            void refresh();
+          }
+        });
+        drafts.set(route,attached);
+        if(!select)notify();
+      }
+      if(select)display();
+    }catch(e){
+      if(!current() || draft?.ime)return;
+      const local=drafts.get(route);
+      // 只有连接失败才取回本页未送达输入。拒绝访问和会话失效不能退回缓存。
+      if(select && e instanceof Disconnected && local && !local.paused && local.state!=='saved')display();
+      else report(String(e));
+    }
   }
-  // 弹窗绑定打开时的文档。此前点击另一稿发出的迟到读取不能替换对照目标。
-  useLayoutEffect(()=>{if(dialog)loading.current++},[dialog]);
   useEffect(()=>{
     if(ready && !dialog && draft?.state==='saved' && !draft.ime && latestRev && latestRev>draft.base.rev){
-      void open(p,n,true);
+      void open(p,n);
     }
   },[ready,dialog,n,draft?.state,draft?.ime,latestRev,draft?.base.rev]);
   // 在表单可交互前发起初查。登录、隐藏或退出后，旧查询的成功和失败都不能再切换视图。
   useLayoutEffect(()=>{
     const otherTabs=new BroadcastChannel('author-session');
     channel.current=otherTabs;
-    const hide=()=>{advanceSessionView();document.documentElement.classList.add('conceal')};
+    const hide=()=>{authorized.current=false;loading.current++;reading.current++;advanceSessionView();document.documentElement.classList.add('conceal')};
     const stop=()=>{hide();lock()};
     otherTabs.onmessage=stop;
     const check=async()=>{
@@ -138,7 +172,7 @@ function Workspace(){
   useEffect(()=>{
     if(!ready)return;
     void refresh();
-    if(n)void open(p,n,true);
+    if(n)void open(p,n);
     for(const d of drafts.values())d.resume();
   },[ready]);
   useEffect(()=>{
@@ -148,7 +182,7 @@ function Workspace(){
         for(const d of drafts.values())if(d.state==='dirty')void d.flush();
       } else {
         void refresh();
-        if(n && !dialog && !dirty(n))void open(p,n,true);
+        if(n && !dialog && !dirty(path))void open(p,n);
       }
     };
     const retry=()=>{for(const d of drafts.values())if(d.state==='retry')void d.flush()};
@@ -166,17 +200,23 @@ function Workspace(){
   useEffect(()=>{
     if(draft?.state==='conflict' && !dialog)panel('conflict');
   },[draft?.state,n]);
-  useEffect(()=>{
-    if(ready && draft?.state==='saved')void refresh();
-  },[draft?.base.rev,draft?.state,n]);
   if(!ready)return <Login login={login}/>;
   async function logout(){
     if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
     try{await request('/session','DELETE');channel.current?.postMessage('logout');window.dispatchEvent(new Event('locked'))}
     catch(e){report(String(e))}
   }
-  const updated=()=>{bump(x=>x+1);panel(draft?.state==='conflict'?'conflict':'');void refresh()};
-  const props={draft:draft!,path,close:()=>panel(''),updated};
+  const bound=dialog && dialog.draft===draft && dialog.path===path?dialog:undefined;
+  const props=bound && {...bound,
+    assertActive:()=>{
+      if(!authorized.current || activePanel.current!==bound || drafts.get(path)!==bound.draft
+        || bound.draft.paused || bound.draft.tag!==bound.tag)throw Error('操作目标已变化，请重新打开');
+    },
+    close:()=>{if(activePanel.current===bound)panel('')},
+    updated:()=>{
+      if(activePanel.current!==bound)return;
+      bump(x=>x+1);panel('');void refresh();
+    }};
   const title=draft && fieldRange(draft.value.source,'title');
   const summary=draft && fieldRange(draft.value.source,'summary');
   function metadata(key:string,value:string){
@@ -188,7 +228,9 @@ function Workspace(){
     <aside ref={sidebar} id="project-list" className={drawer?'open':''}>
       <div className="brand"><svg width="29" height="29" viewBox="0 0 32 32"><path fill="#173d5e" d="M2 8L14 13V30L2 25Z"/><path fill="#4e7896" d="M30 8L18 13V30L30 25Z"/><path fill="#af5e28" d="M16 1L21 5L16 9L11 5Z"/></svg>Axial Muse</div>
       <div className="caption">项目专栏</div>
-      <nav>{groups.map(g=><Project key={g.id} title={g.title} tree={g.tree} current={n} dirty={dirty} refresh={refresh} open={id=>open(g.id,id)} report={report}/>)}</nav>
+      <nav>{groups.map(g=><Project key={g.id} title={g.title} tree={g.tree} current={g.id===p?n:''}
+        dirty={id=>dirty(address(g.id,id))} refresh={refresh} navigation={navigation}
+        open={(id,intent)=>open(g.id,id,intent)} report={report}/>)}</nav>
       <button disabled={!draft || disabled} onClick={()=>{expand(false);panel('import')}}>⇩　导入文章</button>
       <footer><span className="avatar">A</span><div>我的写作空间<br/><small>私网 · 单作者</small></div><button onClick={logout}>退出</button></footer>
     </aside>
@@ -204,10 +246,11 @@ function Workspace(){
         {groups.map(g=><button className="create" key={g.id} onClick={async()=>{
           const title=prompt('文档标题')?.trim();
           if(!title)return;
+          const intent=navigation();
           try{
             const r=await request('/projects/'+g.id+'/tree','POST',{op:'create',title,parentId:null,beforeId:null},g.tree.treeTag);
-            await refresh();await open(g.id,r.body.nodeId);
-          }catch(e){report(String(e))}
+            await refresh();await open(g.id,r.body.nodeId,intent);
+          }catch(e){if(intent())report(String(e))}
         }}>＋　{g.title}</button>)}</div> :
       <><div className="scroll" key={n}><div className="paper">
         <div className="meta"><b>▣ 私有草稿</b>　{active?.title}　第 {draft.base.rev} 版</div>
@@ -219,14 +262,14 @@ function Workspace(){
       </div></div>
       <footer><button disabled={draft.ime} aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
         <button onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
-      {dialog==='meta' && <Dialog title="文档属性" close={props.close}>
+      {props?.kind==='meta' && <Dialog title="文档属性" close={props.close}>
         <label>摘要<textarea disabled={!summary} value={summary?.text??''}
           onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('summary',e.target.value.replace(/[\r\n]/g,' '))}/></label>
         <p>项目 · {active?.title}</p><small>{draft.value.articleId}</small></Dialog>}
-      {dialog==='history'&&<History {...props}/>}
-      {dialog==='conflict'&&<Compare {...props}/>}
-      {dialog==='import'&&<Import {...props}/>}</>}
+      {props?.kind==='history'&&<History key={path} {...props}/>}
+      {props?.kind==='conflict'&&<Compare key={path} {...props}/>}
+      {props?.kind==='import'&&<Import key={path} {...props}/>}</>}
     </article>
   </div>
 }

@@ -5,6 +5,20 @@ import {prepareImage} from '../assets.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {Draft} from '../save.mjs';
 
+test('恢复请求发出前核对文章身份、目标条件和历史范围',()=>{
+  const current={nodeId:'a',articleId:'x',rev:2,source:'甲二'};
+  const first={...current,rev:1,source:'甲一'};
+  const d=new Draft(current,'"r2"',()=>{},()=>{});
+  d.checkRestore(first,'"r2"');
+  for(const diff of [{nodeId:'b'},{articleId:'y'},{rev:0},{rev:2},{rev:1.5}]){
+    assert.throws(()=>d.checkRestore({...first,...diff},'"r2"'),/不符/);
+  }
+  assert.throws(()=>d.checkRestore(first,'"old"'),/不符/);
+  d.pause();
+  assert.throws(()=>d.checkRestore(first,'"r2"'),/不符/);
+  assert.equal(d.base,current);
+});
+
 test('恢复只采用所选版本的原文和图片，错回执不得改变当前私稿',()=>{
   const current={nodeId:'n',articleId:'a',sourceName:'new-name',rev:20,source:'乙',assets:{'a.gif':'b'}};
   const old={...current,sourceName:'old-name',source:'甲',assets:{'a.gif':'a'},rev:19};

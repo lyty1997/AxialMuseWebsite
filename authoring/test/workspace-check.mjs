@@ -1,0 +1,198 @@
+// 在合成页面内控制回执交付，读回真实服务状态。只向测试控制台报告固定的检查名。
+const base='/api/v1/projects/docrestore/';
+const doc=id=>base+'docs/'+id;
+const transition=()=>document.dispatchEvent(new Event('visibilitychange'));
+const paint=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+function input(field,value){
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+}
+
+async function fixture(){
+  const real=window.fetch.bind(window);
+  const csrf=(await (await real('/api/v1/session')).json()).csrf;
+  async function read(path){
+    const response=await real(path);
+    if(!response.ok)throw Error();
+    return {body:await response.json(),tag:response.headers.get('etag')};
+  }
+  async function write(url,method,tag,data){
+    const r=await real(url,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,
+      'Idempotency-Key':crypto.randomUUID(),'If-Match':tag},body:JSON.stringify(data)});
+    if(!r.ok)throw Error();
+    return r.json();
+  }
+  async function create(title){
+    const {tag}=await read(base+'tree');
+    return (await write(base+'tree','POST',tag,{op:'create',title,parentId:null,beforeId:null})).nodeId;
+  }
+  async function append(id,text){
+    const {tag,body:{source,assets,sourceName}}=await read(doc(id));
+    await write(doc(id),'PUT',tag,{source:source+text,assets,sourceName});
+  }
+  return {real,read,write,create,append};
+}
+
+async function lateCreate(mode,ui,api){
+  const {make,find,wait,verify,button,nodeName,atRevision,versionButton}=ui;
+  const {real,read,create,append}=api;
+  const a=await create('甲');
+  await append(a,'甲的修改');
+  transition();
+  await wait('existing',()=>nodeName(a));
+  const held=Promise.withResolvers();
+  let b,opened=false;
+  const restored=[];
+  window.fetch=async(path,options)=>{
+    if(path===doc(b))opened=true;
+    if(path.endsWith('/restore'))restored.push(path);
+    const response=await real(path,options);
+    if(path===base+'tree' && options?.method==='POST' && response.ok){
+      b=(await response.clone().json()).nodeId;
+      await held.promise;
+    }
+    return response;
+  };
+  const prompt=window.prompt;
+  window.prompt=()=> '乙';
+  (mode==='sidebar'?nodeName(a).closest('.project').querySelector('[title="新建文档"]'):make).click();
+  window.prompt=prompt;
+  await wait('created-before-reply',()=>b);
+  await append(b,'乙的修改');
+  if(mode==='early'){
+    held.resolve();
+    await wait('created-opened',()=>atRevision(b,2));
+  }
+  nodeName(a).click();
+  await wait('open-a',()=>atRevision(a,2));
+  if(mode==='selection' || mode==='import-target'){
+    if(mode==='import-target'){
+      button('导入文章').click();
+      const picker=await wait('pick-for-a',()=>find('dialog input[type=file]'));
+      ui.chooseFile(picker,new File(['只导入甲'],'draft.md'));
+      await wait('confirm-a',()=>button('确认导入为私稿'));
+    }
+    held.resolve();
+    await wait('created-listed',()=>nodeName(b));
+    await paint();
+    verify('selection-owned',!opened && atRevision(a,2));
+    if(mode==='import-target'){
+      button('确认导入为私稿').click();
+      await wait('imported-a',()=>atRevision(a,3) && !find('dialog'));
+      verify('only-a', (await read(doc(a))).body.source.endsWith('只导入甲') && (await read(doc(b))).body.rev===2);
+    }
+    return;
+  }
+  button('历史').click();
+  (await wait('old-a',()=>versionButton(1))).click();
+  const restore='将此版正文及配图恢复为新版本';
+  await wait('choose-a',()=>button(restore) && !find('.versions button').disabled);
+  held.resolve();
+  await wait('outline-b',()=>nodeName(b));
+  await paint();
+  if(opened && mode!=='early')await wait('unexpected-open',()=>atRevision(b,2) && !find('.versions button:disabled'));
+  button(restore).click();
+  await wait('restore-reply',()=>!find('dialog') || find('dialog [role=alert]')?.textContent);
+  const first=(await read(doc(a))).body,second=(await read(doc(b))).body;
+  verify('restore-target',restored.length===1 && restored[0]===doc(a)+'/restore'
+    && first.rev===3 && !first.source.includes('甲的修改') && second.rev===2 && second.source.endsWith('乙的修改')
+    && atRevision(a,3) && !find('dialog'));
+}
+
+async function switchDraft(mode,ui,api){
+  const {find,wait,verify,button,nodeName,atRevision}=ui;
+  const {real,read,create}=api;
+  const a=await create('先改甲'),b=await create('后看乙');
+  transition();
+  (await wait('loaded',()=>nodeName(b) && nodeName(a))).click();
+  await wait('selected-a',()=>atRevision(a,1));
+  const held=Promise.withResolvers();
+  let blocked=false,requests=0,offline=false,refreshes=0;
+  window.fetch=async(path,options)=>{
+    if(offline && path.startsWith('/api/v1/')){
+      if(mode==='forbidden')return Response.json({code:'NOT_FOUND'},{status:404});
+      if(mode==='expired')return Response.json({code:'SESSION_REQUIRED'},{status:401});
+      throw new TypeError('Failed to fetch');
+    }
+    if(path===doc(a) && options?.method==='PUT'){
+      requests++;
+      if(requests===1){
+        blocked=true;await held.promise;
+        if(mode==='lost')await real(path,options);
+        if(mode!=='receipt'){offline=true;throw new TypeError('Failed to fetch')}
+      }
+    }
+    const result=await real(path,options);
+    if(path===base+'outline')refreshes++;
+    return result;
+  };
+  input(find('.title'),'甲的新标题');
+  find('.status').click();
+  await wait('held-put',()=>blocked);
+  nodeName(b).click();
+  await wait('selected-b',()=>atRevision(b,1));
+  transition();
+  await wait('older-outline',()=>refreshes && nodeName(a).title==='先改甲');
+  await paint();
+  held.resolve();
+  if(mode==='receipt'){
+    await wait('tree-updated',()=>nodeName(a).title==='甲的新标题' && !nodeName(a).textContent.includes('●'));
+    verify('kept-b',atRevision(b,1) && (await read(doc(a))).body.rev===2);
+  }else{
+    await wait('disconnected',()=>offline);
+    nodeName(a).click();
+    if(mode==='expired'){
+      await wait('session-closed',()=>find('.login') && !find('.workspace'));
+      return;
+    }
+    if(mode==='forbidden'){
+      await wait('access-denied',()=>find('article [role=alert]') && atRevision(b,1));
+      offline=false;
+      window.dispatchEvent(new Event('online'));
+      await wait('pending-saved',()=>!nodeName(a).textContent.includes('●'));
+      return;
+    }
+    await wait('local-draft',()=>find('.status.retry') && find('.title')?.value==='甲的新标题');
+    let copy;
+    Object.defineProperty(navigator.clipboard,'writeText',{value:async value=>{copy=value},configurable:true});
+    button('复制原文').click();
+    verify('local-copy',copy?.includes('甲的新标题') && requests===1);
+    delete navigator.clipboard.writeText;
+    offline=false;
+    window.dispatchEvent(new Event('online'));
+    await wait('saved-again',()=>atRevision(a,2) && find('.status.saved'));
+    verify('same-operation',requests===2 && (await read(doc(a))).body.source===copy && (await read(doc(b))).body.rev===1);
+  }
+}
+
+async function foreignHistory(ui,{real,read,create,append}){
+  const {wait,verify,find,button,nodeName,atRevision,versionButton}=ui;
+  const id=await create('历史归属');
+  await append(id,'第二版');
+  transition();
+  (await wait('history-target',()=>nodeName(id))).click();
+  await wait('current-target',()=>atRevision(id,2));
+  let writes=0;
+  window.fetch=async(path,options)=>{
+    if(path.endsWith('/restore'))writes++;
+    if(path===doc(id)+'?rev=1'){
+      const {body}=await read(path);
+      return Response.json({...body,articleId:crypto.randomUUID()});
+    }
+    return real(path,options);
+  };
+  button('历史').click();
+  (await wait('foreign-version',()=>versionButton(1))).click();
+  await wait('identity-blocked',()=>find('dialog [role=alert]')?.textContent || button('将此版正文及配图恢复为新版本'));
+  verify('foreign-rejected',!button('将此版正文及配图恢复为新版本') && writes===0 && (await read(doc(id))).body.rev===2);
+}
+
+export async function exercise(mode,ui){
+  const api=await fixture();
+  try{
+    if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
+    if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
+    if(mode==='foreign')return await foreignHistory(ui,api);
+    throw Error();
+  }finally{window.fetch=api.real}
+}

@@ -396,6 +396,14 @@ async function run(){
     find('.login form').requestSubmit();
   }
   const make=await wait('projects',()=>find('.create'));
+  const scenario=new URLSearchParams(location.search).get('case');
+  if(scenario){
+    const {exercise}=await import('/workspace.js');
+    await exercise(scenario,{make,wait,find,button,selected,nodeName,atRevision,versionButton,chooseFile,
+      verify:(label,condition)=>{stage=label;if(!condition)throw Error(label)}});
+    await log('passed');
+    return;
+  }
   const old=window.prompt;
   window.prompt=()=> '坐标为什么偏了？';
   make.click();

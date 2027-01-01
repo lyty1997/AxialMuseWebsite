@@ -4,6 +4,10 @@
 
 条目格式：`时间戳 / 主题 / 完成内容 / 遗留项`。
 
+## 2027-01-01 — 写作空间审查反馈
+
+- 按[修复授权](architecture/open-decisions.md#2027-01-01-写作空间第一阶段缺陷复核与修复)先处理错稿恢复、旧新建回执、非当前稿保存与断线取回。Chrome 合成反例及对照 11/11，独立专项 41/41。见[选稿与写入归属](engineering/authoring-stage-one.md#选稿与写入归属)。Linux 的正文替身不覆盖 CodeMirror，保留 Windows 复验。
+
 ## 2026-12-30 — 写作空间登录与同库页面复验
 
 - [登录修复 d200352 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/52765673658) 已成功。#113 与 #115 页面回归按实际节点核对双页、移动及恢复。重名与嵌套反例、同库四步和扩展九步通过，两个 Node 端点各 40/40。见[同库复验](engineering/authoring-stage-one.md#113-和-115-同库页面)，完整编辑器待 Windows 快进复核。

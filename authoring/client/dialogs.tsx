@@ -22,13 +22,26 @@ export function Comparison({docs,path}:{docs:[string,Data][],path?:string}) {
       <VersionImage key={id} src={imageAddress(path,id)} name={name}/>)
       :<small>{Object.keys(d.assets).join(' · ')}</small>}</section>)}</div>;
 }
-export type Props={draft:Draft,path:string,close:()=>void,updated:()=>void};
-export function Compare({draft,path,close,updated}:Props){
+export type Props={draft:Draft,path:string,tag:string,assertActive:()=>void,close:()=>void,updated:()=>void};
+export function Compare({draft,path,close,updated,assertActive}:Props){
   const [remote,set]=useState<Snapshot>();
   const [text,edit]=useState(draft.value.source);
   const [useLatest,preferLatest]=useState(false);
   const [error,fail]=useState('');
-  useEffect(()=>{request(path).then(set).catch(e=>fail(e.message))},[path]);
+  useEffect(()=>{request(path).then(latest=>{
+    assertActive();
+    if(latest.body.nodeId!==draft.base.nodeId || latest.body.articleId!==draft.base.articleId)throw Error('对照稿件不符');
+    set(latest);
+  }).catch(e=>fail(e.message))},[path]);
+  function resolve(chosen:object|null){
+    if(!remote)return;
+    try{
+      assertActive();
+      draft.resolve(remote.body,remote.tag,chosen);
+      updated();
+      if(chosen)void draft.flush();
+    }catch(e){fail(String(e))}
+  }
   return <Dialog title="另一页已修改这篇文章" close={close}>
     {error && <p role="alert">{error}</p>}
     {remote && <>
@@ -36,16 +49,15 @@ export function Compare({draft,path,close,updated}:Props){
       <label>合并结果<textarea value={normalize(text)} onChange={e=>edit(editVisible(text,e.target.value))}/></label>
       <label><input type="checkbox" checked={useLatest} onChange={e=>preferLatest(e.target.checked)}/> 使用最新稿的配图，未勾选时保留本页配图</label>
       <footer><button onClick={()=>{if(confirm('放弃本页改动并采用最新私稿？')){
-        draft.resolve(remote.body,remote.tag,null);updated();
+        resolve(null);
       }}}>采用最新稿</button>
       <button className="primary" onClick={()=>{
-        draft.resolve(remote.body,remote.tag,{source:text,assets:useLatest?remote.body.assets:draft.value.assets,sourceName:draft.value.sourceName});
-        updated();void draft.flush();
+        resolve({source:text,assets:useLatest?remote.body.assets:draft.value.assets,sourceName:draft.value.sourceName});
       }}>保存合并结果</button></footer>
     </>}
   </Dialog>;
 }
-export function History({draft,path,updated,close}:Props){
+export function History({draft,path,tag,updated,close,assertActive}:Props){
   const [list,set]=useState<Version[]>([]);
   const [hasMore,paginate]=useState(false);
   const [old,select]=useState<Data>();
@@ -56,6 +68,7 @@ export function History({draft,path,updated,close}:Props){
     lock(true);fail('');
     try {
       const entries=(await request(path+'/history'+(before?'?before='+before:''))).body;
+      assertActive();
       set(existing=>before?[...existing,...entries]:entries);
       paginate(entries.length===30);
     }catch(e){fail(String(e))}finally{lock(false)}
@@ -65,8 +78,10 @@ export function History({draft,path,updated,close}:Props){
     if(!old || busy)return;
     lock(true);fail('');
     try {
-      const tag=draft.tag;
+      assertActive();
+      draft.checkRestore(old,tag);
       const result=await request(path+'/restore','POST',{fromRev:old.rev,expectedTag:tag},undefined,op.current);
+      assertActive();
       draft.restored(old,tag,result.body);
       updated();
     }catch(e){fail(String(e));lock(false)}
@@ -76,7 +91,8 @@ export function History({draft,path,updated,close}:Props){
       lock(true);fail('');select(undefined);
       try{
         const snapshot=(await request(path+'?rev='+x.rev)).body;
-        if(snapshot.rev!==x.rev || snapshot.nodeId!==draft.base.nodeId)throw Error('历史版本与选择不符');
+        assertActive();
+        if(snapshot.rev!==x.rev || snapshot.nodeId!==draft.base.nodeId || snapshot.articleId!==draft.base.articleId)throw Error('历史版本与选择不符');
         select(snapshot);op.current=crypto.randomUUID()
       }
       catch(e){fail(String(e))}finally{lock(false)}
