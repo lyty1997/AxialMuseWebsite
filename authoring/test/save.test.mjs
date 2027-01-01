@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './fixture.mjs';
-import {Draft} from '../save.mjs';
+import {bindings,Draft} from '../save.mjs';
 import {randomUUID} from 'node:crypto';
 import {api} from '../api.mjs';
 import {verifier} from '../session.mjs';
@@ -137,6 +137,50 @@ test('两个标签页同一条件写，丢响应重启后仅回放一次',t=>{
   assert.equal(save('乙',a.body.nextMatch,'c').body.changed,false);
   assert.equal(db.prepare('SELECT count(*) AS n FROM versions').get().n,2);
 });
+test('两版沿用同一份映射也不能把来源改成写入基线',async()=>{
+  const initial={nodeId:'a',articleId:'i',rev:2,source:'旧',assets:{'offset.png':'蓝'}};
+  const latest={...initial,rev:3,source:'新'};
+  const draft=new Draft(initial,'"v2"',()=>{throw Object.assign(Error('冲突'),{status:412})},()=>{});
+  draft.edit({source:'本页'});await draft.flush();
+  draft.resolve(latest,'"v3"',{source:'合并',...draft.images});await draft.flush();
+  assert.equal(draft.base.rev,3);
+  assert.equal(draft.images.assetRev,2);
+});
+
+test('反复合并的写入基线与配图来源独立，成功回执后来源随绑定推进',async()=>{
+  const doc=(rev,color)=>({nodeId:'a',articleId:'i',source:'第'+rev+'版',rev,assets:{'offset.png':color}});
+  for(const latest of [false,true]){
+    const submitted=Promise.withResolvers();
+    const actions=[];
+    const draft=new Draft(doc(2,'蓝'),'"v2"',op=>{
+      actions.push(op);
+      if(actions.length!==3)throw Object.assign(Error('另一页保存'),{status:412});
+      return submitted.promise;
+    },()=>{});
+    draft.edit({source:'本页'});await draft.flush();
+    const third=doc(3,'绿'),fourth=doc(4,'橙');
+    draft.resolve(third,'"v3"',{source:'合并一',...(latest?bindings(third):draft.images)});
+    await draft.flush();
+    assert.equal(draft.state,'conflict');
+    assert.equal(draft.base.rev,3);
+    assert.equal(draft.images.assetRev,latest?3:2);
+    draft.resolve(fourth,'"v4"',{source:'合并二',...draft.images});
+    const saved=draft.flush();await Promise.resolve();
+    draft.edit({source:'又改'});
+    assert.equal(draft.images.assetRev,latest?3:2);
+    submitted.resolve({nodeId:'a',rev:5,nextMatch:'"v5"',changed:true});
+    await saved;
+    assert.equal(draft.state,'conflict');
+    assert.equal(draft.base.rev,5);
+    assert.equal(draft.value.source,'又改');
+    assert.equal(draft.images.assetRev,5);
+    assert.deepEqual(actions.map(o=>o.tag),['"v2"','"v3"','"v4"','"v5"']);
+    const color=latest?'绿':'蓝';
+    assert.deepEqual(actions.map(o=>o.value.assets['offset.png']),['蓝',color,color,color]);
+    assert.equal(actions[2].value.assetRev,latest?3:2);
+  }
+});
+
 test('输入法、回执丢失和后续编辑交错',async t=>{
   const {req,save}=fixture(t);
   const first=req();

@@ -3,6 +3,16 @@ export function sessionInterrupted(error) {
   return error.status===401 || (error.status===403 && error.code==='CSRF_REQUIRED');
 }
 
+// 合并可以选用旧稿的图，但以新版为写入条件。来源随本页选用的映射一起传递。
+export function bindings(doc,assets=doc.assets) {
+  return {assets,assetRev:doc.rev};
+}
+
+function onVersion(value,rev) {
+  const {assetRev,...doc}=value;
+  return {...doc,rev};
+}
+
 // 一个实例只对应一篇稿件。发出的快照在明确收到结果前保持不变。
 export class Draft {
   constructor(doc,tag,send,notify) {
@@ -18,6 +28,10 @@ export class Draft {
   get ime(){return !!this.composition}
   get error(){return this.failure?.message}
   get value(){return this.composition?.value??this.stable}
+  get images(){
+    const {assets,assetRev}=this.value;
+    return {assets,assetRev:assetRev??this.base.rev};
+  }
   get compositionSource(){return this.composition?.initial}
   get state(){
     return this.status==='saved' && this.ime && this.value.source!==this.stable.source?'dirty':this.status;
@@ -68,6 +82,7 @@ export class Draft {
     // 行尾记录只属于这一份原文。完整换稿时不能沿用另一份文字的记录。
     const next={...this.value,...changes};
     if('source' in changes && !('endings' in changes))delete next.endings;
+    if('assets' in changes && !('assetRev' in changes))delete next.assetRev;
     if(this.composition){
       this.composition.value=next;
       this.notify();
@@ -135,10 +150,14 @@ export class Draft {
       if(this.sent!==sent)throw Error('保存操作已变化');
       this.verifyReceipt(sent.tag,receipt);
       this.tag=receipt.nextMatch;
-      this.base={...sent.value,rev:receipt.rev};
+      this.base=onVersion(sent.value,receipt.rev);
       this.sent=null;
       this.status=this.seq===sent.seq?'saved':'dirty';
       if(this.status==='saved') this.stable=this.base;
+      else if(this.stable.assets===sent.value.assets && this.stable.assetRev===sent.value.assetRev){
+        // 等待回执时只改过文字，保留新输入，已确认的配图则属于刚保存的版本。
+        this.stable=onVersion(this.stable,receipt.rev);
+      }
     }).catch(error=>{
       this.failure=error;
       if(error.status===412) {

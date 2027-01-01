@@ -70,6 +70,24 @@ node --test --test-isolation=none --test-name-pattern "direct generation on the 
 
 第二组交接。双端点各 66/66，最低端点补测 1/1，隔离服务和解码 4/4，工作台入口严格类型检查通过。[同步回归](../../authoring/test/sync-check.mjs)包含 `session-` 五项、`sync-` 五项、`intent-` 六项和 `return-` 六项。连同选稿、保存、合成组词、嵌套字段与两种合并框，Chrome 43/43。同库六步再次通过，外站请求为零。授权前无新请求的检查只计算测试工作台发出的稿件请求，不包含合成控制通道。下一组核对图片来源与丢回执后的对照。
 
+### 第三组 · 配图来源与写入结果
+
+第二组 [2889a70 的 dev CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53128932955) 成功。冻结 `ea7f10d` 再测，③、④、A、B 四个反例均失败，四个对照均通过。第三组先对照 [React 状态结构](https://react.dev/learn/choosing-the-state-structure)、[条件写入](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)、[PUT 语义](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PUT)和[本地图片 URL 的释放](https://developer.mozilla.org/en-US/docs/Web/API/URL/revokeObjectURL_static)。分别核对正文基线和配图实际来源，确认前零上传，连续 412 与丢回执后均以用户可见内容、操作号、版本和图片字节为准。
+
+- ⑤ 编码交接。第 2 版蓝、3 版绿、4 版橙，连续两次条件冲突。旧版先保留蓝图时，第二次虽显示蓝图但误标第 3 版。两种最终选择均在来源断言失败，先采纳绿图的两个对照通过。队列切换写入基线后，界面拿基线版本代替了选择来源。现在配图映射与其来源一起传递，已确认的映射才归新版本。连续冲突的四种选择首次复测均通过。
+
+- ⑤ 首轮审查。单独让两版复用同一份图片映射，初版按对象相同判断时选用 2 却显示 3。改为始终按本页显式选择，只有成功回执才把绑定归到新版本。纯队列两项通过，覆盖确认期间另有输入、再次冲突和原操作快照不变。
+
+- ⑤ 二轮审查与交接。`photo-repeat`、`photo-repeat-latest`、`photo-repeat-first` 和 `photo-repeat-first-latest` 覆盖两次选择的四种组合。320、390、820、1366 像素分别检查两次 412、最终 200、三份强条件和操作号、三个对照栏像素和第 2 至 5 版绑定与字节。连同普通冲突两种选择 6/6。保存接口仍只接收原合同三字段。下一项以导入队列的实际写入稿为准复核重试提示。
+
+- ⑥ 编码交接。旧版 `photo-import-retry-add`、`photo-import-retry-before` 都用最初无图文件计算解绑，尽管提交稿已选第 3 版图片。`photo-import-retry-drop` 真正解绑却把结果未知称为未保存。三者均读回唯一第 4 版。现按本次写入的基线和提交稿计算选择、解除、标题、时间与状态，重试不重建操作。第 2 版仍在初次三方和历史中对照。三例与四项既有对照 7/7。
+
+- ⑥ 首轮审查。资源库按文章、文件名和摘要复用标识。原来同一个标识会让选用最新稿时仍错误展示本地文件。现按来源版本和绑定一起判断，图片比对结果同时绑定到比对基线。`photo-import-retry-same` 与 `photo-import-retry-same-latest` 同 ID 但确实分别展示本地文件与私稿图片。复测两种不同字节及 390 像素补引用共 5/5。
+
+- ⑥ 二轮审查与交接。把两次 412 和丢回执组合。第 2 版蓝图，先选择第 3 版绿图合并。遇到第 4 版后分别采用文件的橙图或第 4 版蓝图。两条路径和 320 像素复跑 3/3。每条只上传一次，四次写入状态依次为 412、412、200、200。最后两次条件、操作号、正文和绑定相同，重试后只到第 5 版。另在 320、820 和 1366 像素检查实际重试画面，基线、所选来源、未知结果和真解绑一致。此处向上滚动查看提示，失败时作者所在位置的可见性另交第四组验证。
+
+第三组双端点各 68/68，最低端点补测 1/1，服务和解码 4/4，隔离入口严格类型通过。Chrome 先跑全部 22 个 `photo-` 场景，再串联 `lines-page → lines-import → session-csrf → receipt → intent-new → return-hidden → photo-import-retry-twice → photo-import-retry-add → photo-repeat`，后三个分别为 320、390、820 像素。共 31/31，另通过同库六步，外站请求为零。图片渲染、取回、选择和保存为实际实现，正文引用提取使用替身。Windows 补验完整编辑器和解析。下一组核对长对照报错与键盘选版。
+
 ## 2027-01-01 审查反馈与修复
 
 按[本轮授权](../architecture/open-decisions.md#2027-01-01-写作空间第一阶段缺陷复核与修复)逐项复核。没有主动压缩入口，以下保留各项实施前、审查和复验的交接摘要，未将摘要计为实际压缩。

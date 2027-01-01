@@ -286,23 +286,34 @@ async function photoChoice(mode,ui,{create,read,write,real}){
   await wait('photo-open',()=>atRevision(id,2));
   let uploads=0,puts=0,pending;
   const retry=mode.includes('-retry');
+  const repeated=mode.startsWith('photo-repeat');
+  const identical=mode.startsWith('photo-import-retry-same');
+  const twice=mode.startsWith('photo-import-retry-twice');
+  const loseAt=twice?3:2;
+  const noPictures=['photo-import-retry-add','photo-import-retry-drop','photo-import-retry-before'].includes(mode);
+  const beforeWrite=mode==='photo-import-retry-before';
+  const packets=[];
   let packet;
   window.fetch=async(url,options)=>{
+    const saving=url===path && options?.method==='PUT';
+    const key=saving && [options.headers['Idempotency-Key'],options.headers['If-Match'],options.body].join('\n');
+    if(saving && beforeWrite && puts===1){puts++;packet=key;throw new TypeError('合成断线')}
     const result=await real(url,options);
     if(url===asset && options?.method==='POST'){
       uploads++;
       if(result.ok)pending=(await result.clone().json()).assetId;
     }
-    if(url===path && options?.method==='PUT'){
+    if(saving){
       puts++;
-      const key=[options.headers['Idempotency-Key'],options.headers['If-Match'],options.body].join('\n');
-      if(retry && puts===2 && result.ok){packet=key;throw new TypeError('合成丢回执')}
-      if(puts===3 && packet!==key)throw Error();
+      packets.push({key:options.headers['Idempotency-Key'],tag:options.headers['If-Match'],
+        asset:JSON.parse(options.body).assets[name],status:result.status});
+      if(retry && puts===loseAt && result.ok){packet=key;throw new TypeError('合成丢回执')}
+      if(retry && puts===loseAt+1 && packet!==key)throw Error();
     }
     return result;
   };
   const errors=[];
-  async function colors(stage,expected){
+  async function colors(stage,expected,revisions){
     await paint();
     const sides=[...document.querySelectorAll('.compare section')];
     const actual=[];
@@ -310,7 +321,7 @@ async function photoChoice(mode,ui,{create,read,write,real}){
     await wait('photo-times',()=>sides.every(side=>side.querySelector('time')?.dateTime));
     for(const [index,side] of sides.entries()){
       const stamp=side.querySelector('time').dateTime;
-      const rev=index===0?2:stage==='history'?4:index===2?3:undefined;
+      const rev=revisions?revisions[index]:index===0?2:stage==='history'?4:index===2?3:undefined;
       if(rev)verify('photo-version-time',stamp===new Date(versions.find(v=>v.rev===rev).savedAt).toISOString());
       else if(mode.startsWith('photo-import') && stage!=='retry')verify('photo-file-time',stamp===new Date(Date.UTC(2026,5,2)).toISOString());
     }
@@ -346,6 +357,49 @@ async function photoChoice(mode,ui,{create,read,write,real}){
   if(importing){
     button('导入文章').click();
     const picker=await wait('photo-markdown',()=>find('dialog input[type=file]'));
+    if(noPictures){
+      const keep=mode!=='photo-import-retry-drop';
+      chooseFile(picker,new File(['无图文件'],'校准.md',{lastModified:Date.UTC(2026,5,2)}));
+      await wait('no-photo-ready',()=>button('确认导入为私稿')?.disabled===false);
+      await colors('confirm','蓝');
+      const unbind=()=>Array.from(document.querySelectorAll('dialog p')).some(p=>p.textContent.includes('解除') && p.textContent.includes(name));
+      verify('no-photo-write',unbind() && !errors.length && !uploads && !puts && (await read(path)).body.rev===2);
+      const {body,tag}=await read(path);
+      const source=body.source.replace(/^title: .*$/m,'title: "第三版标题"');
+      await write(path,'PUT',tag,{source,assets:body.assets,sourceName:body.sourceName});
+      button('确认导入为私稿').click();
+      const area=await wait('no-photo-merge',()=>find('dialog textarea'));
+      if(keep){
+        input(area,'合并正文'+ref);
+        find('dialog input[type=checkbox]').click();
+        await wait('no-photo-restored',()=>find('.image-choice')?.textContent.includes(name));
+      }
+      button('保存合并结果').click();
+      const again=await wait('no-photo-retry',()=>button('重试原导入')?.disabled===false && button('重试原导入'));
+      await paint();
+      const dialog=find('dialog'),decision=find('.image-choice')?.textContent??'';
+      const detail=dialog.textContent;
+      const consistent=keep?!unbind() && decision.includes(name) && chosen()?.textContent.includes('第 3 版配图'):
+        unbind() && decision.includes('不保留配图') && !chosen()?.querySelector('img');
+      const uncertain=detail.includes('写入结果未确认') && !detail.includes('尚未保存') && !detail.includes('本页未保存');
+      const current=find('.compare section:first-child b').textContent.includes('第 3 版') && !detail.includes('当前正文 · 第 2 版')
+        && find('dialog h2').textContent.includes('第三版标题');
+      await colors('retry',keep?'蓝蓝':'蓝',[3]);
+      const expected=keep?'合并正文'+ref:'无图文件';
+      verify('no-photo-payload',find('.compare section:last-child pre').textContent===expected
+        && puts===2 && !uploads && (await read(path)).body.rev===(beforeWrite?3:4));
+      again.click();
+      await wait('no-photo-confirmed',()=>atRevision(id,4) && !find('dialog'));
+      const saved=(await read(path)).body;
+      verify('no-photo-final',puts===3 && !uploads && saved.rev===4 && saved.source.includes('第三版标题')
+        && saved.source.endsWith(expected) && (keep?saved.assets[name]===first:!Object.keys(saved.assets).length)
+        && (await read(path+'/history')).body.length===4);
+      await bytes(blue,first);
+      verify('no-photo-decision',consistent);
+      verify('no-photo-status',uncertain);
+      verify('no-photo-baseline',current && !errors.length);
+      return;
+    }
     chooseFile(picker,new File(['文件中的标注'+ref],'校准.md',{lastModified:Date.UTC(2026,5,2)}));
     const pictures=await wait('photo-files',()=>find('dialog input[multiple]'));
     if(mode==='photo-import-reuse'){
@@ -405,14 +459,76 @@ async function photoChoice(mode,ui,{create,read,write,real}){
       return;
     }
   }
-  const last=await version(green,'另一页校准');
+  const remote=identical?orange:green;
+  const last=await version(remote,'另一页校准');
   if(importing)button('确认导入为私稿').click();
   else {input(find('.title'),'本页校准');find('.status').click()}
   await wait('photo-three',()=>document.querySelectorAll('.compare section').length===3 && button('保存合并结果'));
-  await colors('conflict',importing?'蓝橙绿':'蓝蓝绿');
-  if(importing){
+  await colors('conflict',identical?'蓝橙橙':importing?'蓝橙绿':'蓝蓝绿');
+  if(repeated){
+    const fromThird=mode.includes('-first');
+    const choice=fromThird?last:first,rev=fromThird?3:2;
+    verify('photo-first-origin',chosen().querySelector('figcaption').textContent.includes('第 2 版配图'));
+    const orangeId=await version(orange,'又一页校准');
+    if(fromThird){find('dialog input[type=checkbox]').click();await paint()}
+    input(find('dialog textarea'),find('dialog textarea').value+'第一次合并');
+    button('保存合并结果').click();
+    await wait('photo-again',()=>find('.compare section:last-child b')?.textContent.includes('第 4 版'));
+    await colors('again',fromThird?'绿绿橙':'绿蓝橙',[3,undefined,4]);
+    const local=chosen(),caption=local.querySelector('figcaption').textContent;
+    const origin=caption.includes('第 '+rev+' 版配图');
+    verify('photo-again-text',local.textContent.includes('第一次合并') && local.textContent.includes('本页修改')
+      && find('.compare section:first-child b').textContent.includes('第 3 版'));
+    if(latest){find('dialog input[type=checkbox]').click();await paint()}
+    verify('photo-again-choice',chosen().textContent.includes(latest?'最新私稿':'本页修改'));
+    button('保存合并结果').click();
+    await wait('photo-again-saved',()=>atRevision(id,5) && !find('dialog'));
+    const target=latest?orangeId:choice;
+    verify('photo-again-orders',uploads===0 && puts===3 && packets.map(x=>x.status).join(',')==='412,412,200'
+      && packets[0].asset===first && packets[1].asset===choice && packets[2].asset===target
+      && new Set(packets.map(x=>x.key)).size===3 && new Set(packets.map(x=>x.tag)).size===3);
+    const saved=(await read(path)).body;
+    verify('photo-again-body',saved.source.endsWith('第一次合并') && saved.assets[name]===target);
+    for(const [version,file,key] of [[2,blue,first],[3,green,last],[4,orange,orangeId],[5,latest?orange:fromThird?green:blue,target]]){
+      const snapshot=(await read(path+'?rev='+version)).body;
+      verify('photo-again-snapshot',snapshot.rev===version && snapshot.assets[name]===key);
+      await bytes(file,key);
+    }
+    verify('photo-again-pixels',errors.length===0);
+    verify('photo-again-origin',origin);
+    return;
+  }
+  if(identical){
+    verify('photo-shared-id',pending===last && uploads===1);
+    await wait('photo-recomputed',()=>chosen()?.textContent.includes('与原图字节相同'));
+  }else if(importing){
     verify('photo-not-requested',pending && !performance.getEntriesByType('resource').some(e=>e.name.endsWith(asset+'/'+pending)));
     verify('photo-not-bound',(await real(asset+'/'+pending)).status===404);
+  }
+  if(twice){
+    const fourth=await version(blue,'更新的第四版');
+    find('dialog input[type=checkbox]').click();
+    input(find('dialog textarea'),'合并批注'+ref);
+    button('保存合并结果').click();
+    await wait('photo-next-conflict',()=>find('.compare section:last-child b')?.textContent.includes('第 4 版'));
+    await colors('conflict','蓝橙蓝',[2,undefined,4]);
+    verify('photo-next-merge',find('dialog textarea').value==='合并批注'+ref && puts===2 && uploads===1);
+    find('dialog input[type=checkbox]').click();await paint();
+    button(latest?'保存合并结果':'采用文件正文和配图').click();
+    const again=await wait('photo-next-retry',()=>button('重试原导入')?.disabled===false && button('重试原导入'));
+    await colors('retry',latest?'蓝蓝':'蓝橙',[4]);
+    const expected=(latest?'合并批注':'文件中的标注')+ref;
+    verify('photo-next-source',chosen().textContent.includes(latest?'第 4 版配图':'所选文件配图')
+      && chosen().querySelector('pre').textContent===expected && chosen().textContent.includes('写入结果未确认'));
+    again.click();
+    await wait('photo-next-confirmed',()=>atRevision(id,5) && !find('dialog'));
+    const saved=(await read(path)).body;
+    verify('photo-next-result',!errors.length && uploads===1 && puts===4 && saved.source.endsWith(expected)
+      && packets.map(p=>p.status).join(',')==='412,412,200,200' && packets[1].asset===last
+      && saved.assets[name]===(latest?fourth:pending) && (await read(path+'/history')).body.length===5);
+    await bytes(latest?blue:orange,saved.assets[name]);
+    await bytes(blue,first);await bytes(green,last);await bytes(blue,fourth);
+    return;
   }
   if(latest){find('dialog input[type=checkbox]').click();await paint()}
   const resultLabel=latest?'最新私稿':importing?'文件正文':'本页修改';
@@ -424,8 +540,11 @@ async function photoChoice(mode,ui,{create,read,write,real}){
   button('保存合并结果').click();
   if(retry){
     const again=await wait('photo-retry',()=>button('重试原导入')?.disabled===false && button('重试原导入'));
-    await colors('retry',latest?'蓝绿':'蓝橙');
+    // 此次提交以已读到的第 3 版为条件。第 2 版仍在最初的三方对照和历史中验证。
+    await colors('retry',identical?'橙橙':latest?'绿绿':'绿橙',[3]);
     verify('photo-retry-source',chosen()?.textContent.includes(latest?'第 3 版配图':'所选文件配图'));
+    verify('photo-retry-identity',chosen().querySelector('img').src.startsWith('blob:')===!latest
+      && chosen().textContent.includes('写入结果未确认'));
     again.click();
   }
   await wait('photo-final',()=>atRevision(id,4) && !find('dialog'));
@@ -436,13 +555,13 @@ async function photoChoice(mode,ui,{create,read,write,real}){
     return;
   }
   verify('photo-destination',uploads===Number(importing) && puts===(retry?3:2) && after.assets[name]===(latest?last:importing?pending:first));
-  await bytes(latest?green:importing?orange:blue,after.assets[name]);
+  await bytes(latest?remote:importing?orange:blue,after.assets[name]);
   await bytes(blue,first);
-  await bytes(green,last);
+  await bytes(remote,last);
   button('历史').click();
   (await wait('photo-version',()=>versionButton(2))).click();
   await wait('photo-history-ready',()=>document.querySelectorAll('.compare section').length===2);
-  await colors('history',latest?'蓝绿':importing?'蓝橙':'蓝蓝');
+  await colors('history',identical?'蓝橙':latest?'蓝绿':importing?'蓝橙':'蓝蓝');
   verify('photo-previews-'+errors.join('-'),!errors.length);
 }
 
@@ -770,8 +889,12 @@ export async function exercise(mode,ui){
     if(['receipt','offline','lost','forbidden','expired','denied-read','expired-read'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
     if(['move-matching','move-stale','move-race'].includes(mode))return await matchingMoves(mode,ui,api);
-    if(['photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',
+    if(['photo-repeat','photo-repeat-latest','photo-repeat-first','photo-repeat-first-latest',
+      'photo-import','photo-import-latest','photo-import-cancel','photo-import-reuse','photo-import-swap',
       'photo-import-lock','photo-import-retry','photo-import-retry-latest',
+      'photo-import-retry-add','photo-import-retry-drop','photo-import-retry-before',
+      'photo-import-retry-same','photo-import-retry-same-latest',
+      'photo-import-retry-twice','photo-import-retry-twice-latest',
       'photo-import-remove','photo-page','photo-page-latest'].includes(mode))return await photoChoice(mode,ui,api);
     if(mode==='fields' || mode==='nested-fields')return await complexFields(ui,api,mode==='nested-fields');
     if(['ime-title','ime-summary','ime-stable','ime-cancel','ime-close','ime-flight','ime-body'].includes(mode))return await interruptedInput(mode,ui,api);

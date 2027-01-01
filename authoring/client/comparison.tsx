@@ -4,12 +4,12 @@ import {imageFormat} from '../image-name.mjs';
 
 type RecordOfImages=Record<string,string|File>;
 export type Side={label:string,source:string,assets:RecordOfImages,assetRev?:number} & (
-  {rev:number,savedAt?:string}|{file:File}|{editedAt?:number}
+  {rev:number,savedAt?:string}|{file:File}|{editedAt?:number,result?:string}
 );
 export const version=(label:string,doc:Data,savedAt?:string):Side=>
   ({label,source:doc.source,assets:doc.assets,rev:doc.rev,savedAt});
 
-type Checked={input:File[],problem:string,changes:Map<File,string>};
+type Checked={input:File[],previous:Data['assets'],problem:string,changes:Map<File,string>};
 export function useLocalImages(path:string,previous:Data['assets'],files:File[],valid:boolean){
   const [checked,done]=useState<Checked>();
   useEffect(()=>{
@@ -34,13 +34,13 @@ export function useLocalImages(path:string,previous:Data['assets'],files:File[],
       }
     }
     check().then(()=>{
-      if(!signal.aborted)done({input:files,problem:'',changes});
+      if(!signal.aborted)done({input:files,previous,problem:'',changes});
     }).catch(e=>{
-      if(!signal.aborted)done({input:files,problem:e instanceof Error?e.message:'本地图片读取失败',changes});
+      if(!signal.aborted)done({input:files,previous,problem:e instanceof Error?e.message:'本地图片读取失败',changes});
     });
     return ()=>controller.abort();
   },[path,previous,files,valid]);
-  return checked?.input===files?checked:undefined;
+  return valid && checked?.input===files && checked.previous===previous?checked:undefined;
 }
 
 function Time({label,value}:{label:string,value:number|string}){
@@ -83,28 +83,33 @@ function Picture({path,name,media,change}:{path:string,name:string,media:File|st
   </figure>;
 }
 
-type Decision={index:number,action:string,names?:string[]};
+type Decision={index:number,action:string,names?:string[],against?:number,submitted?:boolean};
 export function Comparison({path,sides,decision,changes}:{path:string,sides:Side[],decision?:Decision,changes?:Map<File,string>}){
   const target=decision && sides[decision.index];
   const kept=target && (decision?.names??Object.keys(target.assets));
+  const baseline=decision?.against??0;
+  // 保留和解除必须来自同一次选择，比较对象是这次写入使用的版本。
+  const retained=new Set(kept);
+  const removed=decision?.against===undefined?[]:Object.keys(sides[baseline].assets).filter(name=>!retained.has(name));
   const hasImages=sides.some(side=>Object.keys(side.assets).length>0);
   return <>
     <div className="compare">{sides.map((side,i)=><section key={side.label} className={target===side?'kept':''}>
       <b>{side.label}{target===side && !!kept?.length && <span className="chosen">选用配图</span>}</b>
       {'rev' in side?<SavedTime key={path+':'+side.rev} path={path} rev={side.rev} known={side.savedAt}/>:
         'file' in side?<Time label="文件修改" value={side.file.lastModified}/>:
-        side.editedAt?<Time label="本页编辑，尚未保存" value={side.editedAt}/>:<small>本页未保存</small>}
+        side.editedAt?<Time label={'本页编辑 · '+(side.result??'尚未保存')} value={side.editedAt}/>:<small>{side.result??'本页未保存'}</small>}
       <pre>{side.source}</pre>
       <div>{Object.entries(side.assets).map(([name,media])=>{
-        const original=sides[0].assets[name];
+        const original=sides[baseline].assets[name];
         const change=typeof media!=='string'?'所选文件配图 · '+(changes?.get(media)??'本地文件'):
           (side.assetRev?'第 '+side.assetRev+' 版配图 · ':'')+
-          (i===0?'私稿配图':media===original?'沿用原图':original?'替换同名原图':'新增配图');
+          (i===baseline?'私稿配图':i===0?'打开时的配图':media===original?'沿用原图':original?'替换同名原图':'新增配图');
         return <Picture key={typeof media==='string'?media:name} path={path} name={name} media={media} change={change}/>;
       })}</div>
     </section>)}</div>
     {hasImages && target && kept && decision && <p className="image-choice" aria-live="polite">
-      {decision.action}{kept.length?'将使用「'+target.label+'」的配图 · '+kept.join('、'):'将不保留配图'}
+      {decision.action}{!decision.submitted && '将'}{kept.length?'使用「'+target.label+'」的配图 · '+kept.join('、'):'不保留配图'}
+      {!!removed.length && <span> · 解除绑定，历史保留 · {removed.join('、')}</span>}
     </p>}
   </>;
 }

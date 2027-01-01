@@ -5,10 +5,10 @@ import {Comparison,version,useLocalImages} from './comparison';
 import {imageReferences} from './editor';
 import {importBody,prepareImport,referencedNames,selectImages} from '../import.mjs';
 import {fieldRange,editVisibleBuffer,lineEndings,normalize,splitSource,textBuffer} from '../text.mjs';
-import type {Draft} from '../save.mjs';
+import {bindings,type Draft} from '../save.mjs';
 
 type FileDraft=ReturnType<typeof prepareImport> & {file:File};
-type Transfer={queue:Draft,file:Data,local:Map<string,File>,assetRev:number};
+type Transfer={queue:Draft,file:Data,local:Map<string,File>};
 type Choice='submit'|'file'|'merge';
 const message=(e:unknown)=>e instanceof Error?e.message:'无法完成导入，请核对文件后重试';
 const bodyOnly=(doc:Data)=>({...doc,source:splitSource(doc.source)?.body??doc.source});
@@ -54,20 +54,21 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
   if(selected && !reason)try{
     plan=selectImages(paths,files,original.assets,keep,lines);
   }catch(e){reason=message(e)}
-  const checked=useLocalImages(path,original.assets,files,!!plan);
-  const checking=!!plan && !!files.length && !checked;
-  if(plan && checked?.problem)reason=checked.problem;
+  const baseline:Data=latest?.body??transfer?.queue.base??original;
+  const attempt=transfer && !latest?transfer.queue:undefined;
+  const checked=useLocalImages(path,baseline.assets,files,!!plan && (!attempt || attempt.images.assetRev===original.rev));
+  const checking=!transfer && !!plan && !!files.length && !checked;
+  if(!transfer && plan && checked?.problem)reason=checked.problem;
   const ready=!!plan && !checking && !reason;
-  const removed=Object.keys(original.assets).filter(name=>!lines.has('./assets/'+name));
-  // 暂存标识在写入版本前不可读。对照所选文件时始终使用原 File。
-  function preview(assets:Data['assets']){
+  // 同名同字节可能复用一个标识。仅在确实选用本地文件时以它预览，绝不读取暂存地址。
+  function preview(assets:Data['assets'],assetRev:number){
     const result:Record<string,string|File>={...assets};
-    if(transfer)for(const [name,file] of transfer.local){
+    if(transfer && assetRev===original.rev)for(const [name,file] of transfer.local){
       if(transfer.file.assets[name]===assets[name])result[name]=file;
     }
     return result;
   }
-  const proposed=transfer?preview(transfer.file.assets):
+  const proposed=transfer?preview(transfer.file.assets,original.rev):
     ready && plan?{...plan.assets,...Object.fromEntries(plan.selected)}:{};
   const merge=useMemo(()=>{
     if(!latest || !transfer)return;
@@ -94,19 +95,23 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
     }
     const file={...original,source:input.source,assets};
     const queue=draftFor(path,initial,()=>{},assertActive);
-    queue.edit({source:file.source,assets});
-    return {queue,file,local:images.selected,assetRev:original.rev};
+    queue.edit({source:file.source,...bindings(file)});
+    return {queue,file,local:images.selected};
   }
   async function save(choice:Choice){
-    if(!ready || !plan || !selected || busy)return;
+    if(!selected || busy)return;
     lock(true);fail('');show('');
     try{
       assertActive();
       if(initial.tag!==draft.tag || draft.state!=='saved')throw Error('目标版本已变化，请重新打开导入');
-      const attempt=transfer??await stage(selected,plan);
+      let operation=transfer;
+      if(!operation){
+        if(!ready || !plan)return;
+        operation=await stage(selected,plan);
+      }
       assertActive();
-      const {queue,file}=attempt;
-      retain(attempt);
+      const {queue,file}=operation;
+      retain(operation);
       if(latest && queue.state==='conflict'){
         // 新版的标题、路径和署名仍归当前私稿。只有作者选定的正文与图片参与合并。
         const body=choice==='file'?textBuffer(selected.body):merged;
@@ -116,8 +121,8 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
         if(!assets)throw Error(merge?.problem||'请核对合并配图');
         const source=importBody(current,body.source);
         const endings=lineEndings(source.slice(0,source.length-body.source.length))+body.endings;
-        queue.resolve(current,latest.tag,{source,endings,sourceName:current.sourceName,assets});
-        retain({...attempt,assetRev:choice==='merge' && useLatest?current.rev:original.rev});
+        const images=bindings(choice==='merge' && useLatest?current:file,assets);
+        queue.resolve(current,latest.tag,{source,endings,sourceName:current.sourceName,...images});
         compare(undefined);
       }
       // 即使和打开时逐字相同，也要由服务端检查同一个强条件。断线后沿用在途操作。
@@ -148,8 +153,9 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
     if(transfer)updated();
     else close();
   }
-  const title=fieldRange(original.source,'title')?.text||'未命名';
-  return <Dialog title={'导入文章 · '+title+' · 第 '+original.rev+' 版'} close={cancel} returnTo={returnTo}>
+  const title=fieldRange(baseline.source,'title')?.text||'未命名';
+  const result=attempt?.state==='conflict'?'版本冲突，未写入':busy?'正在确认写入':'写入结果未确认';
+  return <Dialog title={'导入文章 · '+title+' · 第 '+baseline.rev+' 版'} close={cancel} returnTo={returnTo}>
     {!transfer && <label>选择本地 Markdown<input type="file" accept=".md" disabled={busy} onChange={e=>load(e.target.files?.[0])}/></label>}
     <p role="alert">{error||reason}</p>
     <p role="status">{checking?'正在核对本地配图…':feedback}</p>
@@ -162,7 +168,7 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
           version('原私稿 · 第 '+original.rev+' 版',original),
           {label:'文件正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev},
           version('最新私稿 · 第 '+latest.body.rev+' 版',latest.body)
-        ]} decision={merge?.assets?{index:useLatest?2:1,action:'合并后',names:Object.keys(merge.assets)}:undefined}/>
+        ]} decision={merge?.assets?{index:useLatest?2:1,action:'合并后',against:2,names:Object.keys(merge.assets)}:undefined}/>
         <label>合并后的正文<textarea disabled={busy} value={normalize(merged.source)} onChange={e=>edit(editVisibleBuffer(merged,e.target.value))}/></label>
         <label><input type="checkbox" checked={useLatest} disabled={busy} onChange={e=>preferLatest(e.target.checked)}/> 合并时使用最新稿配图，未勾选时用导入配图</label>
         {merge?.problem && <p role="alert">{merge.problem}</p>}
@@ -171,17 +177,16 @@ export function Import({draft,path,close,updated,assertActive,returnTo}:Props){
           <button className="primary" disabled={busy || !merge?.assets} onClick={()=>save('merge')}>保存合并结果</button></footer>
       </>:<>
         <Comparison path={path} changes={checked?.changes} sides={[
-          version('当前正文 · 第 '+original.rev+' 版',bodyOnly(original)),
-          transfer?{label:'待确认稿',editedAt:transfer.queue.editedAt,assetRev:transfer.assetRev,
-            source:bodyOnly(transfer.queue.value).source,assets:preview(transfer.queue.value.assets)}:
+          version((attempt?'写入基线':'打开时正文')+' · 第 '+baseline.rev+' 版',bodyOnly(baseline)),
+          attempt?{label:'本次提交稿',editedAt:attempt.editedAt,result,assetRev:attempt.images.assetRev,
+            source:bodyOnly(attempt.value).source,assets:preview(attempt.images.assets,attempt.images.assetRev)}:
             {label:'导入正文',file:selected.file,source:selected.body,assets:proposed,assetRev:original.rev}
-        ]} decision={ready?{index:1,action:transfer?'本次写入':'导入后'}:undefined}/>
+        ]} decision={attempt || ready?{index:1,against:0,action:attempt?'本次提交':'导入后',submitted:!!attempt}:undefined}/>
         {!transfer && paths.length>0 && <>
           <label>配图 · {paths.join('、')}<input type="file" multiple disabled={busy} accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>choose(Array.from(e.target.files??[]))}/></label>
           <label><input type="checkbox" checked={keep} disabled={busy} onChange={e=>reuse(e.target.checked)}/> 未选择的同名图明确沿用当前版本</label>
         </>}
-        {!problem && removed.length>0 && <p>解除当前绑定，历史保留 · {removed.join('、')}</p>}
-        <button className="primary" disabled={!ready||busy} onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
+        <button className="primary" disabled={(!transfer && !ready)||busy} onClick={()=>save('submit')}>{busy?'正在确认…':!transfer?'确认导入为私稿':
           transfer.queue.state==='conflict'?'重新读取最新稿':'重试原导入'}</button>
       </>}
     </>}

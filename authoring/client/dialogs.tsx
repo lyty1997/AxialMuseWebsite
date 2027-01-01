@@ -2,7 +2,7 @@ import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {containTabs,focusVisible} from './focus';
 import {request,Data,Version,Snapshot} from './api';
 import {Comparison,version} from './comparison';
-import type {Draft} from '../save.mjs';
+import {bindings,type Draft} from '../save.mjs';
 import {editVisibleBuffer,normalize,textBuffer} from '../text.mjs';
 
 export function Dialog({title,children,close,returnTo}:{title:string,children:React.ReactNode,close:()=>void,returnTo?:HTMLElement|null}) {
@@ -51,7 +51,7 @@ export function Compare({draft,path,close,updated,assertActive,returnTo}:Props){
     {remote && <>
       <Comparison path={path} decision={{index:useLatest?2:1,action:'合并后'}} sides={[
         version(`原稿 · 第 ${draft.base.rev} 版`,draft.base),
-        {label:'本页修改',source:draft.value.source,assets:draft.value.assets,editedAt:draft.editedAt,assetRev:draft.base.rev},
+        {label:'本页修改',source:draft.value.source,editedAt:draft.editedAt,...draft.images},
         version(`最新私稿 · 第 ${remote.body.rev} 版`,remote.body)
       ]}/>
       <label>合并结果<textarea value={normalize(text.source)} onChange={e=>edit(editVisibleBuffer(text,e.target.value))}/></label>
@@ -60,7 +60,7 @@ export function Compare({draft,path,close,updated,assertActive,returnTo}:Props){
         resolve(null);
       }}}>采用最新稿</button>
       <button className="primary" onClick={()=>{
-        resolve({...text,assets:useLatest?remote.body.assets:draft.value.assets,sourceName:draft.value.sourceName});
+        resolve({...text,...(useLatest?bindings(remote.body):draft.images),sourceName:draft.value.sourceName});
       }}>保存合并结果</button></footer>
     </>}
   </Dialog>;
