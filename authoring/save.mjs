@@ -2,48 +2,73 @@
 export class Draft {
   constructor(doc,tag,send,notify) {
     this.base=doc;
-    this.value=doc;
+    this.stable=doc;
     this.tag=tag;
     this.send=send;
     this.notify=notify;
     this.seq=0;
-    this.state='saved';
+    this.status='saved';
+  }
+  // 组词只覆盖呈现值。回执、重试和重新登录只接触已结束的输入。
+  get ime(){return !!this.composition}
+  get value(){return this.composition?.value??this.stable}
+  get compositionSource(){return this.composition?.initial}
+  get state(){
+    return this.status==='saved' && this.ime && this.value.source!==this.stable.source?'dirty':this.status;
   }
   composing(active) {
-    clearTimeout(this.endTimer);
-    this.compositionSource=active?this.value.source:undefined;
-    this.ime=active;
-    if(active)clearTimeout(this.timer);
-    if(!active && this.state==='dirty'){
-      if(this.value.source===this.base.source && this.value.assets===this.base.assets && this.value.sourceName===this.base.sourceName){
-        this.state='saved';
-        this.since=null;
-      }else this.schedule();
+    if(active){
+      if(this.paused)return;
+      if(this.endTimer)this.composing(false);
+      if(this.ime)return;
+      clearTimeout(this.timer);
+      this.composition={initial:this.stable.source,value:this.stable};
+      this.notify();
+      return;
     }
+    if(!this.ime)return;
+    clearTimeout(this.endTimer);
+    this.endTimer=undefined;
+    const source=this.value.source;
+    this.composition=undefined;
+    if(source!==this.stable.source)return this.edit({source});
+    if(this.state==='dirty')this.schedule();
     this.notify();
   }
   finishComposition() {
+    if(!this.ime)return;
     // compositionend 与最后的 input 可能相邻到达。新一轮组词会取消旧的结束回调。
     clearTimeout(this.endTimer);
     this.endTimer=setTimeout(()=>this.composing(false),0);
   }
+  interruptComposition() {
+    if(!this.ime)return;
+    if(!this.endTimer)this.composition.value=this.stable;
+    this.composing(false);
+  }
   pause() {
+    this.interruptComposition();
     this.paused=true;
     clearTimeout(this.timer);
-    clearTimeout(this.endTimer);
-    this.ime=false;
-    this.compositionSource=undefined;
   }
   resume() {
+    // 旧请求可能在重登后才返回。只为这笔尚未确认的操作补一次重试。
+    if(this.paused && this.flight)this.recheck=this.sent;
     this.paused=false;
     if(this.state==='dirty' || this.state==='retry')void this.flush();
   }
   edit(changes) {
-    this.value={...this.value,...changes};
+    if(this.paused)return;
+    if(this.composition){
+      this.composition.value={...this.value,...changes};
+      this.notify();
+      return;
+    }
+    this.stable={...this.stable,...changes};
     this.seq++;
     if(!this.sent && this.state!=='conflict') {
-      this.state='dirty';
-      if(!this.ime) this.schedule();
+      this.status='dirty';
+      this.schedule();
     }
     this.notify();
   }
@@ -68,7 +93,7 @@ export class Draft {
     this.checkRestore(old,tag);
     this.verifyReceipt(tag,receipt);
     if(!receipt.changed || receipt.restoredFrom!==old.rev)throw Error('恢复结果与所选版本不符');
-    this.base=this.value={...this.base,source:old.source,assets:old.assets,rev:receipt.rev};
+    this.base=this.stable={...this.base,source:old.source,assets:old.assets,rev:receipt.rev};
     this.tag=receipt.nextMatch;
     this.notify();
   }
@@ -79,7 +104,7 @@ export class Draft {
       || doc.nodeId!==this.base.nodeId || doc.articleId!==this.base.articleId
       || !Number.isSafeInteger(doc.rev) || doc.rev<this.base.rev
       || (doc.rev===this.base.rev)!==(transfer.tag===tag))throw Error('导入目标已变化，请重新读取');
-    this.base=this.value=doc;
+    this.base=this.stable=doc;
     this.tag=transfer.tag;
     this.notify();
   }
@@ -88,43 +113,48 @@ export class Draft {
     if(this.flight) return this.flight;
     clearTimeout(this.timer);
     this.since=null;
-    this.sent ??= {value:this.value,seq:this.seq,id:crypto.randomUUID(),tag:this.tag};
+    this.sent ??= {value:this.stable,seq:this.seq,id:crypto.randomUUID(),tag:this.tag};
     const sent=this.sent;
-    this.state='saving';
-    this.flight=Promise.resolve().then(()=>this.send(sent)).then(receipt=>{
+    this.status='saving';
+    this.flight=Promise.resolve().then(()=>{
+      if(this.paused)throw Error('等待重新登录');
+      return this.send(sent);
+    }).then(receipt=>{
       if(this.sent!==sent)throw Error('保存操作已变化');
       this.verifyReceipt(sent.tag,receipt);
       this.tag=receipt.nextMatch;
       this.base={...sent.value,rev:receipt.rev};
       this.sent=null;
-      this.state=this.seq===sent.seq?'saved':'dirty';
-      if(this.state==='saved') this.value=this.base;
+      this.status=this.seq===sent.seq?'saved':'dirty';
+      if(this.status==='saved') this.stable=this.base;
     }).catch(error=>{
       this.error=error.message;
       if(error.status===412) {
-        this.state='conflict';
+        this.status='conflict';
         this.sent=null;
       } else if(error.status>=400 && error.status<500 && error.status!==401) {
         this.sent=null;
-        this.state='invalid';
-      } else this.state='retry';
+        this.status='invalid';
+      } else this.status='retry';
     }).finally(()=>{
+      const retry=this.recheck===sent && this.status==='retry';
+      this.recheck=undefined;
       this.flight=null;
       this.notify();
-      if(this.state==='dirty') return this.flush();
+      if(retry || this.status==='dirty') return this.flush();
     });
     // 先登记在途操作。状态订阅者可能在通知内同步请求立即保存。
     this.notify();
     return this.flight;
   }
   resolve(latest,tag,chosen) {
-    if(this.state!=='conflict') throw Error('请先对照版本');
+    if(this.paused || this.ime || this.state!=='conflict') throw Error('请先对照版本');
     if(latest.nodeId!==this.base.nodeId || latest.articleId!==this.base.articleId || latest.rev<=this.base.rev || !Number.isSafeInteger(latest.rev)
       || tag===this.tag || !/^"[a-z0-9._-]+"$/i.test(tag))throw Error('对照版本与当前稿不符');
     this.base=latest;
     this.tag=tag;
-    this.value=latest;
-    this.state='saved';
+    this.stable=latest;
+    this.status='saved';
     if(chosen) this.edit(chosen);
     else this.notify();
   }

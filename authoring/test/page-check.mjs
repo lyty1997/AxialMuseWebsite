@@ -400,6 +400,7 @@ async function run(){
   if(scenario){
     const {exercise}=await import('/workspace.js');
     await exercise(scenario,{make,wait,find,button,selected,nodeName,atRevision,versionButton,chooseFile,
+      login:()=>{find('.login input').value=sample;find('.login form').requestSubmit()},
       verify:(label,condition)=>{stage=label;if(!condition)throw Error(label)}});
     await log('passed');
     return;

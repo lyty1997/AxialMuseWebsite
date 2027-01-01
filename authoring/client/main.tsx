@@ -40,7 +40,7 @@ function Workspace(){
   const [error,report]=useState('');
   const [source,toggle]=useState(false);
   const [version,bump]=useState(0);
-  const [count,redraw]=useState(0);
+  const [,redraw]=useState(0);
   const drafts=useRef(new Map<string,Draft>()).current;
   const reading=useRef(0),loading=useRef(0);
   const menu=useRef<HTMLButtonElement>(null);
@@ -80,7 +80,8 @@ function Workspace(){
     return ()=>authorized.current && ticket===loading.current && !activePanel.current;
   }
   function panel(kind:Panel['kind']|''){
-    if(kind && (!authorized.current || !draft || draft!==drafts.get(path)))return;
+    if(kind && (!authorized.current || !draft || draft.ime || draft!==drafts.get(path)))return;
+    if(!kind && activePanel.current?.kind==='meta')activePanel.current.draft.interruptComposition();
     loading.current++;
     const next=kind && draft?{kind,draft,path,tag:draft.tag}:undefined;
     activePanel.current=next;
@@ -191,15 +192,16 @@ function Workspace(){
     document.addEventListener('visibilitychange',sync);
     return ()=>{clearInterval(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',sync)};
   },[ready,n,dialog]);
+  const pending=unsaved();
   useEffect(()=>{
-    if(!unsaved())return;
+    if(!pending)return;
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
     window.addEventListener('beforeunload',warn);
     return ()=>window.removeEventListener('beforeunload',warn);
-  },[count]);
+  },[pending]);
   useEffect(()=>{
-    if(draft?.state==='conflict' && !dialog)panel('conflict');
-  },[draft?.state,n]);
+    if(ready && draft?.state==='conflict' && !draft.ime && !dialog)panel('conflict');
+  },[ready,draft?.state,draft?.ime,n]);
   if(!ready)return <Login login={login}/>;
   async function logout(){
     if(unsaved()){report('仍有未送达的修改，请先保存或处理冲突');return}
@@ -261,7 +263,7 @@ function Workspace(){
         <Editor draft={draft} base={path} source={source} version={version}/>
       </div></div>
       <footer><button disabled={draft.ime} aria-pressed={source} onClick={()=>toggle(!source)}>{source?'返回即时编辑':'‹/›　Markdown 源码'}</button>
-        <button onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
+        <button disabled={draft.ime} onClick={()=>panel('meta')}>文档属性</button><button onClick={()=>void navigator.clipboard.writeText(draft.value.source).catch(()=>report('复制失败，请切换源码手动复制'))}>复制原文</button></footer>
       {props?.kind==='meta' && <Dialog title="文档属性" close={props.close}>
         <label>摘要<textarea disabled={!summary} value={summary?.text??''}
           onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}

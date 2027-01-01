@@ -25,6 +25,17 @@
 - 第二轮审查。单独放行无弹窗的旧新建回执、在文件对照中放行旧回执，甲仍为目标，导入仅甲变成 3。重放两页冲突、窄屏跨层移动、退出与移动后导入六步，均通过。原登录时序 9/9。
 - 交接。在隔离目录运行 `node authoring/test/preview.mjs`，用 `/sample?case=` 分别传入 `early`、`welcome`、`sidebar`、`selection`、`import-target`、`receipt`、`offline`、`lost`、`forbidden`、`foreign`、`expired`，Chrome 11/11。见[合成入口](../../authoring/test/workspace-check.mjs)和[恢复前置条件](../../authoring/test/assets.test.mjs)。`node --test authoring/test/{assets,auth,http,import,lock,save,text,tree}.test.mjs` 41/41，D-187 私有副本的 HTTPS 2/2，工作台入口严格类型检查通过。Linux 正文使用未入库的替身，完整 CodeMirror 待 Windows 复验。未改变路由合同、数据库或授权边界。
 
+### 组词与会话
+
+实施前，按 [compositionend 的语义](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event)核对同一保存队列的正文、标题和摘要。旧版仅阻止组词期间发送，临时拼音仍写入待保存值。跨页退出再登录，标题和摘要均从第 1 版变成含拼音的第 2 版，已有完整输入的稿也多出拼音。先取消组词的对照仍为第 1 版。另用队列核对已经发出的请求、已结束的输入和丢回执重试，旧版新增 6 例有 5 例失败。
+
+- 编码交接。将组词中的可见值与完整输入分开，重试仍使用上次请求的快照。完成组词后才进入稳定队列，取消不额外保存。首次队列与邻接层 47/47。浏览器前两项读回均正确，但标题用例后的页面跳转触发离开警告，阻断后两项。
+
+- 首轮审查。离页监听只跟随编辑通知序号更新，锁定时丢弃组词却没有撤销警告。改为跟随是否仍有未保存内容。关闭摘要时同样区分结束与中断，避免编辑器卸载后一直等待组词。Chrome 5/5，组词中触发警告，重登保存后能正常离页。新增尚未发送的操作、连续组词和冲突对照。沙箱拒绝回环监听，改在授权回环环境运行 `node --test authoring/test/{compose,text,save}.test.mjs`，21/21。
+
+- 第二轮审查。服务端收到首笔，重登后再交回旧响应，页面停在第 1 版，库中已有第 2 版。为重登时仍在途的同一笔请求保留一次重试机会，只重放原操作。模拟再次断线时总共两次尝试并提示重试。网络正常时同一操作的重放不增版，后续完整输入单独生成第 3 版，正文和标题均无临时拼音。
+- 交接。运行 `node --test authoring/test/{assets,auth,compose,http,import,lock,save,text,tree}.test.mjs` 52/52，隔离 HTTPS 2/2，工作台入口类型检查通过。运行 `node authoring/test/preview.mjs` 后分别打开 `/sample?case=` 下的 `ime-cancel`、`ime-title`、`ime-summary`、`ime-stable`、`ime-close`、`ime-flight`、`ime-body`，Chrome 7/7。另测四个切稿和会话用例、双页冲突、退出、移动后导入与九个登录时序，通过。浏览器合成事件只验证应用接收输入后的行为，正文以粘贴作为输入，Linux 正文替身不验证 CodeMirror 或系统输入法。
+
 ## 登录与同库页面复验
 
 按[本轮授权](../architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)，保留 dev@5814cba 的回归条件。无法主动压缩上下文，以下按问题域记录实施前、两轮审查与交接，不计为实际压缩。

@@ -187,12 +187,87 @@ async function foreignHistory(ui,{real,read,create,append}){
   verify('foreign-rejected',!button('将此版正文及配图恢复为新版本') && writes===0 && (await read(doc(id))).body.rev===2);
 }
 
+async function interruptedInput(mode,ui,{real,read,create}){
+  const {wait,find,verify,nodeName,atRevision,button,login}=ui;
+  const id=await create('合成文章');
+  transition();
+  (await wait('ime-node',()=>nodeName(id))).click();
+  await wait('ime-open',()=>atRevision(id,1));
+  const before=(await read(doc(id))).body;
+  const peer=document.createElement('iframe');
+  peer.src='/peer';peer.hidden=true;document.body.append(peer);
+  const leave=await wait('ime-peer',()=>peer.contentDocument.querySelector('aside footer button'));
+  const sent=[];
+  const flight=mode==='ime-flight',held=Promise.withResolvers();
+  let stored=false;
+  window.fetch=async(path,options)=>{
+    if(path===doc(id) && options?.method==='PUT'){
+      sent.push(JSON.parse(options.body).source);
+      if(flight && sent.length===1){
+        const response=await real(path,options);
+        stored=response.ok;
+        await held.promise;
+        return response;
+      }
+    }
+    return real(path,options);
+  };
+  const meta=mode==='ime-summary' || mode==='ime-close';
+  if(meta)button('文档属性').click();
+  const body=mode==='ime-body';
+  const field=await wait('ime-field',()=>find(body?'.live .cm-content':meta?'dialog textarea':'.title'));
+  if(flight){
+    input(field,'先发送');
+    find('.status').click();
+    await wait('ime-held',()=>stored);
+  }
+  const changed=mode==='ime-stable' || flight;
+  if(changed)input(field,'已完成');
+  const stable=field.value;
+  if(body)field.focus();
+  field.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  if(body){
+    // 用粘贴驱动一次真实文档事务，不模拟操作系统候选窗口。
+    const data=new DataTransfer();
+    data.setData('text/plain','xia');
+    field.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+  }else input(field,stable+'xia');
+  await wait('ime-visible',()=>(body?field.textContent.includes('xia'):field.value.endsWith('xia'))
+    && find(flight?'.status.saving':'.status.dirty'));
+  await paint();
+  const mayLeave=()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}));
+  verify('ime-warn',!mayLeave());
+  if(mode==='ime-close'){
+    button('关闭').click();
+    await wait('ime-dialog-closed',()=>!find('dialog') && find('.status.saved'));
+  }
+  if(mode==='ime-cancel'){
+    field.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+    input(field,stable);
+    await wait('ime-cancelled',()=>find('.status.saved'));
+  }
+  leave.click();
+  await wait('ime-locked',()=>!find('.workspace') && find('.login input'));
+  peer.remove();
+  login();
+  await wait('ime-resumed',()=>nodeName(id));
+  nodeName(id).click();
+  held.resolve();
+  await wait('ime-saved',()=>find('.status.saved'));
+  const after=(await read(doc(id))).body;
+  verify('ime-no-stale-warning',mayLeave());
+  if(flight)verify('ime-replay',sent[0]===sent[1] && sent[0].includes('先发送'));
+  verify('only-stable-text',sent.length===(flight?3:Number(changed)) && sent.every(s=>!s.includes('xia'))
+    && after.rev===before.rev+(flight?2:Number(changed)) && (changed?after.source.includes('已完成') && !after.source.includes('xia'):before.source===after.source));
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
     if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
     if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
+    if(['ime-title','ime-summary','ime-stable','ime-cancel','ime-close','ime-flight','ime-body'].includes(mode))return await interruptedInput(mode,ui,api);
     throw Error();
   }finally{window.fetch=api.real}
 }
