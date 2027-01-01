@@ -36,6 +36,17 @@
 - 第二轮审查。服务端收到首笔，重登后再交回旧响应，页面停在第 1 版，库中已有第 2 版。为重登时仍在途的同一笔请求保留一次重试机会，只重放原操作。模拟再次断线时总共两次尝试并提示重试。网络正常时同一操作的重放不增版，后续完整输入单独生成第 3 版，正文和标题均无临时拼音。
 - 交接。运行 `node --test authoring/test/{assets,auth,compose,http,import,lock,save,text,tree}.test.mjs` 52/52，隔离 HTTPS 2/2，工作台入口类型检查通过。运行 `node authoring/test/preview.mjs` 后分别打开 `/sample?case=` 下的 `ime-cancel`、`ime-title`、`ime-summary`、`ime-stable`、`ime-close`、`ime-flight`、`ime-body`，Chrome 7/7。另测四个切稿和会话用例、双页冲突、退出、移动后导入与九个登录时序，通过。浏览器合成事件只验证应用接收输入后的行为，正文以粘贴作为输入，Linux 正文替身不验证 CodeMirror 或系统输入法。
 
+### 即时正文与原文字节
+
+实施前，核对 [CodeMirror 全选和行操作](https://github.com/codemirror/commands/blob/main/src/commands.ts)、[事务过滤顺序](https://github.com/codemirror/state/blob/main/src/transaction.ts)、[撤销与重做](https://github.com/codemirror/commands/blob/main/src/history.ts)以及 [YAML 多行标量](https://yaml.org/spec/1.2.2/#733-plain-style)。旧版把完整选区直接交给原文映射。按原命令区间重放，退格合并了卷首末行，整篇替换只剩 `r`。Linux 能核实原文层和上游命令逻辑，完整编辑器行为按 Windows 旧版记录另验。单独 CR 后插入换行，正文与合并框均少一行，末尾再写报 `RangeError`，LF 和 CRLF 对照正常。现有解码器读出两行标题或摘要，字段框只保留首行，写后得到 `CONTENT_FRONTMATTER_PARSE`。三组独立反例均在旧版失败。
+
+- 编码交接。在即时模式按卷首末行的真实边界处理文档事务。只碰卷首的删除或跨界调序不生效，单次跨界替换仅作用于正文。切换模式、回放历史后对最终选区再作映射，源码继续使用同一文档和历史。原文拼接时若两个独立换行会变为 CRLF，保留两侧原字节并补一个 CR。换行与字段 9/9，真实解码器 1/1。最初测试把卷首末尾 CR 和后续 LF 直接拼作预期值，自身少了一行，改为独立核对可见行数和未编辑的前后缀。
+
+- 首轮审查。实际解码器识别到行首的同名文字也可能属于前一字段的跨行引号或嵌套集合。原控件还将末尾全角空格当作可删除空白。改为先确认单行字段所处层级、分隔行及后续行，只剥离 YAML 行末的 ASCII 空白。26 种写法各用 LF、CRLF 和 CR 对照。修复前 LF 和 CRLF 各有 6 种可编辑值不符，纯 CR 的分隔行无法解码。复测开放的 32 组均与解码结果一致，其余退回源码检查。
+
+- 第二轮审查。单行中间文字删空，也可能把 CR 与 LF 接在一起。将删空整行纳入换行历史，并使逆操作携带重做记录。组词期间不把临时字段同步进编辑器历史。枚举 1,365 份短文本、121,475 次单区间操作和 24,295 次两侧替换，用独立拆行结果核对合并框、正向编辑和反向还原。空正文、反向选择、从源码切回、跨界粘贴与重做另纳入 [CodeMirror 用例](../../authoring/test/editor.test.mjs)。
+- 交接。`node --test authoring/test/{assets,auth,boundaries,compose,http,import,lock,save,text,tree}.test.mjs` 58/58，D-187 的服务与解码器 3/3。Chrome 的 `/sample?case=fields` 读回原始第 2 版，另外三个组词场景、`/layout` 四种宽度和同库 `images → tree → paired → tree` 通过，末步宽 390。入口严格类型检查使用正文替身。两个编辑器模块的 TypeScript 单文件转译没有诊断，未加载缺失的 CodeMirror，不能据此认定完整类型、浏览器命令或真实撤销通过。Windows 需运行 `node node_modules/typescript/bin/tsc -p authoring`、`node --test authoring/test/editor.test.mjs` 和真实页面回放。
+
 ## 登录与同库页面复验
 
 按[本轮授权](../architecture/open-decisions.md#2026-12-30-写作空间登录与同库页面复验)，保留 dev@5814cba 的回归条件。无法主动压缩上下文，以下按问题域记录实施前、两轮审查与交接，不计为实际压缩。

@@ -222,7 +222,9 @@ function Workspace(){
   const title=draft && fieldRange(draft.value.source,'title');
   const summary=draft && fieldRange(draft.value.source,'summary');
   function metadata(key:string,value:string){
-    if(draft)draft.edit({source:setField(draft.compositionSource??draft.value.source,key,value)});
+    if(!draft)return;
+    try{draft.edit({source:setField(draft.compositionSource??draft.value.source,key,value)})}
+    catch(e){report(String(e))}
   }
   const disabled=draft?.state!=='saved' || !!draft?.ime;
   return <div className="workspace" onKeyDown={e=>{if(e.key==='Escape'&&drawer&&!document.querySelector('dialog[open]'))closeDrawer()}}>
@@ -268,6 +270,7 @@ function Workspace(){
         <label>摘要<textarea disabled={!summary} value={summary?.text??''}
           onCompositionStart={()=>draft.composing(true)} onCompositionEnd={()=>draft.finishComposition()}
           onChange={e=>metadata('summary',e.target.value.replace(/[\r\n]/g,' '))}/></label>
+        {!summary && <p>无法确定摘要的完整范围，请在 Markdown 源码中检查。</p>}
         <p>项目 · {active?.title}</p><small>{draft.value.articleId}</small></Dialog>}
       {props?.kind==='history'&&<History key={path} {...props}/>}
       {props?.kind==='conflict'&&<Compare key={path} {...props}/>}

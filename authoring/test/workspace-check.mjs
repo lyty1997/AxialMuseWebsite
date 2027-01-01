@@ -261,12 +261,33 @@ async function interruptedInput(mode,ui,{real,read,create}){
     && after.rev===before.rev+(flight?2:Number(changed)) && (changed?after.source.includes('已完成') && !after.source.includes('xia'):before.source===after.source));
 }
 
+async function complexFields({wait,verify,find,button,nodeName,atRevision},{create,write,read}){
+  const id=await create('原题'),path=doc(id);
+  const {tag,body}=await read(path);
+  const source=body.source.replace(/^title: .*$/m,'title: 首行\n\n  第二行')
+    .replace(/^summary: .*$/m,'summary: 概要\n\n  补充');
+  await write(path,'PUT',tag,{source,assets:body.assets,sourceName:body.sourceName});
+  transition();
+  (await wait('complex-node',()=>nodeName(id))).click();
+  await wait('complex-open',()=>atRevision(id,2));
+  verify('complex-title',!find('.title') && button('请检查源码中的标题'));
+  button('文档属性').click();
+  await wait('complex-summary',()=>find('dialog textarea')?.disabled && find('dialog').textContent.includes('源码'));
+  button('关闭').click();
+  await wait('complex-close',()=>!find('dialog'));
+  button('请检查源码中的标题').click();
+  await wait('complex-source',()=>find('.source .cm-content')?.textContent.includes('第二行'));
+  const after=(await read(path)).body;
+  verify('complex-preserved',after.rev===2 && after.source===source && after.articleId===body.articleId);
+}
+
 export async function exercise(mode,ui){
   const api=await fixture();
   try{
     if(['early','welcome','sidebar','selection','import-target'].includes(mode))return await lateCreate(mode,ui,api);
     if(['receipt','offline','lost','forbidden','expired'].includes(mode))return await switchDraft(mode,ui,api);
     if(mode==='foreign')return await foreignHistory(ui,api);
+    if(mode==='fields')return await complexFields(ui,api);
     if(['ime-title','ime-summary','ime-stable','ime-cancel','ime-close','ime-flight','ime-body'].includes(mode))return await interruptedInput(mode,ui,api);
     throw Error();
   }finally{window.fetch=api.real}

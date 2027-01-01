@@ -4,8 +4,8 @@ import {EditorView,Decoration,WidgetType,keymap,drawSelection} from '@codemirror
 import {history,historyKeymap,defaultKeymap,indentWithTab} from '@codemirror/commands';
 import {markdown,markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
-import {normalize,splitSource,visibleChange} from '../text.mjs';
-import {fromPanel,originalText} from './line-history';
+import {bodyStart,normalize,splitSource,visibleChange} from '../text.mjs';
+import {boundary,fromPanel,liveBody,originalText,visibleTransactions} from './line-history';
 import {imageAddress} from './api';
 import type {Draft} from '../save.mjs';
 import type {EditorSelection} from '@codemirror/state';
@@ -43,10 +43,9 @@ function rendered(base:string,assets:Record<string,string>) {
     const spans=[];
     const {from,to}=state.selection.main;
     const start=state.doc.lineAt(from).from,end=state.doc.lineAt(to).to;
-    const header=splitSource(state.doc.toString())?.header;
-    const offset=header?.length??0;
-    if(offset && offset<state.doc.length && start>=offset) {
-      spans.push(Decoration.replace({block:true}).range(0,offset));
+    const offset=state.field(boundary)??0;
+    if(offset) {
+      spans.push(Decoration.replace({block:true,inclusiveEnd:false}).range(0,offset));
     }
     syntaxTree(state).iterate({enter(node){
       const {name,from:a,to:b}=node;
@@ -106,10 +105,12 @@ export function Editor({draft,base,source,version}:Props) {
   useLayoutEffect(()=>{
     const raw=draft.value.source;
     const original=originalText(raw);
-    const start=source?0:normalize(splitSource(raw)?.header??'').length;
+    const start=source?0:bodyStart(raw)??0;
     const restored=positions.get(draft);
     const selection=restored && restored.text===normalize(raw)?restored.selection:{anchor:start};
-    const view=new EditorView({parent:element.current!,state:EditorState.create({
+    const view=new EditorView({parent:element.current!,
+      dispatchTransactions:(transactions,editor)=>editor.update(visibleTransactions(transactions)),
+      state:EditorState.create({
       doc:normalize(raw),selection,extensions:[
         original.raw,original.remember,history(),drawSelection(),keymap.of([...historyKeymap,...defaultKeymap,indentWithTab]),
         EditorView.contentAttributes.of({'aria-label':'文章正文',spellcheck:'false'}),
@@ -119,7 +120,7 @@ export function Editor({draft,base,source,version}:Props) {
           compositionend(){draft.finishComposition()}
         }),
         EditorView.updateListener.of(update=>{
-          if(!update.docChanged || update.transactions.some(t=>t.annotation(fromPanel)))return;
+          if(!update.docChanged || update.transactions.some(t=>t.annotation(fromPanel)!==undefined))return;
           draft.edit({source:update.state.field(original.raw)});
         })
       ]})});
@@ -129,13 +130,17 @@ export function Editor({draft,base,source,version}:Props) {
       view.destroy();instance.current=null
     };
   },[draft,version]);
+  const incomplete=!source && bodyStart(draft.value.source)===null;
   useLayoutEffect(()=>{
+    if(draft.ime)return;
     const view=instance.current!;
     const raw=normalize(draft.value.source);
     if(raw!==view.state.doc.toString()) {
       view.dispatch({annotations:fromPanel.of(draft.value.source),changes:visibleChange(view.state.doc.toString(),raw)});
     }
-    view.dispatch({effects:mode.current.reconfigure(source?[]:rendered(base,draft.value.assets))});
-  },[source,draft,version,draft.value.assets,splitSource(draft.value.source)?.header]);
-  return <div className={source?'source':'live'} ref={element}/>;
+    const extensions=incomplete?[EditorState.readOnly.of(true),EditorView.editable.of(false)]:[rendered(base,draft.value.assets)];
+    view.dispatch({effects:mode.current.reconfigure(source?[]:[liveBody,extensions])});
+  },[source,draft,version,draft.ime,draft.value.assets,incomplete,splitSource(draft.value.source)?.header]);
+  return <>{incomplete && <p role="alert">卷首分隔行不完整，请切换到 Markdown 源码检查分隔符和换行。</p>}
+    <div className={source?'source':'live'} ref={element}/></>;
 }

@@ -7,6 +7,85 @@ import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {selectImages} from '../import.mjs';
 
+async function editor(raw){
+  const {EditorState,Compartment}=await import('@codemirror/state');
+  const {history,undo,redo,selectAll,moveLineUp}=await import('@codemirror/commands');
+  const {originalText,fromPanel,liveBody,visibleTransactions}=await import('../client/line-history.ts');
+  const {normalize,bodyStart,visibleChange,setField}=await import('../text.mjs');
+  const original=originalText(raw),mode=new Compartment();
+  let state=EditorState.create({doc:normalize(raw),selection:{anchor:bodyStart(raw)},
+    extensions:[original.raw,original.remember,history(),mode.of(liveBody)]});
+  const source=()=>state.field(original.raw);
+  const dispatch=tr=>{
+    state=visibleTransactions([tr]).at(-1).state;
+    assert.equal(state.doc.toString(),normalize(source()));
+  };
+  const run=command=>assert.ok(command({state,dispatch}));
+  const change=spec=>dispatch(state.update(spec));
+  return {change,source,selection:()=>state.selection.main,
+    live:yes=>change({effects:mode.reconfigure(yes?liveBody:[])}),
+    title:text=>{
+      const next=setField(source(),'title',text);
+      change({annotations:fromPanel.of(next),changes:visibleChange(state.doc.toString(),normalize(next))});
+    },
+    replace:text=>change({...state.replaceSelection(text),userEvent:'input.paste'}),
+    undo:()=>run(undo),redo:()=>run(redo),all:()=>run(selectAll),up:()=>run(moveLineUp)};
+}
+
+test('即时编辑的全选、退格、调序、替换、撤销和源码共用文档历史',async()=>{
+  const header='---\narticleId: abc\ntitle: "文章"\n---\n',body='首句\n\n结尾';
+  const raw=header+body,start=header.length;
+  const d=await editor(raw);
+  d.change({changes:{from:start-1,to:start},selection:{anchor:start-1},userEvent:'delete.backward'});
+  assert.equal(d.source(),raw);
+  assert.equal(d.selection().head,start);
+  d.up();
+  assert.equal(d.source(),raw);
+  d.all();
+  assert.deepEqual([d.selection().anchor,d.selection().head],[start,raw.length]);
+  d.replace('r');
+  assert.equal(d.source(),header+'r');
+  d.undo();assert.equal(d.source(),raw);
+  d.redo();assert.equal(d.source(),header+'r');
+  d.change({selection:{anchor:start+1,head:0}});
+  assert.deepEqual([d.selection().anchor,d.selection().head],[start+1,start]);
+  d.replace('整篇\n新正文');
+  assert.equal(d.source(),header+'整篇\n新正文');
+  d.change({changes:{from:0,to:d.source().length,insert:'跨界替换'},userEvent:'input.paste'});
+  assert.equal(d.source(),header+'跨界替换');
+  d.title('长一些的标题');
+  const titled=d.source();
+  assert.equal(titled,header.replace('文章','长一些的标题')+'跨界替换');
+  d.live(false);d.all();
+  assert.equal(d.selection().from,0);
+  d.replace('仅源码');
+  assert.equal(d.source(),'仅源码');
+  d.live(true);d.undo();
+  assert.equal(d.source(),titled);
+  assert.equal(d.selection().from,titled.indexOf('跨界替换'));
+  d.live(false);d.change({selection:{anchor:1}});d.live(true);
+  assert.equal(d.selection().head,titled.indexOf('跨界替换'));
+  d.change({changes:{from:0,to:titled.length},userEvent:'delete.cut'});
+  assert.equal(d.source(),titled.slice(0,titled.indexOf('跨界替换')));
+  d.replace('补写');
+  assert.equal(d.source(),titled.replace('跨界替换','补写'));
+});
+
+test('单独 CR 附近插入与删空行的换行样式可逆，后续位置仍有效',async()=>{
+  const header='---\narticleId: abc\ntitle: 甲\n---\n';
+  for(const [body,from,to,insert] of [['上行\r下行',3,3,'\n'],['上行\r中\n下行',3,4,'']]){
+    const raw=header+body,d=await editor(raw);
+    d.change({changes:{from:header.length+from,to:header.length+to,insert},userEvent:'input.paste'});
+    const result=d.source();
+    assert.equal(result,header+'上行\r\r\n下行');
+    d.undo();assert.equal(d.source(),raw);
+    d.redo();assert.equal(d.source(),result);
+    d.change({changes:{from:header.length+6,insert:'末'},userEvent:'input.paste'});
+    assert.equal(d.source(),result+'末');
+    d.undo();d.undo();assert.equal(d.source(),raw);
+  }
+});
+
 test('CodeMirror 跨段粘贴、撤销、重做与反向选区还原',async()=>{
   const {EditorState}=await import('@codemirror/state');
   const {history,undo,redo}=await import('@codemirror/commands');

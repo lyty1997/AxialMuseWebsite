@@ -5,6 +5,31 @@ import {Worker} from 'node:worker_threads';
 import {verifier} from '../session.mjs';
 import {app} from '../server.mjs';
 import {client,testCertificate} from './transport.mjs';
+import {decodeFrontMatter} from '../../scripts/content/frontmatter.mjs';
+import {fieldRange,setField} from '../text.mjs';
+
+test('按实际卷首解码结果核对多行字段与单行回写',async()=>{
+  async function metadata(fileContent){
+    return (await decodeFrontMatter({fileContent,filePath:'draft.md',sourcePath:'draft.md'})).frontMatter;
+  }
+  for(const key of ['title','summary']){
+    const raw='---\narticleId: abc\n'+key+': 首行\n\n  第二行\n---\n正文';
+    assert.equal((await metadata(raw))[key],'首行\n第二行');
+    assert.equal(fieldRange(raw,key),null);
+    assert.throws(()=>setField(raw,key,'改'),/源码/);
+    const simple=raw.replace('\n  第二行','');
+    const written=setField(simple,key,'改 "标题"');
+    assert.deepEqual(await metadata(written),{...await metadata(simple),[key]:'改 "标题"'});
+    assert.equal(written,simple.replace('首行','"改 \\"标题\\""'));
+    for(const rows of ['other: "上行\n'+key+': 疑似\n结尾"','catalog: {\n'+key+': 疑似\n}']){
+      const nested='---\n'+rows+'\n---\n正文';
+      assert.equal((await metadata(nested))[key],undefined);
+      assert.equal(fieldRange(nested,key),null);
+    }
+    const space=simple.replace('首行','值　 ');
+    assert.equal(fieldRange(space,key).text,(await metadata(space))[key]);
+  }
+});
 
 test('原生 HTTPS 与工作线程的创建、竞争写入、图片读取和登出',async t=>{
   const password=randomUUID();

@@ -6,6 +6,8 @@
 
 ## 2027-01-01 — 写作空间审查反馈
 
+- [组词修复 58eafed 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53087695419) 已成功。#112 收紧即时编辑的选区和写入范围，修复换行拼接、历史样式与多行字段误判。专项 58/58，隔离服务和解码器 3/3，Chrome 复核字段、组词、四种宽度和同库混跑。见[即时正文与原文字节](engineering/authoring-stage-one.md#即时正文与原文字节)。完整 CodeMirror 类型和行为仍待 Windows 复验。
+
 - [选稿修复 beb4a23 的 CI](https://github.com/lyty1997/AxialMuseWebsite/actions/runs/53086849171) 已成功。#111 至 #113 将组词中的显示值与可保存的输入分开，登录后核对旧操作，保留已完成编辑。Chrome 合成组词 7/7，独立专项 52/52。见[组词与会话](engineering/authoring-stage-one.md#组词与会话)。实际输入法和完整正文仍待复验。
 
 - 按[修复授权](architecture/open-decisions.md#2027-01-01-写作空间第一阶段缺陷复核与修复)先处理错稿恢复、旧新建回执、非当前稿保存与断线取回。Chrome 合成反例及对照 11/11，独立专项 41/41。见[选稿与写入归属](engineering/authoring-stage-one.md#选稿与写入归属)。Linux 的正文替身不覆盖 CodeMirror，保留 Windows 复验。
